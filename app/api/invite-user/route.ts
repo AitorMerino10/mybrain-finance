@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import type { Database } from '@/types/supabase'
+import { requireFamilyMember } from '@/lib/api-auth'
 
 // Este endpoint requiere las claves de servicio de Supabase
 // Debe estar en variables de entorno: SUPABASE_SERVICE_ROLE_KEY
@@ -15,6 +16,9 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       )
     }
+
+    const auth = await requireFamilyMember(idFamily)
+    if (auth.error) return auth.error
 
     // Verificar que tenemos la clave de servicio
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
