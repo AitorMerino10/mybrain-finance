@@ -118,7 +118,7 @@ export default function WatchesClient({ data, userId }: { data: WatchData; userI
         )}
 
         {tab === 'marcas' && <BrandsTab data={data} onOpen={(b) => setBrandSheet({ id: b.id })} />}
-        {tab === 'modelos' && <ModelsTab data={data} onOpen={(m) => setModelSheet({ id: m.id })} />}
+        {tab === 'modelos' && <ModelsTab data={data} userId={userId} onOpen={(m) => setModelSheet({ id: m.id })} />}
         {tab === 'listas' && (
           <ListsTab data={data} onOpenModel={(id) => setModelSheet({ id })} onOpenBrand={(id) => setBrandSheet({ id })} />
         )}

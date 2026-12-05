@@ -18,6 +18,23 @@ export function PhotoInput({
 }) {
   const [preview, setPreview] = useState<string | null>(null)
   const [zoom, setZoom] = useState(false)
+  const [enhancing, setEnhancing] = useState<string | null>(null)
+  const [enhanceError, setEnhanceError] = useState<string | null>(null)
+
+  async function enhance() {
+    const source = file ?? (shown ? await fetch(shown).then((r) => r.blob()).catch(() => null) : null)
+    if (!source) return
+    setEnhanceError(null)
+    setEnhancing('Preparando…')
+    try {
+      const { enhanceWatchPhoto } = await import('@/lib/watches/enhance')
+      onFile(await enhanceWatchPhoto(source, setEnhancing))
+    } catch {
+      setEnhanceError('No he podido mejorarla. Prueba con otra foto.')
+    } finally {
+      setEnhancing(null)
+    }
+  }
   useEffect(() => {
     if (!file) {
       setPreview(null)
@@ -55,11 +72,19 @@ export function PhotoInput({
           />
         </label>
         {shown && (
+          <button type="button" className={ghostButton} onClick={enhance} disabled={!!enhancing}>
+            {enhancing ? 'Mejorando…' : '✨ Mejorar'}
+          </button>
+        )}
+        {shown && (
           <button type="button" className={ghostButton} onClick={() => { onFile(null); onRemove() }}>
             Quitar
           </button>
         )}
       </div>
+      {(enhancing || enhanceError) && (
+        <p className="px-3 pb-2 text-xs text-[#555B4A]">{enhancing ?? enhanceError}</p>
+      )}
     </div>
   )
 }

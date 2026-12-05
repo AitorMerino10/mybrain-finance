@@ -5,10 +5,11 @@ import type { WatchData, WatchModel } from '@/lib/watches/types'
 import { MOVEMENTS, formatPrice } from '@/lib/watches/constants'
 import { tagNames } from '@/lib/watches/tags'
 import { Chip, Photo, ToggleChip, WebLink, inputClass } from './ui'
+import { EnhanceAll } from './EnhanceAll'
 
 type Filter = 'all' | 'owned' | string
 
-export function ModelsTab({ data, onOpen }: { data: WatchData; onOpen: (model: WatchModel) => void }) {
+export function ModelsTab({ data, userId, onOpen }: { data: WatchData; userId: string; onOpen: (model: WatchModel) => void }) {
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
   const brandName = (id: string) => data.brands.find((b) => b.id === id)?.name ?? ''
@@ -81,6 +82,7 @@ export function ModelsTab({ data, onOpen }: { data: WatchData; onOpen: (model: W
           })}
         </div>
       )}
+      <EnhanceAll data={data} userId={userId} />
     </div>
   )
 }
