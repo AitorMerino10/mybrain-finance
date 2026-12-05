@@ -5,16 +5,12 @@ import { useRouter } from 'next/navigation'
 import type { WatchCaptureProposal, WatchData } from '@/lib/watches/types'
 import {
   BRAND_TYPES,
-  CURRENCIES,
   DEFAULT_COMPLICATIONS,
   DEFAULT_STYLES,
   MOVEMENTS,
   WATCH_COUNTRIES,
-  formatPrice,
-  priceInEur,
-  tierForPrice,
 } from '@/lib/watches/constants'
-import { addToList, findOrCreateBrand, removeWatchPhoto, saveBrand, saveModel, uploadWatchPhoto } from '@/lib/watches/mutations'
+import { addToList, findOrCreateBrand, removeWatchPhoto, saveBrand, saveModel, uploadWatchPhoto, withTimeout } from '@/lib/watches/mutations'
 import { resolveTagIds } from '@/lib/watches/tags'
 import { Field, Sheet, ToggleChip, inputClass, primaryButton, ghostButton } from './ui'
 import { TagPicker } from './TagPicker'
@@ -48,7 +44,6 @@ export function CaptureSheet({
   const [model, setModel] = useState('')
   const [reference, setReference] = useState('')
   const [price, setPrice] = useState('')
-  const [currency, setCurrency] = useState('EUR')
   const [movement, setMovement] = useState<string | null>(null)
   const [hz, setHz] = useState<number | null>(null)
   const [year, setYear] = useState('')
@@ -60,7 +55,7 @@ export function CaptureSheet({
   const [owned, setOwned] = useState(false)
   const [country, setCountry] = useState('')
   const [type, setType] = useState<string | null>(null)
-  const [priceTier, setPriceTier] = useState<string | null>(null)
+  const [brandMin, setBrandMin] = useState('')
   const [brandNote, setBrandNote] = useState('')
   const [brandUrl, setBrandUrl] = useState('')
   const [listId, setListId] = useState<string | null>(null)
@@ -84,7 +79,6 @@ export function CaptureSheet({
     setModel(p.model ?? '')
     setReference(p.reference ?? '')
     setPrice(p.price != null ? String(p.price) : '')
-    setCurrency(p.currency ?? 'EUR')
     setMovement(p.movement ?? null)
     setHz(p.frequencyHz ?? null)
     setYear(p.year != null ? String(p.year) : '')
@@ -96,7 +90,7 @@ export function CaptureSheet({
     setOwned(false)
     setCountry(p.countryCode ?? '')
     setType(p.brandType ?? null)
-    setPriceTier(p.priceTier ?? null)
+    setBrandMin(p.brandMinPrice != null ? String(p.brandMinPrice) : '')
     setBrandNote(p.brandNote ?? '')
     setBrandUrl(p.brandUrl ?? '')
     setLinkPhoto(p.photoPath ? { path: p.photoPath, url: p.photoUrl ?? null } : null)
@@ -140,7 +134,20 @@ export function CaptureSheet({
     setBusy(true)
     setError(null)
     try {
+      await withTimeout(persist(), 30000)
+      router.refresh()
+      onClose()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo guardar')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function persist() {
+    {
       const priceNum = num(price)
+      const minNum = num(brandMin)
       const styleIds = await resolveTagIds('style', styles, data.tags)
       let brandId: string
       if (existing) {
@@ -150,11 +157,11 @@ export function CaptureSheet({
           name: existing.name,
           countryCode: existing.countryCode ?? (country || null),
           type: existing.type ?? type,
-          priceTier: existing.priceTier ?? priceTier,
+          minPrice: existing.minPrice ?? minNum,
           note: existing.note ?? (brandNote || null),
           url: existing.url ?? (brandUrl || null),
         }
-        if (JSON.stringify(patch) !== JSON.stringify({ name: existing.name, countryCode: existing.countryCode, type: existing.type, priceTier: existing.priceTier, note: existing.note, url: existing.url })) {
+        if (JSON.stringify(patch) !== JSON.stringify({ name: existing.name, countryCode: existing.countryCode, type: existing.type, minPrice: existing.minPrice, note: existing.note, url: existing.url })) {
           await saveBrand(existing.id, patch, existing.tagIds)
         }
       } else {
@@ -163,7 +170,7 @@ export function CaptureSheet({
             name: brand,
             countryCode: country || null,
             type,
-            priceTier: priceTier ?? (model.trim() ? tierForPrice(priceNum, currency) : null),
+            minPrice: minNum ?? (model.trim() ? priceNum : null),
             note: brandNote || (model.trim() ? null : note || null),
             url: brandUrl || null,
           })
@@ -171,7 +178,7 @@ export function CaptureSheet({
         if (!model.trim() && styleIds.length) {
           await saveBrand(
             brandId,
-            { name: brand, countryCode: country || null, type, priceTier, note: brandNote || note || null, url: brandUrl || null },
+            { name: brand, countryCode: country || null, type, minPrice: minNum, note: brandNote || note || null, url: brandUrl || null },
             styleIds,
           )
         }
@@ -196,7 +203,7 @@ export function CaptureSheet({
             name: model,
             reference: reference || null,
             price: priceNum,
-            currency,
+            currency: 'EUR',
             movement,
             frequencyHz: hz,
             year: num(year),
@@ -218,18 +225,11 @@ export function CaptureSheet({
         const already = list?.items.some((i) => (modelId ? i.modelId === modelId : i.brandId === brandId))
         if (list && !already) await addToList(list.id, target, list.items.length)
       }
-      router.refresh()
-      onClose()
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo guardar')
-    } finally {
-      setBusy(false)
     }
   }
 
   const opts = (kind: 'style' | 'complication', defaults: string[]) =>
     Array.from(new Set([...defaults, ...data.tags.filter((t) => t.kind === kind).map((t) => t.name)]))
-  const priceNum = num(price)
   const isLink = /^https?:\/\//i.test(text.trim())
 
   return (
@@ -289,21 +289,9 @@ export function CaptureSheet({
                 <span className="font-semibold">Lo tengo</span>
                 <span>{owned ? 'Sí' : 'No'}</span>
               </button>
-              <div className="grid grid-cols-[1fr_auto] gap-2">
-                <Field
-                  label="Precio"
-                  hint={currency !== 'EUR' && priceInEur(priceNum, currency) != null ? `≈ ${formatPrice(Math.round(priceInEur(priceNum, currency) ?? 0), 'EUR')}` : undefined}
-                >
-                  <input className={inputClass} value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" />
-                </Field>
-                <Field label="Moneda">
-                  <select className={`${inputClass} !w-24`} value={currency} onChange={(e) => setCurrency(e.target.value)}>
-                    {CURRENCIES.map((c) => (
-                      <option key={c}>{c}</option>
-                    ))}
-                  </select>
-                </Field>
-              </div>
+              <Field label="Precio (€)">
+                <input className={inputClass} value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" />
+              </Field>
               <Field label="Movimiento">
                 <div className="flex flex-wrap gap-2">
                   {MOVEMENTS.map((m) => (
@@ -366,6 +354,7 @@ export function CaptureSheet({
                 placeholder="Lo que hace especial a la marca"
                 aria-label="Nota de la marca"
               />
+              <input className={inputClass} value={brandMin} onChange={(e) => setBrandMin(e.target.value)} inputMode="decimal" placeholder="Precio mínimo de la marca (€)" aria-label="Precio mínimo de la marca" />
               <input className={inputClass} value={brandUrl} onChange={(e) => setBrandUrl(e.target.value)} inputMode="url" placeholder="Web de la marca" aria-label="Web de la marca" />
             </section>
           )}

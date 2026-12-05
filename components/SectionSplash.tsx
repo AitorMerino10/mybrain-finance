@@ -8,7 +8,7 @@ const SPLASHES: Record<SplashSection, { bg: string; accent: string; subtitle: st
   relojes: {
     bg: '#1F2418',
     accent: '#D9662B',
-    subtitle: 'relojes',
+    subtitle: 'watches',
     slogan: 'La única pasión que nunca se atrasa',
     logo: 'watches',
   },

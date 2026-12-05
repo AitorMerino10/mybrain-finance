@@ -4,35 +4,25 @@ import { useState } from 'react'
 import type { WatchData, WatchModel } from '@/lib/watches/types'
 import { MOVEMENTS, formatPrice } from '@/lib/watches/constants'
 import { tagNames } from '@/lib/watches/tags'
-import { Chip, Photo, ToggleChip, WebLink, inputClass } from './ui'
+import { Chip, Photo, WebLink, inputClass } from './ui'
+import { EnhanceAll } from './EnhanceAll'
+import { FilterPanel, type FilterValues, modelFilterGroups, modelMatches } from './Filters'
 
-type Filter = 'all' | 'owned' | string
-
-export function ModelsTab({ data, onOpen }: { data: WatchData; onOpen: (model: WatchModel) => void }) {
-  const [filter, setFilter] = useState<Filter>('all')
+export function ModelsTab({ data, userId, onOpen }: { data: WatchData; userId: string; onOpen: (model: WatchModel) => void }) {
+  const [filters, setFilters] = useState<FilterValues>({})
   const [query, setQuery] = useState('')
   const brandName = (id: string) => data.brands.find((b) => b.id === id)?.name ?? ''
   const listsOf = (m: WatchModel) => data.lists.filter((l) => l.items.some((i) => i.modelId === m.id))
 
   const models = data.models.filter((m) => {
-    if (filter === 'owned' && !m.isOwned) return false
-    if (filter.startsWith('list:') && !listsOf(m).some((l) => `list:${l.id}` === filter)) return false
-    if (query && !`${brandName(m.brandId)} ${m.name} ${m.reference ?? ''}`.toLowerCase().includes(query.toLowerCase())) return false
-    return true
+    if (query && !`${brandName(m.brandId)} ${m.name} ${m.reference ?? ''} ${m.note ?? ''}`.toLowerCase().includes(query.toLowerCase())) return false
+    return modelMatches(m, filters, data)
   })
 
   return (
     <div className="flex flex-col gap-3">
       <input className={inputClass} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar modelo o marca" aria-label="Buscar modelo" type="search" />
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-        <ToggleChip active={filter === 'all'} onClick={() => setFilter('all')}>Todos</ToggleChip>
-        <ToggleChip active={filter === 'owned'} onClick={() => setFilter('owned')}>Lo tengo</ToggleChip>
-        {data.lists.map((l) => (
-          <ToggleChip key={l.id} active={filter === `list:${l.id}`} onClick={() => setFilter(`list:${l.id}`)}>
-            {l.name}
-          </ToggleChip>
-        ))}
-      </div>
+      <FilterPanel groups={modelFilterGroups(data)} values={filters} onChange={setFilters} shown={models.length} total={data.models.length} />
       {models.length === 0 ? (
         <p className="py-10 text-center text-sm text-[#555B4A]">
           {data.models.length === 0 ? 'Aún no tienes modelos. Pulsa Apuntar para añadir el primero.' : 'Ningún modelo coincide.'}
@@ -40,7 +30,7 @@ export function ModelsTab({ data, onOpen }: { data: WatchData; onOpen: (model: W
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {models.map((m) => {
-            const price = formatPrice(m.price, m.currency)
+            const price = formatPrice(m.price)
             const movement = MOVEMENTS.find((x) => x.value === m.movement)?.label
             return (
               <article
@@ -81,6 +71,7 @@ export function ModelsTab({ data, onOpen }: { data: WatchData; onOpen: (model: W
           })}
         </div>
       )}
+      <EnhanceAll data={data} userId={userId} />
     </div>
   )
 }

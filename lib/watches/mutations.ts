@@ -1,5 +1,23 @@
+import { ENHANCED_SUFFIX } from './enhance'
 import { supabase } from '@/lib/supabase'
 import { WATCH_PHOTO_BUCKET } from './constants'
+
+/** Si algo tarda demasiado (mala conexión, sesión colgada), avisa en vez de quedarse en "Guardando…". */
+export function withTimeout<T>(promise: Promise<T>, ms = 25000): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('Está tardando demasiado. Revisa la conexión y vuelve a probar.')), ms)
+    promise.then(
+      (v) => {
+        clearTimeout(t)
+        resolve(v)
+      },
+      (e) => {
+        clearTimeout(t)
+        reject(e)
+      },
+    )
+  })
+}
 
 function check<T>(result: { data: T; error: { message: string } | null }): NonNullable<T> {
   if (result.error) throw new Error(result.error.message)
@@ -10,7 +28,7 @@ export type BrandInput = {
   name: string
   countryCode: string | null
   type: string | null
-  priceTier: string | null
+  minPrice: number | null
   note: string | null
   url: string | null
   photoPath?: string | null
@@ -42,7 +60,7 @@ function brandRow(input: BrandInput) {
     ds_name: input.name.trim(),
     ds_country_code: input.countryCode,
     ds_type: input.type,
-    ds_price_tier: input.priceTier,
+    nu_min_price: input.minPrice,
     ds_note: clean(input.note),
     ds_url: clean(input.url),
   }
@@ -135,7 +153,8 @@ export async function createTag(kind: 'style' | 'complication', name: string) {
 
 /** Reduce la foto (lado largo 1600 px, JPEG) para que cargue rápido. Si falla, sube la original. */
 async function shrinkImage(file: File): Promise<Blob> {
-  if (typeof window === 'undefined' || !file.type.startsWith('image/') || file.size < 400_000) return file
+  // Los PNG (fotos mejoradas, sin fondo) se dejan tal cual para no perder la transparencia.
+  if (typeof window === 'undefined' || !file.type.startsWith('image/') || file.type === 'image/png' || file.size < 400_000) return file
   try {
     const bitmap = await createImageBitmap(file)
     const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
@@ -154,7 +173,8 @@ export async function uploadWatchPhoto(userId: string, file: File) {
   const body = await shrinkImage(file)
   const isJpeg = body !== file
   const ext = isJpeg ? 'jpg' : (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg'
-  const path = `${userId}/${crypto.randomUUID()}.${ext}`
+  const enhanced = file.name.startsWith('reloj-') && file.type === 'image/png'
+  const path = enhanced ? `${userId}/${crypto.randomUUID()}${ENHANCED_SUFFIX}` : `${userId}/${crypto.randomUUID()}.${ext}`
   const { error } = await supabase.storage.from(WATCH_PHOTO_BUCKET).upload(path, body, {
     contentType: isJpeg ? 'image/jpeg' : file.type || 'image/jpeg',
     upsert: false,
@@ -216,4 +236,10 @@ export async function saveResource(
 
 export async function deleteResource(id: string) {
   check(await supabase.from('pml_dim_watch_resource').delete().eq('id_resource', id))
+}
+
+/** Cambia solo la foto de un modelo (y borra la anterior). */
+export async function replaceModelPhoto(modelId: string, oldPath: string | null, newPath: string) {
+  check(await supabase.from('pml_dim_watch_model').update({ ds_photo_path: newPath }).eq('id_model', modelId))
+  if (oldPath) await removeWatchPhoto(oldPath)
 }

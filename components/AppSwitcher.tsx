@@ -8,7 +8,7 @@ import { goToSection } from './SectionTransition'
 /** Secciones de mybrain a las que se puede saltar desde el desplegable. */
 export const APP_SECTIONS = [
   { key: 'finance', label: 'Finance', emoji: '💶', href: '/' },
-  { key: 'relojes', label: 'Relojes', emoji: '⌚', href: '/mybrain/relojes' },
+  { key: 'relojes', label: 'Watches', emoji: '⌚', href: '/mybrain/relojes' },
 ] as const
 
 export type AppSectionKey = (typeof APP_SECTIONS)[number]['key']

@@ -8,7 +8,7 @@ import {
   DEFAULT_COMPLICATIONS,
   DEFAULT_STYLES,
   MOVEMENTS,
-  PRICE_TIERS,
+  priceInEur,
   WATCH_PHOTO_BUCKET,
 } from '@/lib/watches/constants'
 import type { WatchCaptureProposal } from '@/lib/watches/types'
@@ -18,7 +18,7 @@ export const maxDuration = 30
 const SYSTEM_PROMPT = [
   'You fill in a personal wristwatch catalogue. The input is a short note written by the user (Spanish), and sometimes the text of a web page about a watch.',
   'Return ONLY a JSON object with these keys:',
-  'brand, model, reference, price, currency, countryCode, brandType, priceTier, movement, frequencyHz, year, diameterMm, complications, styles, note, brandNote, brandUrl, modelUrl, imageUrl.',
+  'brand, model, reference, price, currency, countryCode, brandType, brandMinPrice, movement, frequencyHz, year, diameterMm, complications, styles, note, brandNote, brandUrl, modelUrl, imageUrl.',
   'Fill EVERY field you can. Use the web page first, then the note, then your own knowledge of the exact model/brand when you are confident. Use null when you really do not know.',
   'brand: usual capitalisation (e.g. "Kiwame Tokyo", "Favre-Leuba"). If it matches one of knownBrands (case-insensitive or obvious typo), use that exact spelling.',
   'model: model name only, without the brand, in normal case (not ALL CAPS). null if the input is only about a brand.',
@@ -27,7 +27,7 @@ const SYSTEM_PROMPT = [
   `currency: one of ${CURRENCIES.join(', ')}; "dólares"/"$" = USD, "libras"/"£" = GBP, default EUR.`,
   'countryCode: ISO 3166-1 alpha-2 of the brand origin.',
   'brandType: "classic" for established/heritage brands, "microbrand" for small independent young brands.',
-  `priceTier: typical price range of the BRAND in euros: one of ${PRICE_TIERS.map((t) => t.value).join(', ')}.`,
+  'brandMinPrice: entry price of the BRAND in euros (its cheapest current watch), number, if you know it.',
   `movement: one of ${MOVEMENTS.map((m) => m.value).join(', ')}.`,
   'frequencyHz: beat rate for mechanical movements (28800 vph = 4, 21600 vph = 3), else null.',
   'year: launch year of the model. diameterMm: case diameter in mm (number).',
@@ -169,7 +169,6 @@ export async function POST(request: Request) {
   const currency = str(raw.currency)?.toUpperCase()
   const country = str(raw.countryCode)?.toUpperCase() ?? null
   const movement = str(raw.movement)
-  const tier = str(raw.priceTier)
   const year = numOrNull(raw.year)
 
   // Foto del enlace: la guardamos ya en tu carpeta privada de fotos.
@@ -203,11 +202,12 @@ export async function POST(request: Request) {
     brand: str(raw.brand, 80),
     model: str(raw.model, 120),
     reference: str(raw.reference, 60),
-    price: numOrNull(raw.price),
-    currency: currency && (CURRENCIES as readonly string[]).includes(currency) ? currency : 'EUR',
+    // Todo en euros: si el precio venía en otra moneda, se convierte (cambio aproximado).
+    price: priceInEur(numOrNull(raw.price), currency && (CURRENCIES as readonly string[]).includes(currency) ? currency : 'EUR'),
+    currency: 'EUR',
     countryCode: country && COUNTRY_BY_CODE.has(country) ? country : null,
     brandType: raw.brandType === 'classic' || raw.brandType === 'microbrand' ? raw.brandType : null,
-    priceTier: tier && PRICE_TIERS.some((t) => t.value === tier) ? tier : null,
+    brandMinPrice: numOrNull(raw.brandMinPrice),
     movement: movement && MOVEMENTS.some((m) => m.value === movement) ? movement : null,
     frequencyHz: numOrNull(raw.frequencyHz),
     year: year != null && year > 1700 && year < 2100 ? Math.round(year) : null,

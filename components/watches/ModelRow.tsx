@@ -36,7 +36,7 @@ export function modelFacts(m: WatchModel) {
 
 export function ModelRowContent({ model, data, showBrand = true }: { model: WatchModel; data: WatchData; showBrand?: boolean }) {
   const brand = data.brands.find((b) => b.id === model.brandId)?.name ?? ''
-  const price = formatPrice(model.price, model.currency)
+  const price = formatPrice(model.price)
   const facts = modelFacts(model)
   return (
     <>

@@ -53,7 +53,7 @@ export default function WatchesClient({ data, userId }: { data: WatchData; userI
             <span className="text-[11px] tracking-[0.1em] text-[#555B4A]" style={{ fontFamily: MONO }}>
               MYBRAIN
             </span>
-            <h1 className="text-[32px] font-bold leading-none tracking-tight">Relojes</h1>
+            <h1 className="text-[32px] font-bold leading-none tracking-tight">Watches</h1>
           </div>
           <div className="flex items-end gap-4">
             <dl className="flex gap-4 text-right text-xs text-[#555B4A]">
@@ -118,7 +118,7 @@ export default function WatchesClient({ data, userId }: { data: WatchData; userI
         )}
 
         {tab === 'marcas' && <BrandsTab data={data} onOpen={(b) => setBrandSheet({ id: b.id })} />}
-        {tab === 'modelos' && <ModelsTab data={data} onOpen={(m) => setModelSheet({ id: m.id })} />}
+        {tab === 'modelos' && <ModelsTab data={data} userId={userId} onOpen={(m) => setModelSheet({ id: m.id })} />}
         {tab === 'listas' && (
           <ListsTab data={data} onOpenModel={(id) => setModelSheet({ id })} onOpenBrand={(id) => setBrandSheet({ id })} />
         )}

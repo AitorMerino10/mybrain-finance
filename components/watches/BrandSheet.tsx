@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { WatchBrand, WatchData } from '@/lib/watches/types'
-import { BRAND_TYPES, DEFAULT_STYLES, PRICE_TIERS, WATCH_COUNTRIES } from '@/lib/watches/constants'
-import { deleteBrand, removeWatchPhoto, saveBrand } from '@/lib/watches/mutations'
+import { BRAND_TYPES, DEFAULT_STYLES, WATCH_COUNTRIES } from '@/lib/watches/constants'
+import { deleteBrand, removeWatchPhoto, saveBrand, withTimeout } from '@/lib/watches/mutations'
 import { resolveTagIds, tagNames } from '@/lib/watches/tags'
 import { Field, MONO, Sheet, ToggleChip, ghostButton, inputClass, primaryButton } from './ui'
 import { ModelRowContent } from './ModelRow'
@@ -31,7 +31,7 @@ export function BrandSheet({
   const [name, setName] = useState('')
   const [country, setCountry] = useState('')
   const [type, setType] = useState<string | null>(null)
-  const [tier, setTier] = useState<string | null>(null)
+  const [minPrice, setMinPrice] = useState('')
   const [styles, setStyles] = useState<string[]>([])
   const [note, setNote] = useState('')
   const [url, setUrl] = useState('')
@@ -43,7 +43,7 @@ export function BrandSheet({
     setName(brand?.name ?? '')
     setCountry(brand?.countryCode ?? '')
     setType(brand?.type ?? null)
-    setTier(brand?.priceTier ?? null)
+    setMinPrice(brand?.minPrice != null ? String(brand.minPrice) : '')
     setStyles(brand ? tagNames(brand.tagIds, data.tags, 'style') : [])
     setNote(brand?.note ?? '')
     setUrl(brand?.url ?? '')
@@ -61,11 +61,16 @@ export function BrandSheet({
     setSaving(true)
     setError(null)
     try {
-      const tagIds = await resolveTagIds('style', styles, data.tags)
-      await saveBrand(
-        brand?.id ?? null,
-        { name, countryCode: country || null, type, priceTier: tier, note, url },
-        tagIds,
+      const n = Number(minPrice.replace(/\./g, '').replace(',', '.'))
+      await withTimeout(
+        (async () => {
+          const tagIds = await resolveTagIds('style', styles, data.tags)
+          await saveBrand(
+            brand?.id ?? null,
+            { name, countryCode: country || null, type, minPrice: minPrice.trim() && !Number.isNaN(n) ? n : null, note, url },
+            tagIds,
+          )
+        })(),
       )
       router.refresh()
       onClose()
@@ -140,14 +145,8 @@ export function BrandSheet({
             ))}
           </div>
         </Field>
-        <Field label="Tramo de precio">
-          <div className="flex flex-wrap gap-2">
-            {PRICE_TIERS.map((t) => (
-              <ToggleChip key={t.value} active={tier === t.value} onClick={() => setTier(tier === t.value ? null : t.value)}>
-                {t.label}
-              </ToggleChip>
-            ))}
-          </div>
+        <Field label="Precio mínimo (€)">
+          <input className={inputClass} value={minPrice} onChange={(e) => setMinPrice(e.target.value)} inputMode="decimal" placeholder="Ej. 450" />
         </Field>
         <Field label="Estilos">
           <TagPicker options={styleOptions} selected={styles} onChange={setStyles} />
