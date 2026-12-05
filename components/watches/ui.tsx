@@ -80,8 +80,13 @@ export function WatchIcon({ className = 'h-8 w-8' }: { className?: string }) {
 
 export function Photo({ url, alt, height = 'h-36' }: { url: string | null; alt: string; height?: string }) {
   if (url) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={url} alt={alt} className={`${height} w-full object-cover`} />
+    // Se ve la foto entera (sin recortar) sobre un fondo neutro.
+    return (
+      <div className={`${height} flex w-full items-center justify-center bg-[#ECE8DC]`}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={url} alt={alt} loading="lazy" className="h-full w-full object-contain" />
+      </div>
+    )
   }
   return (
     <div className={`${height} flex w-full items-center justify-center gap-2 bg-[#D3CDB9] text-xs text-[#6F6B57]`}>
@@ -165,3 +170,25 @@ export const primaryButton =
 
 export const ghostButton =
   'inline-flex h-11 items-center justify-center rounded-lg border border-[rgba(31,36,24,0.22)] px-4 text-sm text-[#1F2418] hover:bg-[rgba(63,78,44,0.08)] disabled:opacity-50'
+
+/** Foto a pantalla completa; se cierra tocando en cualquier sitio. */
+export function Lightbox({ url, alt, onClose }: { url: string | null; alt: string; onClose: () => void }) {
+  useEffect(() => {
+    if (!url) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [url, onClose])
+  if (!url) return null
+  return (
+    <button
+      type="button"
+      onClick={onClose}
+      aria-label="Cerrar foto"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-3"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={url} alt={alt} className="max-h-full max-w-full object-contain" />
+    </button>
+  )
+}

@@ -133,11 +133,30 @@ export async function createTag(kind: 'style' | 'complication', name: string) {
   return data.id_tag
 }
 
+/** Reduce la foto (lado largo 1600 px, JPEG) para que cargue rápido. Si falla, sube la original. */
+async function shrinkImage(file: File): Promise<Blob> {
+  if (typeof window === 'undefined' || !file.type.startsWith('image/') || file.size < 400_000) return file
+  try {
+    const bitmap = await createImageBitmap(file)
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(bitmap.width * scale)
+    canvas.height = Math.round(bitmap.height * scale)
+    canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85))
+    return blob && blob.size < file.size ? blob : file
+  } catch {
+    return file
+  }
+}
+
 export async function uploadWatchPhoto(userId: string, file: File) {
-  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg'
+  const body = await shrinkImage(file)
+  const isJpeg = body !== file
+  const ext = isJpeg ? 'jpg' : (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg'
   const path = `${userId}/${crypto.randomUUID()}.${ext}`
-  const { error } = await supabase.storage.from(WATCH_PHOTO_BUCKET).upload(path, file, {
-    contentType: file.type || 'image/jpeg',
+  const { error } = await supabase.storage.from(WATCH_PHOTO_BUCKET).upload(path, body, {
+    contentType: isJpeg ? 'image/jpeg' : file.type || 'image/jpeg',
     upsert: false,
   })
   if (error) throw new Error(error.message)

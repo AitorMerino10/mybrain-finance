@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import type { WatchData } from '@/lib/watches/types'
 import { BrandsTab } from './BrandsTab'
 import { ModelsTab } from './ModelsTab'
@@ -22,17 +22,22 @@ const TABS = [
 type TabKey = (typeof TABS)[number]['key'] | 'recursos'
 
 export default function WatchesClient({ data, userId }: { data: WatchData; userId: string }) {
-  const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
   const raw = params.get('tab')
-  const tab: TabKey = raw === 'modelos' || raw === 'listas' || raw === 'mapa' || raw === 'recursos' ? raw : 'marcas'
+  const [tab, setTabState] = useState<TabKey>(
+    raw === 'modelos' || raw === 'listas' || raw === 'mapa' || raw === 'recursos' ? raw : 'marcas',
+  )
 
   const [brandSheet, setBrandSheet] = useState<{ id: string | null } | null>(null)
-  const [modelSheet, setModelSheet] = useState<{ id: string | null } | null>(null)
+  const [modelSheet, setModelSheet] = useState<{ id: string | null; brandId?: string } | null>(null)
   const [capture, setCapture] = useState(false)
 
-  const setTab = (key: TabKey) => router.replace(key === 'marcas' ? pathname : `${pathname}?tab=${key}`, { scroll: false })
+  // Cambio de pestaña en el cliente: sin volver a pedir datos al servidor.
+  const setTab = (key: TabKey) => {
+    setTabState(key)
+    window.history.replaceState(null, '', key === 'marcas' ? pathname : `${pathname}?tab=${key}`)
+  }
   const owned = data.models.filter((m) => m.isOwned).length
   const brand = brandSheet?.id ? data.brands.find((b) => b.id === brandSheet.id) ?? null : null
   const model = modelSheet?.id ? data.models.find((m) => m.id === modelSheet.id) ?? null : null
@@ -114,7 +119,9 @@ export default function WatchesClient({ data, userId }: { data: WatchData; userI
 
         {tab === 'marcas' && <BrandsTab data={data} onOpen={(b) => setBrandSheet({ id: b.id })} />}
         {tab === 'modelos' && <ModelsTab data={data} onOpen={(m) => setModelSheet({ id: m.id })} />}
-        {tab === 'listas' && <ListsTab data={data} />}
+        {tab === 'listas' && (
+          <ListsTab data={data} onOpenModel={(id) => setModelSheet({ id })} onOpenBrand={(id) => setBrandSheet({ id })} />
+        )}
         {tab === 'mapa' && <MapTab data={data} onOpen={(b) => setBrandSheet({ id: b.id })} />}
         {tab === 'recursos' && (
           <section className="flex flex-col gap-3">
@@ -136,9 +143,33 @@ export default function WatchesClient({ data, userId }: { data: WatchData; userI
         APUNTAR
       </button>
 
-      <BrandSheet open={!!brandSheet} brand={brand} data={data} userId={userId} onClose={() => setBrandSheet(null)} />
-      <ModelSheet open={!!modelSheet} model={model} data={data} userId={userId} onClose={() => setModelSheet(null)} />
-      <CaptureSheet open={capture} data={data} onClose={() => setCapture(false)} />
+      <BrandSheet
+        open={!!brandSheet && !modelSheet}
+        brand={brand}
+        data={data}
+        userId={userId}
+        onClose={() => setBrandSheet(null)}
+        onOpenModel={(id) => setModelSheet({ id })}
+        onNewModel={(brandId) => setModelSheet({ id: null, brandId })}
+      />
+      <ModelSheet
+        open={!!modelSheet}
+        model={model}
+        data={data}
+        userId={userId}
+        defaultBrandId={modelSheet?.brandId ?? null}
+        onClose={() => setModelSheet(null)}
+      />
+      <CaptureSheet
+        open={capture}
+        data={data}
+        userId={userId}
+        onClose={() => setCapture(false)}
+        onManual={() => {
+          setCapture(false)
+          setModelSheet({ id: null })
+        }}
+      />
     </div>
   )
 }

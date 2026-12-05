@@ -6,7 +6,8 @@ import type { WatchBrand, WatchData } from '@/lib/watches/types'
 import { BRAND_TYPES, DEFAULT_STYLES, PRICE_TIERS, WATCH_COUNTRIES } from '@/lib/watches/constants'
 import { deleteBrand, removeWatchPhoto, saveBrand } from '@/lib/watches/mutations'
 import { resolveTagIds, tagNames } from '@/lib/watches/tags'
-import { Field, Sheet, ToggleChip, ghostButton, inputClass, primaryButton } from './ui'
+import { Field, MONO, Sheet, ToggleChip, ghostButton, inputClass, primaryButton } from './ui'
+import { ModelRowContent } from './ModelRow'
 import { TagPicker } from './TagPicker'
 import { ListMembership } from './ListMembership'
 
@@ -14,14 +15,17 @@ export function BrandSheet({
   open,
   brand,
   data,
-  userId,
   onClose,
+  onOpenModel,
+  onNewModel,
 }: {
   open: boolean
   brand: WatchBrand | null
   data: WatchData
   userId: string
   onClose: () => void
+  onOpenModel?: (id: string) => void
+  onNewModel?: (brandId: string) => void
 }) {
   const router = useRouter()
   const [name, setName] = useState('')
@@ -92,6 +96,28 @@ export function BrandSheet({
   return (
     <Sheet open={open} onClose={onClose} title={brand ? brand.name : 'Nueva marca'}>
       <div className="flex flex-col gap-5 pt-2">
+        {brand && (
+          <section className="flex flex-col gap-2">
+            <span className="text-[11px] uppercase tracking-[0.06em] text-[#555B4A]" style={{ fontFamily: MONO }}>
+              Modelos ({models.length})
+            </span>
+            {models.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => onOpenModel?.(m.id)}
+                className="flex items-center gap-3 rounded-[10px] border border-[rgba(31,36,24,0.16)] bg-[#F4F1E8] p-2 pr-3 hover:bg-[#ECE8DC]"
+              >
+                <ModelRowContent model={m} data={data} showBrand={false} />
+              </button>
+            ))}
+            {onNewModel && (
+              <button type="button" className={ghostButton} onClick={() => onNewModel(brand.id)}>
+                + Añadir un modelo de {brand.name}
+              </button>
+            )}
+          </section>
+        )}
         <Field label="Nombre">
           <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej. Nomos" />
         </Field>
@@ -140,17 +166,6 @@ export function BrandSheet({
         {brand && (
           <Field label="Listas">
             <ListMembership lists={data.lists} target={{ brandId: brand.id }} />
-          </Field>
-        )}
-        {brand && models.length > 0 && (
-          <Field label={`Modelos (${models.length})`}>
-            <ul className="flex flex-col gap-1 text-[15px]">
-              {models.map((m) => (
-                <li key={m.id} className="font-medium">
-                  {m.name}
-                </li>
-              ))}
-            </ul>
           </Field>
         )}
         {error && <p className="text-sm text-[#9A3F12]">{error}</p>}

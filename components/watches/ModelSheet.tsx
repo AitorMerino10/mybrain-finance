@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { WatchData, WatchModel } from '@/lib/watches/types'
-import { CURRENCIES, DEFAULT_COMPLICATIONS, DEFAULT_STYLES, MECHANICAL, MOVEMENTS } from '@/lib/watches/constants'
+import { BRAND_TYPES, WATCH_COUNTRIES as COUNTRIES, CURRENCIES, DEFAULT_COMPLICATIONS, DEFAULT_STYLES, MECHANICAL, MOVEMENTS } from '@/lib/watches/constants'
 import { deleteModel, findOrCreateBrand, removeWatchPhoto, saveModel, uploadWatchPhoto } from '@/lib/watches/mutations'
 import { resolveTagIds, tagNames } from '@/lib/watches/tags'
 import { Field, Sheet, ToggleChip, ghostButton, inputClass, primaryButton } from './ui'
@@ -36,6 +36,8 @@ export function ModelSheet({
   const router = useRouter()
   const [brandId, setBrandId] = useState('')
   const [newBrand, setNewBrand] = useState('')
+  const [newCountry, setNewCountry] = useState('')
+  const [newType, setNewType] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [reference, setReference] = useState('')
   const [price, setPrice] = useState('')
@@ -56,8 +58,10 @@ export function ModelSheet({
 
   useEffect(() => {
     if (!open) return
-    setBrandId(model?.brandId ?? defaultBrandId ?? (data.brands[0]?.id || NEW_BRAND))
+    setBrandId(model?.brandId ?? defaultBrandId ?? (data.brands.length ? '' : NEW_BRAND))
     setNewBrand('')
+    setNewCountry('')
+    setNewType(null)
     setName(model?.name ?? '')
     setReference(model?.reference ?? '')
     setPrice(model?.price != null ? String(model.price) : '')
@@ -81,13 +85,14 @@ export function ModelSheet({
 
   async function handleSave() {
     if (!name.trim()) return setError('Pon al menos el nombre del modelo')
+    if (!brandId) return setError('Elige la marca o créala')
     if (brandId === NEW_BRAND && !newBrand.trim()) return setError('Escribe la marca')
     setSaving(true)
     setError(null)
     try {
       const resolvedBrandId =
         brandId === NEW_BRAND
-          ? (await findOrCreateBrand({ name: newBrand, countryCode: null, type: null, priceTier: null, note: null, url: null })).id
+          ? (await findOrCreateBrand({ name: newBrand, countryCode: newCountry || null, type: newType, priceTier: null, note: null, url: null })).id
           : brandId
       let photoPath: string | null | undefined = undefined
       if (file) photoPath = await uploadWatchPhoto(userId, file)
@@ -139,14 +144,17 @@ export function ModelSheet({
     }
   }
 
-  const mechanical = movement != null && MECHANICAL.has(movement)
-
   return (
-    <Sheet open={open} onClose={onClose} title={model ? model.name : 'Nuevo modelo'}>
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={model ? `${data.brands.find((b) => b.id === model.brandId)?.name ?? ''} ${model.name}`.trim() : 'Nuevo modelo'}
+    >
       <div className="flex flex-col gap-5 pt-2">
         <PhotoInput currentUrl={model?.photoUrl ?? null} file={file} removed={photoRemoved} onFile={setFile} onRemove={() => setPhotoRemoved(true)} />
         <Field label="Marca">
           <select className={inputClass} value={brandId} onChange={(e) => setBrandId(e.target.value)}>
+            {!model && <option value="">Elige la marca…</option>}
             {data.brands.map((b) => (
               <option key={b.id} value={b.id}>
                 {b.name}
@@ -156,9 +164,25 @@ export function ModelSheet({
           </select>
         </Field>
         {brandId === NEW_BRAND && (
-          <Field label="Nombre de la marca nueva">
-            <input className={inputClass} value={newBrand} onChange={(e) => setNewBrand(e.target.value)} />
-          </Field>
+          <div className="flex flex-col gap-3 rounded-lg border border-dashed border-[rgba(31,36,24,0.35)] p-3">
+            <span className="text-[11px] uppercase tracking-[0.06em] text-[#555B4A]">Alta rápida de marca</span>
+            <input className={inputClass} value={newBrand} onChange={(e) => setNewBrand(e.target.value)} placeholder="Nombre de la marca" aria-label="Nombre de la marca nueva" />
+            <select className={inputClass} value={newCountry} onChange={(e) => setNewCountry(e.target.value)} aria-label="País de la marca">
+              <option value="">País (opcional)</option>
+              {COUNTRIES.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <div className="flex gap-2">
+              {BRAND_TYPES.map((t) => (
+                <ToggleChip key={t.value} active={newType === t.value} onClick={() => setNewType(newType === t.value ? null : t.value)}>
+                  {t.label}
+                </ToggleChip>
+              ))}
+            </div>
+          </div>
         )}
         <Field label="Modelo">
           <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej. Tangente 38" />
@@ -197,18 +221,6 @@ export function ModelSheet({
             ))}
           </div>
         </Field>
-        {mechanical && (
-          <Field label="Frecuencia (Hz)" hint="28.800 vph = 4 Hz · 21.600 vph = 3 Hz">
-            <div className="flex flex-wrap items-center gap-2">
-              {['3', '4', '5'].map((v) => (
-                <ToggleChip key={v} active={hz === v} onClick={() => setHz(hz === v ? '' : v)}>
-                  {v} Hz
-                </ToggleChip>
-              ))}
-              <input className={`${inputClass} !h-9 !w-24`} value={hz} onChange={(e) => setHz(e.target.value)} inputMode="decimal" aria-label="Otra frecuencia" />
-            </div>
-          </Field>
-        )}
         <Field label="Complicaciones">
           <TagPicker options={opts('complication', DEFAULT_COMPLICATIONS)} selected={complications} onChange={setComplications} />
         </Field>

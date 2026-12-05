@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { WatchIcon, ghostButton } from './ui'
+import { Lightbox, WatchIcon, ghostButton } from './ui'
 
 export function PhotoInput({
   currentUrl,
@@ -17,6 +17,7 @@ export function PhotoInput({
   onRemove: () => void
 }) {
   const [preview, setPreview] = useState<string | null>(null)
+  const [zoom, setZoom] = useState(false)
   useEffect(() => {
     if (!file) {
       setPreview(null)
@@ -32,14 +33,17 @@ export function PhotoInput({
   return (
     <div className="overflow-hidden rounded-lg border border-[rgba(31,36,24,0.16)] bg-[#F4F1E8]">
       {shown ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={shown} alt="Foto" className="h-44 w-full object-cover" />
+        <button type="button" onClick={() => setZoom(true)} aria-label="Ver foto en grande" className="block w-full bg-[#ECE8DC]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={shown} alt="Foto" className="mx-auto max-h-80 w-full object-contain" />
+        </button>
       ) : (
         <div className="flex h-32 items-center justify-center gap-2 bg-[#D3CDB9] text-xs text-[#6F6B57]">
           <WatchIcon />
           Sin foto
         </div>
       )}
+      <Lightbox url={zoom ? shown : null} alt="Foto" onClose={() => setZoom(false)} />
       <div className="flex gap-2 p-2">
         <label className={`${ghostButton} cursor-pointer`}>
           {shown ? 'Cambiar foto' : 'Subir foto'}

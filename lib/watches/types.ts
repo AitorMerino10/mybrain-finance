@@ -63,4 +63,16 @@ export type WatchCaptureProposal = {
   movement: string | null
   frequencyHz: number | null
   note: string | null
+  reference: string | null
+  year: number | null
+  diameterMm: number | null
+  complications: string[]
+  styles: string[]
+  modelUrl: string | null
+  priceTier: string | null
+  brandNote: string | null
+  brandUrl: string | null
+  /** Foto ya subida al almacenamiento (si venía en el enlace) */
+  photoPath: string | null
+  photoUrl: string | null
 }
