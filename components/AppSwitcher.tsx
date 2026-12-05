@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { AppLogoSvg } from '@/lib/app-logo'
+import { goToSection } from './SectionTransition'
 
 /** Secciones de mybrain a las que se puede saltar desde el desplegable. */
 export const APP_SECTIONS = [
@@ -85,7 +86,7 @@ export default function AppSwitcher({
 
   const label = (
     <>
-      <AppLogoSvg size={logoSize} rounded idSuffix={idSuffix} />
+      <AppLogoSvg size={logoSize} rounded idSuffix={idSuffix} variant={current === 'relojes' ? 'watches' : 'finance'} />
       <span className="flex min-w-0 flex-col text-left">
         <span className={`flex items-center gap-1 font-bold leading-none ${large ? 'text-2xl' : 'text-lg'}`} style={{ color: theme.text }}>
           mybrain
@@ -141,7 +142,13 @@ export default function AppSwitcher({
                 key={s.key}
                 role="menuitem"
                 href={s.key === current && homeHref ? homeHref : s.href}
-                onClick={() => setOpen(false)}
+                onClick={(e) => {
+                  setOpen(false)
+                  if (active) return
+                  // Pantalla de entrada propia de cada sección
+                  e.preventDefault()
+                  goToSection(s.key, s.href)
+                }}
                 className="flex items-center gap-3 px-4 py-3 text-sm font-semibold transition-colors"
                 style={{ color: theme.menuText, background: active ? theme.menuActive : undefined }}
                 onMouseEnter={(e) => {
