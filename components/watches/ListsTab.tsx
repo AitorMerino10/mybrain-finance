@@ -7,7 +7,7 @@ import type { WatchData, WatchListItem } from '@/lib/watches/types'
 import { addToList, createList, deleteList, removeListItem, renameList, reorderList } from '@/lib/watches/mutations'
 import { MONO, ToggleChip, ghostButton, inputClass } from './ui'
 import { ModelRowContent, Thumb } from './ModelRow'
-import { countryName, tierLabel } from '@/lib/watches/constants'
+import { countryName, formatPrice } from '@/lib/watches/constants'
 
 function ItemRow({
   item,
@@ -60,7 +60,7 @@ function ItemRow({
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[17px] font-bold leading-tight">{label}</span>
               <span className="mt-0.5 block truncate text-[11px] uppercase tracking-[0.04em] text-[#555B4A]" style={{ fontFamily: MONO }}>
-                {[countryName(brand?.countryCode), brand?.priceTier ? tierLabel(brand.priceTier) : null].filter(Boolean).join(' · ') || 'Marca'}
+                {[countryName(brand?.countryCode), brand?.minPrice != null ? `Desde ${formatPrice(brand.minPrice)}` : null].filter(Boolean).join(' · ') || 'Marca'}
               </span>
             </span>
           </>

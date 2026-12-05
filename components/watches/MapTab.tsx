@@ -2,15 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { WatchBrand, WatchData } from '@/lib/watches/types'
-import { BRAND_TYPES, COUNTRY_BY_CODE, PRICE_TIERS } from '@/lib/watches/constants'
+import { COUNTRY_BY_CODE } from '@/lib/watches/constants'
 import { isGoogleMapsConfigured, loadGoogleMaps } from '@/lib/google-maps'
 import { ToggleChip } from './ui'
+import { FilterPanel, type FilterValues, brandFilterGroups, brandMatches } from './Filters'
 
 type Group = { code: string; name: string; lat: number; lng: number; brands: WatchBrand[] }
 
 export function MapTab({ data, onOpen }: { data: WatchData; onOpen: (brand: WatchBrand) => void }) {
-  const [type, setType] = useState<string | null>(null)
-  const [tier, setTier] = useState<string | null>(null)
+  const [filters, setFilters] = useState<FilterValues>({})
   const [selected, setSelected] = useState<string | null>(null)
   const [mapError, setMapError] = useState<string | null>(isGoogleMapsConfigured ? null : 'Falta configurar la clave de Google Maps.')
   const [mapReady, setMapReady] = useState(false)
@@ -18,7 +18,7 @@ export function MapTab({ data, onOpen }: { data: WatchData; onOpen: (brand: Watc
   const mapRef = useRef<google.maps.Map | null>(null)
   const markersRef = useRef<google.maps.marker.AdvancedMarkerElement[]>([])
 
-  const filtered = data.brands.filter((b) => (!type || b.type === type) && (!tier || b.priceTier === tier))
+  const filtered = data.brands.filter((b) => brandMatches(b, filters, data))
   const withoutCountry = filtered.filter((b) => !b.countryCode || !COUNTRY_BY_CODE.has(b.countryCode)).length
 
   const groups: Group[] = useMemo(() => {
@@ -32,7 +32,7 @@ export function MapTab({ data, onOpen }: { data: WatchData; onOpen: (brand: Watc
     })
     return Array.from(map.values()).sort((a, b) => b.brands.length - a.brands.length)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data.brands, type, tier])
+  }, [data, filters])
 
   useEffect(() => {
     if (!isGoogleMapsConfigured) return
@@ -96,19 +96,7 @@ export function MapTab({ data, onOpen }: { data: WatchData; onOpen: (brand: Watc
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-        <ToggleChip active={!type} onClick={() => setType(null)}>Todas</ToggleChip>
-        {BRAND_TYPES.map((t) => (
-          <ToggleChip key={t.value} active={type === t.value} onClick={() => setType(type === t.value ? null : t.value)}>
-            {t.label}
-          </ToggleChip>
-        ))}
-        {PRICE_TIERS.filter((t) => data.brands.some((b) => b.priceTier === t.value)).map((t) => (
-          <ToggleChip key={t.value} active={tier === t.value} onClick={() => setTier(tier === t.value ? null : t.value)}>
-            {t.label}
-          </ToggleChip>
-        ))}
-      </div>
+      <FilterPanel groups={brandFilterGroups(data)} values={filters} onChange={setFilters} shown={filtered.length} total={data.brands.length} />
 
       <div className="relative overflow-hidden rounded-[10px] border border-[rgba(31,36,24,0.16)] bg-[#D9D4C3]">
         <div ref={mapDivRef} className="h-[340px] w-full sm:h-[460px]" />

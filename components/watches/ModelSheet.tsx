@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { WatchData, WatchModel } from '@/lib/watches/types'
-import { BRAND_TYPES, WATCH_COUNTRIES as COUNTRIES, CURRENCIES, DEFAULT_COMPLICATIONS, DEFAULT_STYLES, MECHANICAL, MOVEMENTS } from '@/lib/watches/constants'
-import { deleteModel, findOrCreateBrand, removeWatchPhoto, saveModel, uploadWatchPhoto } from '@/lib/watches/mutations'
+import { BRAND_TYPES, WATCH_COUNTRIES as COUNTRIES, DEFAULT_COMPLICATIONS, DEFAULT_STYLES, MOVEMENTS } from '@/lib/watches/constants'
+import { deleteModel, findOrCreateBrand, removeWatchPhoto, saveModel, uploadWatchPhoto, withTimeout } from '@/lib/watches/mutations'
 import { resolveTagIds, tagNames } from '@/lib/watches/tags'
 import { Field, Sheet, ToggleChip, ghostButton, inputClass, primaryButton } from './ui'
 import { TagPicker } from './TagPicker'
@@ -41,9 +41,7 @@ export function ModelSheet({
   const [name, setName] = useState('')
   const [reference, setReference] = useState('')
   const [price, setPrice] = useState('')
-  const [currency, setCurrency] = useState('EUR')
   const [movement, setMovement] = useState<string | null>(null)
-  const [hz, setHz] = useState('')
   const [year, setYear] = useState('')
   const [diameter, setDiameter] = useState('')
   const [complications, setComplications] = useState<string[]>([])
@@ -65,9 +63,7 @@ export function ModelSheet({
     setName(model?.name ?? '')
     setReference(model?.reference ?? '')
     setPrice(model?.price != null ? String(model.price) : '')
-    setCurrency(model?.currency ?? 'EUR')
     setMovement(model?.movement ?? null)
-    setHz(model?.frequencyHz != null ? String(model.frequencyHz) : '')
     setYear(model?.year != null ? String(model.year) : '')
     setDiameter(model?.diameterMm != null ? String(model.diameterMm) : '')
     setComplications(model ? tagNames(model.tagIds, data.tags, 'complication') : [])
@@ -90,9 +86,21 @@ export function ModelSheet({
     setSaving(true)
     setError(null)
     try {
+      await withTimeout(persist())
+      router.refresh()
+      onClose()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo guardar')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function persist() {
+    {
       const resolvedBrandId =
         brandId === NEW_BRAND
-          ? (await findOrCreateBrand({ name: newBrand, countryCode: newCountry || null, type: newType, priceTier: null, note: null, url: null })).id
+          ? (await findOrCreateBrand({ name: newBrand, countryCode: newCountry || null, type: newType, minPrice: null, note: null, url: null })).id
           : brandId
       let photoPath: string | null | undefined = undefined
       if (file) photoPath = await uploadWatchPhoto(userId, file)
@@ -108,9 +116,10 @@ export function ModelSheet({
           name,
           reference,
           price: num(price),
-          currency,
+          currency: 'EUR',
           movement,
-          frequencyHz: movement && MECHANICAL.has(movement) ? num(hz) : null,
+          // La frecuencia ya no se edita: se conserva la que hubiera.
+          frequencyHz: model?.frequencyHz ?? null,
           year: num(year),
           diameterMm: num(diameter),
           note,
@@ -120,13 +129,8 @@ export function ModelSheet({
         },
         tagIds,
       )
-      if (model?.photoPath && photoPath !== undefined) await removeWatchPhoto(model.photoPath)
-      router.refresh()
-      onClose()
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo guardar')
-    } finally {
-      setSaving(false)
+      // La foto vieja se borra sin esperar: si tarda, no bloquea el guardado.
+      if (model?.photoPath && photoPath !== undefined) void removeWatchPhoto(model.photoPath).catch(() => {})
     }
   }
 
@@ -198,20 +202,9 @@ export function ModelSheet({
           <span className="font-semibold">Lo tengo</span>
           <span>{owned ? 'Sí' : 'No'}</span>
         </button>
-        <div className="grid grid-cols-[1fr_auto] gap-2">
-          <Field label="Precio">
-            <input className={inputClass} value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder="990" />
-          </Field>
-          <Field label="Moneda">
-            <select className={`${inputClass} !w-24`} value={currency} onChange={(e) => setCurrency(e.target.value)}>
-              {CURRENCIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </Field>
-        </div>
+        <Field label="Precio (€)">
+          <input className={inputClass} value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder="990" />
+        </Field>
         <Field label="Movimiento">
           <div className="flex flex-wrap gap-2">
             {MOVEMENTS.map((m) => (

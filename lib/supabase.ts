@@ -1,4 +1,5 @@
 import { createBrowserClient } from '@supabase/ssr'
+import { processLock } from '@supabase/supabase-js'
 import type { Database } from '@/types/supabase'
 
 export function createClient() {
@@ -11,7 +12,9 @@ export function createClient() {
     )
   }
 
-  return createBrowserClient<Database>(supabaseUrl, supabaseAnonKey)
+  // processLock en vez del bloqueo entre pestañas del navegador: en Safari de iPhone ese
+  // bloqueo puede quedarse colgado al volver a la app y dejar cualquier guardado en "Guardando…".
+  return createBrowserClient<Database>(supabaseUrl, supabaseAnonKey, { auth: { lock: processLock } })
 }
 
 // Crear el cliente de forma lazy

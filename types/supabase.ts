@@ -26,6 +26,7 @@ export type Database = {
           dt_created: string
           dt_updated: string
           id_brand: string
+          nu_min_price: number | null
           id_user: string
         }
         Insert: {
@@ -39,6 +40,7 @@ export type Database = {
           dt_created?: string
           dt_updated?: string
           id_brand?: string
+          nu_min_price?: number | null
           id_user?: string
         }
         Update: {
@@ -52,6 +54,7 @@ export type Database = {
           dt_created?: string
           dt_updated?: string
           id_brand?: string
+          nu_min_price?: number | null
           id_user?: string
         }
         Relationships: []

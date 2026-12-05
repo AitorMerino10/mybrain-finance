@@ -1,31 +1,22 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import type { WatchBrand, WatchData } from '@/lib/watches/types'
-import { BRAND_TYPES, PRICE_TIERS, countryName, tierLabel } from '@/lib/watches/constants'
+import { countryName, formatPrice } from '@/lib/watches/constants'
 import { tagNames } from '@/lib/watches/tags'
-import { Chip, ToggleChip, WebLink, inputClass } from './ui'
+import { Chip, WebLink, inputClass } from './ui'
+import { FilterPanel, type FilterValues, brandFilterGroups, brandMatches } from './Filters'
 
 export function BrandsTab({ data, onOpen }: { data: WatchData; onOpen: (brand: WatchBrand) => void }) {
   const [query, setQuery] = useState('')
-  const [type, setType] = useState<string | null>(null)
-  const [tier, setTier] = useState<string | null>(null)
-  const [style, setStyle] = useState<string | null>(null)
-
-  const styles = useMemo(() => {
-    const used = new Set(data.brands.flatMap((b) => b.tagIds))
-    return data.tags.filter((t) => t.kind === 'style' && used.has(t.id))
-  }, [data])
+  const [filters, setFilters] = useState<FilterValues>({})
 
   const brands = data.brands.filter((b) => {
-    if (type && b.type !== type) return false
-    if (tier && b.priceTier !== tier) return false
-    if (style && !b.tagIds.includes(style)) return false
     if (query) {
       const hay = `${b.name} ${countryName(b.countryCode) ?? ''} ${b.note ?? ''}`.toLowerCase()
       if (!hay.includes(query.toLowerCase())) return false
     }
-    return true
+    return brandMatches(b, filters, data)
   })
 
   return (
@@ -38,26 +29,7 @@ export function BrandsTab({ data, onOpen }: { data: WatchData; onOpen: (brand: W
         aria-label="Buscar marca"
         type="search"
       />
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-        <ToggleChip active={!type} onClick={() => setType(null)}>
-          Todas
-        </ToggleChip>
-        {BRAND_TYPES.map((t) => (
-          <ToggleChip key={t.value} active={type === t.value} onClick={() => setType(type === t.value ? null : t.value)}>
-            {t.label}
-          </ToggleChip>
-        ))}
-        {PRICE_TIERS.filter((t) => data.brands.some((b) => b.priceTier === t.value)).map((t) => (
-          <ToggleChip key={t.value} active={tier === t.value} onClick={() => setTier(tier === t.value ? null : t.value)}>
-            {t.label}
-          </ToggleChip>
-        ))}
-        {styles.map((s) => (
-          <ToggleChip key={s.id} active={style === s.id} onClick={() => setStyle(style === s.id ? null : s.id)}>
-            {s.name}
-          </ToggleChip>
-        ))}
-      </div>
+      <FilterPanel groups={brandFilterGroups(data)} values={filters} onChange={setFilters} shown={brands.length} total={data.brands.length} />
 
       {brands.length === 0 ? (
         <p className="py-10 text-center text-sm text-[#555B4A]">
@@ -67,7 +39,7 @@ export function BrandsTab({ data, onOpen }: { data: WatchData; onOpen: (brand: W
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {brands.map((b) => {
             const modelCount = data.models.filter((m) => m.brandId === b.id).length
-            const incomplete = !b.countryCode || !b.type
+            const incomplete = !b.countryCode || !b.type || b.minPrice == null
             return (
               <article
                 key={b.id}
@@ -90,7 +62,7 @@ export function BrandsTab({ data, onOpen }: { data: WatchData; onOpen: (brand: W
                   {b.note && <p className="text-[13px] leading-snug text-[#555B4A]">{b.note}</p>}
                   <div className="mt-0.5 flex flex-wrap gap-1.5">
                     {b.type && <Chip tone={b.type === 'classic' ? 'olive' : 'lume'}>{b.type === 'classic' ? 'Clásica' : 'Microbrand'}</Chip>}
-                    {b.priceTier && <Chip>{tierLabel(b.priceTier)}</Chip>}
+                    {b.minPrice != null && <Chip>Desde {formatPrice(b.minPrice)}</Chip>}
                     {tagNames(b.tagIds, data.tags, 'style').map((s) => (
                       <Chip key={s}>{s}</Chip>
                     ))}

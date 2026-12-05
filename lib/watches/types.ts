@@ -5,7 +5,8 @@ export type WatchBrand = {
   name: string
   countryCode: string | null
   type: 'classic' | 'microbrand' | null
-  priceTier: string | null
+  /** Precio mínimo de la marca, en euros */
+  minPrice: number | null
   note: string | null
   url: string | null
   photoPath: string | null
@@ -69,7 +70,8 @@ export type WatchCaptureProposal = {
   complications: string[]
   styles: string[]
   modelUrl: string | null
-  priceTier: string | null
+  /** Precio de entrada de la marca, en euros */
+  brandMinPrice: number | null
   brandNote: string | null
   brandUrl: string | null
   /** Foto ya subida al almacenamiento (si venía en el enlace) */

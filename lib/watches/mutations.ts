@@ -2,6 +2,23 @@ import { ENHANCED_SUFFIX } from './enhance'
 import { supabase } from '@/lib/supabase'
 import { WATCH_PHOTO_BUCKET } from './constants'
 
+/** Si algo tarda demasiado (mala conexión, sesión colgada), avisa en vez de quedarse en "Guardando…". */
+export function withTimeout<T>(promise: Promise<T>, ms = 25000): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('Está tardando demasiado. Revisa la conexión y vuelve a probar.')), ms)
+    promise.then(
+      (v) => {
+        clearTimeout(t)
+        resolve(v)
+      },
+      (e) => {
+        clearTimeout(t)
+        reject(e)
+      },
+    )
+  })
+}
+
 function check<T>(result: { data: T; error: { message: string } | null }): NonNullable<T> {
   if (result.error) throw new Error(result.error.message)
   return result.data as NonNullable<T>
@@ -11,7 +28,7 @@ export type BrandInput = {
   name: string
   countryCode: string | null
   type: string | null
-  priceTier: string | null
+  minPrice: number | null
   note: string | null
   url: string | null
   photoPath?: string | null
@@ -43,7 +60,7 @@ function brandRow(input: BrandInput) {
     ds_name: input.name.trim(),
     ds_country_code: input.countryCode,
     ds_type: input.type,
-    ds_price_tier: input.priceTier,
+    nu_min_price: input.minPrice,
     ds_note: clean(input.note),
     ds_url: clean(input.url),
   }

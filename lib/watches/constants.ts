@@ -51,14 +51,6 @@ export const BRAND_TYPES = [
   { value: 'microbrand', label: 'Microbrand' },
 ] as const
 
-export const PRICE_TIERS = [
-  { value: 'lt500', label: '< 500 €', min: 0, max: 500 },
-  { value: '500_1500', label: '500–1.500 €', min: 500, max: 1500 },
-  { value: '1500_5000', label: '1.500–5.000 €', min: 1500, max: 5000 },
-  { value: '5000_15000', label: '5.000–15.000 €', min: 5000, max: 15000 },
-  { value: 'gt15000', label: '> 15.000 €', min: 15000, max: Infinity },
-] as const
-
 export const MOVEMENTS = [
   { value: 'automatic', label: 'Automático' },
   { value: 'manual', label: 'Manual' },
@@ -69,25 +61,16 @@ export const MOVEMENTS = [
 
 export const MECHANICAL = new Set(['automatic', 'manual'])
 
+/** Monedas que entiende la IA al leer un texto o enlace; en la app todo se guarda en euros. */
 export const CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF', 'JPY'] as const
 
-// Cambio aproximado a euros, solo para calcular el tramo de precio.
+// Cambio aproximado a euros.
 const APPROX_EUR: Record<string, number> = { EUR: 1, USD: 0.86, GBP: 1.15, CHF: 1.07, JPY: 0.0057 }
 
-export function priceInEur(price: number | null, currency: string) {
+export function priceInEur(price: number | null, currency: string | null | undefined) {
   if (price == null) return null
-  const rate = APPROX_EUR[currency]
-  return rate ? price * rate : null
-}
-
-export function tierForPrice(price: number | null, currency: string) {
-  const eur = priceInEur(price, currency)
-  if (eur == null) return null
-  return PRICE_TIERS.find((t) => eur >= t.min && eur < t.max)?.value ?? null
-}
-
-export function tierLabel(value: string | null | undefined) {
-  return PRICE_TIERS.find((t) => t.value === value)?.label ?? null
+  const rate = APPROX_EUR[(currency ?? 'EUR').toUpperCase()]
+  return rate ? Math.round(price * rate) : null
 }
 
 export const DEFAULT_STYLES = ['Campo', 'Aviador', 'Buceo', 'Vestir', 'Deportivo', 'Crono', 'Viaje/GMT', 'Vintage', 'Diseño original']
@@ -101,13 +84,10 @@ export const RESOURCE_KINDS = [
   { value: 'other', label: 'Otro' },
 ] as const
 
-export function formatPrice(price: number | null, currency: string) {
+/** Todos los precios se muestran en euros. */
+export function formatPrice(price: number | null | undefined) {
   if (price == null) return null
-  try {
-    return new Intl.NumberFormat('es-ES', { style: 'currency', currency, maximumFractionDigits: 0 }).format(price)
-  } catch {
-    return `${price} ${currency}`
-  }
+  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(price)
 }
 
 export const WATCH_PHOTO_BUCKET = 'watch-photos'

@@ -60,7 +60,7 @@ export async function getWatchData(supabase: Client, userId: string): Promise<Wa
       name: b.ds_name,
       countryCode: b.ds_country_code,
       type: (b.ds_type as 'classic' | 'microbrand' | null) ?? null,
-      priceTier: b.ds_price_tier,
+      minPrice: (b as { nu_min_price?: number | null }).nu_min_price ?? null,
       note: b.ds_note,
       url: b.ds_url,
       photoPath: b.ds_photo_path,
