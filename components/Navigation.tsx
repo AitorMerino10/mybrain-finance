@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { isAppAdmin } from '@/lib/admin'
 import { AppLogoSvg } from '@/lib/app-logo'
+import AppSwitcher from '@/components/AppSwitcher'
 
 // Helper para detectar prefers-reduced-motion
 const prefersReducedMotion = () => {
@@ -27,7 +28,7 @@ interface NavigationProps {
   userData: { ds_user: string | null; ds_email: string | null } | null
   families: Array<{ id_family: string; ds_family: string | null }>
   currentFamilyId: string
-  /** Muestra el acceso a Relojes (mybrain) en la barra lateral de escritorio */
+  /** Activa el desplegable de mybrain (Finance / Relojes) junto al logo */
   showMyBrainLink?: boolean
 }
 
@@ -133,17 +134,15 @@ export default function Navigation({
       <aside className="app-sidebar hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-50 lg:flex lg:flex-col">
         <div className="sidebar-pad flex grow flex-col gap-y-5 overflow-y-auto overflow-x-hidden bg-slate-900 pb-4">
           <div className="sidebar-header flex h-16 shrink-0 items-center justify-between gap-2 border-b border-slate-700">
-            <Link
-              href={`/${currentFamilyId ? `?family=${currentFamilyId}` : ''}`}
-              className="sidebar-label flex items-center gap-3 transition-opacity hover:opacity-80"
-              title="MyBrain finance"
-            >
-              <AppLogoSvg size={40} rounded idSuffix="-sidebar" />
-              <span className="flex flex-col">
-                <span className="text-2xl font-bold leading-7 text-white">MyBrain</span>
-                <span className="text-xs leading-4 text-slate-400">finance</span>
-              </span>
-            </Link>
+            <div className="sidebar-label min-w-0">
+              <AppSwitcher
+                current="finance"
+                enabled={!!showMyBrainLink}
+                homeHref={`/${currentFamilyId ? `?family=${currentFamilyId}` : ''}`}
+                idSuffix="-sidebar"
+                large
+              />
+            </div>
             <button
               type="button"
               onClick={toggleSidebar}
@@ -235,9 +234,6 @@ export default function Navigation({
                     (item.href === '/' && item.isNewTransaction && searchParams?.get('action') === 'new-transaction') ||
                     item.href !== '/' && isActive(item.href),
                 })),
-                ...(showMyBrainLink
-                  ? [{ name: 'Relojes', href: '/mybrain/relojes', emoji: '⌚', active: pathname.startsWith('/mybrain') }]
-                  : []),
               ].map((item) => (
                 <li key={item.name}>
                   <Link
@@ -319,15 +315,14 @@ export default function Navigation({
       >
         <div className="flex items-center justify-between px-4">
           {/* Logo: vuelve al inicio */}
-          <Link
-            href={`/${currentFamilyId ? `?family=${currentFamilyId}` : ''}`}
-            className="flex flex-1 items-center gap-2.5 text-white"
-            aria-label="MyBrain finance: ir al inicio"
-          >
-            {/* Sin esquinas ni borde: el logo comparte el azul de la franja y se ve todo seguido */}
-            <AppLogoSvg size={40} idSuffix="-topbar" />
-            <span className="text-lg font-bold leading-none">MyBrain</span>
-          </Link>
+          <div className="flex min-w-0 flex-1 items-center">
+            <AppSwitcher
+              current="finance"
+              enabled={!!showMyBrainLink}
+              homeHref={`/${currentFamilyId ? `?family=${currentFamilyId}` : ''}`}
+              idSuffix="-topbar"
+            />
+          </div>
 
           {/* Mapa de gastos (en móvil no hay otro acceso) */}
           <Link
@@ -340,16 +335,6 @@ export default function Navigation({
           >
             <span className="text-lg leading-none">🗺️</span>
           </Link>
-          {/* Relojes (mybrain) */}
-          {showMyBrainLink && (
-            <Link
-              href="/mybrain/relojes"
-              className="ml-2 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
-              aria-label="Relojes"
-            >
-              <span className="text-lg leading-none">⌚</span>
-            </Link>
-          )}
           {/* Profile Button - Mobile */}
           <div className="relative ml-3" ref={profileMenuRef}>
             <button

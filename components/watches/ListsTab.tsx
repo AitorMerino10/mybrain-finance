@@ -5,13 +5,26 @@ import { useRouter } from 'next/navigation'
 import { Reorder, useDragControls } from 'framer-motion'
 import type { WatchData, WatchListItem } from '@/lib/watches/types'
 import { addToList, createList, deleteList, removeListItem, renameList, reorderList } from '@/lib/watches/mutations'
-import { ToggleChip, ghostButton, inputClass, primaryButton } from './ui'
+import { ToggleChip, ghostButton, inputClass } from './ui'
+
+function Thumb({ url, alt, isBrand }: { url: string | null; alt: string; isBrand: boolean }) {
+  if (url) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={url} alt={alt} className="h-14 w-14 shrink-0 rounded-lg object-cover" />
+  }
+  return (
+    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-[#D3CDB9] text-[10px] font-bold uppercase tracking-[0.06em] text-[#6F6B57]" style={{ fontFamily: "'IBM Plex Mono', monospace" }} aria-hidden>
+      {isBrand ? 'Marca' : '⌚'}
+    </span>
+  )
+}
 
 function ItemRow({
   item,
   index,
   label,
   sub,
+  photo,
   ranked,
   onRemove,
   onDragEnd,
@@ -20,6 +33,7 @@ function ItemRow({
   index: number
   label: string
   sub: string
+  photo: string | null
   ranked: boolean
   onRemove: () => void
   onDragEnd: () => void
@@ -33,7 +47,8 @@ function ItemRow({
       onDragEnd={onDragEnd}
       className="flex items-center gap-3 rounded-[10px] border border-[rgba(31,36,24,0.16)] bg-[#F4F1E8] px-3 py-2.5"
     >
-      {ranked && <span className="w-7 text-center text-xl font-bold text-[#3F4E2C]">{index + 1}</span>}
+      {ranked && <span className="w-6 text-center text-xl font-bold text-[#3F4E2C]">{index + 1}</span>}
+      <Thumb url={photo} alt={label} isBrand={!item.modelId} />
       <div className="min-w-0 flex-1">
         <span className="block text-[11px] uppercase tracking-[0.06em] text-[#555B4A]" style={{ fontFamily: "'IBM Plex Mono', monospace" }}>
           {sub}
@@ -75,9 +90,9 @@ export function ListsTab({ data }: { data: WatchData }) {
   const labelFor = (i: WatchListItem) => {
     if (i.modelId) {
       const m = data.models.find((x) => x.id === i.modelId)
-      return { label: m?.name ?? '—', sub: data.brands.find((b) => b.id === m?.brandId)?.name ?? 'Modelo' }
+      return { label: m?.name ?? '—', sub: data.brands.find((b) => b.id === m?.brandId)?.name ?? 'Modelo', photo: m?.photoUrl ?? null }
     }
-    return { label: data.brands.find((b) => b.id === i.brandId)?.name ?? '—', sub: 'Marca' }
+    return { label: data.brands.find((b) => b.id === i.brandId)?.name ?? '—', sub: 'Marca', photo: null }
   }
 
   async function run(fn: () => Promise<unknown>) {
@@ -94,12 +109,20 @@ export function ListsTab({ data }: { data: WatchData }) {
     ? [
         ...data.models
           .filter((m) => !active.items.some((i) => i.modelId === m.id))
-          .map((m) => ({ key: `m:${m.id}`, label: `${data.brands.find((b) => b.id === m.brandId)?.name ?? ''} ${m.name}` })),
+          .map((m) => ({
+            key: `m:${m.id}`,
+            label: m.name,
+            sub: data.brands.find((b) => b.id === m.brandId)?.name ?? 'Modelo',
+            photo: m.photoUrl,
+            isBrand: false,
+          })),
         ...data.brands
           .filter((b) => !active.items.some((i) => i.brandId === b.id))
-          .map((b) => ({ key: `b:${b.id}`, label: `${b.name} (marca)` })),
-      ].sort((a, b) => a.label.localeCompare(b.label, 'es'))
+          .map((b) => ({ key: `b:${b.id}`, label: b.name, sub: 'Marca', photo: null as string | null, isBrand: true })),
+      ].sort((a, b) => `${a.sub} ${a.label}`.localeCompare(`${b.sub} ${b.label}`, 'es'))
     : []
+  const q = adding.trim().toLowerCase()
+  const matches = q ? candidates.filter((c) => `${c.sub} ${c.label}`.toLowerCase().includes(q)).slice(0, 8) : []
 
   return (
     <div className="flex flex-col gap-4">
@@ -156,12 +179,12 @@ export function ListsTab({ data }: { data: WatchData }) {
           </div>
           {items.length === 0 ? (
             <p className="rounded-[10px] border border-dashed border-[rgba(31,36,24,0.35)] p-6 text-center text-sm text-[#555B4A]">
-              Todavía vacía. Añade un modelo o una marca abajo.
+              Todavía vacía. Busca abajo un modelo o una marca que ya tengas apuntado.
             </p>
           ) : (
             <Reorder.Group axis="y" values={items} onReorder={setItems} className="flex flex-col gap-2">
               {items.map((item, index) => {
-                const { label, sub } = labelFor(item)
+                const { label, sub, photo } = labelFor(item)
                 return (
                   <ItemRow
                     key={item.id}
@@ -169,6 +192,7 @@ export function ListsTab({ data }: { data: WatchData }) {
                     index={index}
                     label={label}
                     sub={sub}
+                    photo={photo}
                     ranked={active.isRanked}
                     onRemove={() => run(() => removeListItem(item.id))}
                     onDragEnd={() => run(() => reorderList(items.map((i) => i.id)))}
@@ -178,29 +202,40 @@ export function ListsTab({ data }: { data: WatchData }) {
             </Reorder.Group>
           )}
           {candidates.length > 0 && (
-            <div className="flex gap-2">
-              <select className={inputClass} value={adding} onChange={(e) => setAdding(e.target.value)} aria-label="Añadir a la lista">
-                <option value="">Añadir a la lista…</option>
-                {candidates.map((c) => (
-                  <option key={c.key} value={c.key}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className={primaryButton}
-                disabled={!adding}
-                onClick={() =>
-                  run(async () => {
-                    const [kind, id] = adding.split(':')
-                    await addToList(active.id, kind === 'm' ? { modelId: id } : { brandId: id }, active.items.length)
-                    setAdding('')
-                  })
-                }
-              >
-                Añadir
-              </button>
+            <div className="flex flex-col gap-2">
+              <input
+                className={inputClass}
+                value={adding}
+                onChange={(e) => setAdding(e.target.value)}
+                placeholder="Añadir: busca un modelo o una marca que ya tengas"
+                aria-label="Buscar modelo o marca para añadir"
+              />
+              {q && matches.length === 0 && (
+                <p className="text-sm text-[#555B4A]">No tienes ningún modelo ni marca con ese nombre. Apúntalo primero con el botón Apuntar.</p>
+              )}
+              {matches.map((c) => (
+                <button
+                  key={c.key}
+                  type="button"
+                  onClick={() =>
+                    run(async () => {
+                      const [kind, id] = c.key.split(':')
+                      await addToList(active.id, kind === 'm' ? { modelId: id } : { brandId: id }, active.items.length)
+                      setAdding('')
+                    })
+                  }
+                  className="flex items-center gap-3 rounded-[10px] border border-[rgba(31,36,24,0.16)] bg-[#F4F1E8] px-3 py-2 text-left hover:bg-[#ECE8DC]"
+                >
+                  <Thumb url={c.photo} alt={c.label} isBrand={c.isBrand} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[11px] uppercase tracking-[0.06em] text-[#555B4A]" style={{ fontFamily: "'IBM Plex Mono', monospace" }}>
+                      {c.sub}
+                    </span>
+                    <span className="block truncate text-[16px] font-bold">{c.label}</span>
+                  </span>
+                  <span className="text-2xl font-bold text-[#3F4E2C]" aria-hidden>+</span>
+                </button>
+              ))}
             </div>
           )}
         </section>

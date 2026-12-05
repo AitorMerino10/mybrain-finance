@@ -4,11 +4,10 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { WatchBrand, WatchData } from '@/lib/watches/types'
 import { BRAND_TYPES, DEFAULT_STYLES, PRICE_TIERS, WATCH_COUNTRIES } from '@/lib/watches/constants'
-import { deleteBrand, removeWatchPhoto, saveBrand, uploadWatchPhoto } from '@/lib/watches/mutations'
+import { deleteBrand, removeWatchPhoto, saveBrand } from '@/lib/watches/mutations'
 import { resolveTagIds, tagNames } from '@/lib/watches/tags'
 import { Field, Sheet, ToggleChip, ghostButton, inputClass, primaryButton } from './ui'
 import { TagPicker } from './TagPicker'
-import { PhotoInput } from './PhotoInput'
 import { ListMembership } from './ListMembership'
 
 export function BrandSheet({
@@ -32,8 +31,6 @@ export function BrandSheet({
   const [styles, setStyles] = useState<string[]>([])
   const [note, setNote] = useState('')
   const [url, setUrl] = useState('')
-  const [file, setFile] = useState<File | null>(null)
-  const [photoRemoved, setPhotoRemoved] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -46,8 +43,6 @@ export function BrandSheet({
     setStyles(brand ? tagNames(brand.tagIds, data.tags, 'style') : [])
     setNote(brand?.note ?? '')
     setUrl(brand?.url ?? '')
-    setFile(null)
-    setPhotoRemoved(false)
     setError(null)
   }, [open, brand, data.tags])
 
@@ -62,16 +57,12 @@ export function BrandSheet({
     setSaving(true)
     setError(null)
     try {
-      let photoPath: string | null | undefined = undefined
-      if (file) photoPath = await uploadWatchPhoto(userId, file)
-      else if (photoRemoved) photoPath = null
       const tagIds = await resolveTagIds('style', styles, data.tags)
       await saveBrand(
         brand?.id ?? null,
-        { name, countryCode: country || null, type, priceTier: tier, note, url, photoPath },
+        { name, countryCode: country || null, type, priceTier: tier, note, url },
         tagIds,
       )
-      if (brand?.photoPath && photoPath !== undefined) await removeWatchPhoto(brand.photoPath)
       router.refresh()
       onClose()
     } catch (e) {
@@ -101,13 +92,6 @@ export function BrandSheet({
   return (
     <Sheet open={open} onClose={onClose} title={brand ? brand.name : 'Nueva marca'}>
       <div className="flex flex-col gap-5 pt-2">
-        <PhotoInput
-          currentUrl={brand?.photoUrl ?? null}
-          file={file}
-          removed={photoRemoved}
-          onFile={setFile}
-          onRemove={() => setPhotoRemoved(true)}
-        />
         <Field label="Nombre">
           <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej. Nomos" />
         </Field>
