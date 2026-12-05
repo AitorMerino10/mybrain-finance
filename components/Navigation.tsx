@@ -27,7 +27,7 @@ interface NavigationProps {
   userData: { ds_user: string | null; ds_email: string | null } | null
   families: Array<{ id_family: string; ds_family: string | null }>
   currentFamilyId: string
-  /** Ya no se enseña el acceso a MyBrain; se mantiene para no tocar las páginas que lo pasan */
+  /** Muestra el acceso a Relojes (mybrain) en la barra lateral de escritorio */
   showMyBrainLink?: boolean
 }
 
@@ -37,6 +37,7 @@ export default function Navigation({
   userData,
   families,
   currentFamilyId,
+  showMyBrainLink,
 }: NavigationProps) {
   const pathname = usePathname()
   const router = useRouter()
@@ -234,6 +235,9 @@ export default function Navigation({
                     (item.href === '/' && item.isNewTransaction && searchParams?.get('action') === 'new-transaction') ||
                     item.href !== '/' && isActive(item.href),
                 })),
+                ...(showMyBrainLink
+                  ? [{ name: 'Relojes', href: '/mybrain/relojes', emoji: '⌚', active: pathname.startsWith('/mybrain') }]
+                  : []),
               ].map((item) => (
                 <li key={item.name}>
                   <Link
@@ -336,6 +340,16 @@ export default function Navigation({
           >
             <span className="text-lg leading-none">🗺️</span>
           </Link>
+          {/* Relojes (mybrain) */}
+          {showMyBrainLink && (
+            <Link
+              href="/mybrain/relojes"
+              className="ml-2 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
+              aria-label="Relojes"
+            >
+              <span className="text-lg leading-none">⌚</span>
+            </Link>
+          )}
           {/* Profile Button - Mobile */}
           <div className="relative ml-3" ref={profileMenuRef}>
             <button

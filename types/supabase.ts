@@ -14,6 +14,264 @@ export type Database = {
   }
   public: {
     Tables: {
+      pml_dim_watch_brand: {
+        Row: {
+          ds_country_code: string | null
+          ds_name: string
+          ds_note: string | null
+          ds_photo_path: string | null
+          ds_price_tier: string | null
+          ds_type: string | null
+          ds_url: string | null
+          dt_created: string
+          dt_updated: string
+          id_brand: string
+          id_user: string
+        }
+        Insert: {
+          ds_country_code?: string | null
+          ds_name: string
+          ds_note?: string | null
+          ds_photo_path?: string | null
+          ds_price_tier?: string | null
+          ds_type?: string | null
+          ds_url?: string | null
+          dt_created?: string
+          dt_updated?: string
+          id_brand?: string
+          id_user?: string
+        }
+        Update: {
+          ds_country_code?: string | null
+          ds_name?: string
+          ds_note?: string | null
+          ds_photo_path?: string | null
+          ds_price_tier?: string | null
+          ds_type?: string | null
+          ds_url?: string | null
+          dt_created?: string
+          dt_updated?: string
+          id_brand?: string
+          id_user?: string
+        }
+        Relationships: []
+      }
+      pml_dim_watch_list: {
+        Row: {
+          ds_name: string
+          dt_created: string
+          dt_updated: string
+          id_list: string
+          id_user: string
+          is_ranked: boolean
+          nu_order: number
+        }
+        Insert: {
+          ds_name: string
+          dt_created?: string
+          dt_updated?: string
+          id_list?: string
+          id_user?: string
+          is_ranked?: boolean
+          nu_order?: number
+        }
+        Update: {
+          ds_name?: string
+          dt_created?: string
+          dt_updated?: string
+          id_list?: string
+          id_user?: string
+          is_ranked?: boolean
+          nu_order?: number
+        }
+        Relationships: []
+      }
+      pml_dim_watch_model: {
+        Row: {
+          ds_currency: string
+          ds_movement: string | null
+          ds_name: string
+          ds_note: string | null
+          ds_photo_path: string | null
+          ds_reference: string | null
+          ds_url: string | null
+          dt_created: string
+          dt_updated: string
+          id_brand: string
+          id_model: string
+          id_user: string
+          is_owned: boolean
+          nu_diameter_mm: number | null
+          nu_frequency_hz: number | null
+          nu_price: number | null
+          nu_year: number | null
+        }
+        Insert: {
+          ds_currency?: string
+          ds_movement?: string | null
+          ds_name: string
+          ds_note?: string | null
+          ds_photo_path?: string | null
+          ds_reference?: string | null
+          ds_url?: string | null
+          dt_created?: string
+          dt_updated?: string
+          id_brand: string
+          id_model?: string
+          id_user?: string
+          is_owned?: boolean
+          nu_diameter_mm?: number | null
+          nu_frequency_hz?: number | null
+          nu_price?: number | null
+          nu_year?: number | null
+        }
+        Update: {
+          ds_currency?: string
+          ds_movement?: string | null
+          ds_name?: string
+          ds_note?: string | null
+          ds_photo_path?: string | null
+          ds_reference?: string | null
+          ds_url?: string | null
+          dt_created?: string
+          dt_updated?: string
+          id_brand?: string
+          id_model?: string
+          id_user?: string
+          is_owned?: boolean
+          nu_diameter_mm?: number | null
+          nu_frequency_hz?: number | null
+          nu_price?: number | null
+          nu_year?: number | null
+        }
+        Relationships: []
+      }
+      pml_dim_watch_resource: {
+        Row: {
+          ds_kind: string
+          ds_name: string
+          ds_note: string | null
+          ds_url: string | null
+          dt_created: string
+          dt_updated: string
+          id_resource: string
+          id_user: string
+        }
+        Insert: {
+          ds_kind?: string
+          ds_name: string
+          ds_note?: string | null
+          ds_url?: string | null
+          dt_created?: string
+          dt_updated?: string
+          id_resource?: string
+          id_user?: string
+        }
+        Update: {
+          ds_kind?: string
+          ds_name?: string
+          ds_note?: string | null
+          ds_url?: string | null
+          dt_created?: string
+          dt_updated?: string
+          id_resource?: string
+          id_user?: string
+        }
+        Relationships: []
+      }
+      pml_dim_watch_tag: {
+        Row: {
+          ds_kind: string
+          ds_name: string
+          dt_created: string
+          id_tag: string
+          id_user: string
+        }
+        Insert: {
+          ds_kind: string
+          ds_name: string
+          dt_created?: string
+          id_tag?: string
+          id_user?: string
+        }
+        Update: {
+          ds_kind?: string
+          ds_name?: string
+          dt_created?: string
+          id_tag?: string
+          id_user?: string
+        }
+        Relationships: []
+      }
+      pml_rel_watch_brand_tag: {
+        Row: {
+          id_brand: string
+          id_tag: string
+          id_user: string
+        }
+        Insert: {
+          id_brand: string
+          id_tag: string
+          id_user?: string
+        }
+        Update: {
+          id_brand?: string
+          id_tag?: string
+          id_user?: string
+        }
+        Relationships: []
+      }
+      pml_rel_watch_list_item: {
+        Row: {
+          ds_note: string | null
+          dt_created: string
+          id_brand: string | null
+          id_item: string
+          id_list: string
+          id_model: string | null
+          id_user: string
+          nu_position: number
+        }
+        Insert: {
+          ds_note?: string | null
+          dt_created?: string
+          id_brand?: string | null
+          id_item?: string
+          id_list: string
+          id_model?: string | null
+          id_user?: string
+          nu_position?: number
+        }
+        Update: {
+          ds_note?: string | null
+          dt_created?: string
+          id_brand?: string | null
+          id_item?: string
+          id_list?: string
+          id_model?: string | null
+          id_user?: string
+          nu_position?: number
+        }
+        Relationships: []
+      }
+      pml_rel_watch_model_tag: {
+        Row: {
+          id_model: string
+          id_tag: string
+          id_user: string
+        }
+        Insert: {
+          id_model: string
+          id_tag: string
+          id_user?: string
+        }
+        Update: {
+          id_model?: string
+          id_tag?: string
+          id_user?: string
+        }
+        Relationships: []
+      }
       gnp_fct_entries: {
         Row: {
           ds_title: string

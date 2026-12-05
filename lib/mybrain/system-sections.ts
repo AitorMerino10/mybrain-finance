@@ -26,3 +26,23 @@ export function getFinanceSystemSection(families: UserFamily[]): MyBrainSectionC
     metadata: familyLabel,
   }
 }
+
+export const WATCHES_SYSTEM_SECTION_ID = 'system-watches'
+
+export function getWatchesSystemSection(brandCount: number): MyBrainSectionCard {
+  return {
+    id: WATCHES_SYSTEM_SECTION_ID,
+    name: 'Relojes',
+    description: 'Marcas, modelos, listas y mapa de tu afición por los relojes.',
+    href: '/mybrain/relojes',
+    isSystemSection: true,
+    systemKey: 'watches',
+    logo: '⌚',
+    color: null,
+    brainRegion: 'parietal_right',
+    brainPositionX: null,
+    brainPositionY: null,
+    entryCount: brandCount,
+    metadata: `${brandCount} ${brandCount === 1 ? 'marca' : 'marcas'}`,
+  }
+}

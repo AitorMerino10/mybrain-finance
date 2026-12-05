@@ -104,6 +104,7 @@ function MyBrainShellInner({ userId, userName, sections, children }: MyBrainShel
     { href: '/mybrain', label: 'Inicio' },
     { href: '/mybrain/diary', label: 'Diario' },
     { href: '/mybrain/sections', label: 'Secciones' },
+    { href: '/mybrain/relojes', label: 'Relojes' },
   ]
 
   const isHome = pathname === '/mybrain'
