@@ -13,7 +13,21 @@ const HEAD_PATH =
  * `rounded`: esquinas redondeadas (para usar dentro de la app); sin él es un cuadrado a sangre (iOS lo redondea solo).
  * `idSuffix`: distinto en cada copia que convive en la misma página, para que no choquen los ids del recorte.
  */
-export function AppLogoSvg({ size, rounded = false, idSuffix = '' }: { size: number; rounded?: boolean; idSuffix?: string }) {
+/** Variante Relojes: fondo verde campo y un reloj como cerebro. */
+export const WATCH_LOGO_BG = '#1F2418'
+
+export function AppLogoSvg({
+  size,
+  rounded = false,
+  idSuffix = '',
+  variant = 'finance',
+}: {
+  size: number
+  rounded?: boolean
+  idSuffix?: string
+  variant?: 'finance' | 'watches'
+}) {
+  if (variant === 'watches') return <WatchLogoSvg size={size} rounded={rounded} idSuffix={idSuffix} />
   const clipId = `neck-cut${idSuffix}`
   return (
     <svg width={size} height={size} viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
@@ -39,6 +53,49 @@ export function AppLogoSvg({ size, rounded = false, idSuffix = '' }: { size: num
           strokeLinecap="round"
         />
         <path d="M0 -25 L0 25" stroke={BILL} strokeWidth="4.5" strokeLinecap="round" />
+      </g>
+    </svg>
+  )
+}
+
+function WatchLogoSvg({ size, rounded, idSuffix }: { size: number; rounded: boolean; idSuffix: string }) {
+  const clipId = `neck-cut-w${idSuffix}`
+  return (
+    <svg width={size} height={size} viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <clipPath id={clipId}>
+          <rect x="0" y="0" width="512" height="465" />
+        </clipPath>
+      </defs>
+      <rect width="512" height="512" rx={rounded ? 112 : 0} fill={WATCH_LOGO_BG} />
+      <path d={HEAD_PATH} fill={HEAD} fillRule="evenodd" clipPath={`url(#${clipId})`} />
+      {/* reloj */}
+      <g transform="translate(236 184) rotate(-8)">
+        {/* correa */}
+        <rect x="-30" y="-100" width="60" height="200" rx="12" fill="#3F4E2C" />
+        <path d="M-30 -84 H30 M-30 -64 H30 M-30 64 H30 M-30 84 H30" stroke="#2F3A21" strokeWidth="5" />
+        {/* corona y caja */}
+        <rect x="64" y="-11" width="16" height="22" rx="4" fill="#C9C3AE" />
+        <circle r="70" fill="#C9C3AE" />
+        <circle r="60" fill="#1F2418" />
+        {/* índices */}
+        {Array.from({ length: 12 }, (_, i) => (
+          <rect
+            key={i}
+            x="-3"
+            y={i % 3 === 0 ? -55 : -53}
+            width="6"
+            height={i % 3 === 0 ? 15 : 9}
+            rx="2"
+            fill={i === 0 ? '#D9662B' : '#E4E0D2'}
+            transform={`rotate(${i * 30})`}
+          />
+        ))}
+        {/* agujas: 10:10, como en los anuncios */}
+        <path d="M0 0 L-29 -21" stroke="#E4E0D2" strokeWidth="9" strokeLinecap="round" />
+        <path d="M0 0 L36 -30" stroke="#E4E0D2" strokeWidth="6" strokeLinecap="round" />
+        <path d="M0 10 L0 -46" stroke="#D9662B" strokeWidth="3" strokeLinecap="round" transform="rotate(150)" />
+        <circle r="6" fill="#D9662B" />
       </g>
     </svg>
   )

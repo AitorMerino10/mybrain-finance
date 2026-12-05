@@ -3,6 +3,7 @@ import "./globals.css";
 import { SyncUserProfile } from "@/components/sync-user-profile";
 import PwaRegister from "@/components/PwaRegister";
 import SplashScreen from "@/components/SplashScreen";
+import SectionTransitionHost from "@/components/SectionTransition";
 import { splashStartupImages } from "@/lib/app-splash";
 
 export const metadata: Metadata = {
@@ -39,6 +40,7 @@ export default function RootLayout({
         <SyncUserProfile />
         <PwaRegister />
         {children}
+        <SectionTransitionHost />
       </body>
     </html>
   );
