@@ -127,7 +127,8 @@ export default function WatchesClient({ data, userId }: { data: WatchData; userI
       <button
         type="button"
         onClick={() => setCapture(true)}
-        className="fixed bottom-24 right-5 z-50 flex h-14 items-center gap-2 rounded-lg bg-[#D9662B] px-5 text-[15px] font-bold tracking-[0.04em] text-[#1F2418] shadow-[0_8px_24px_rgba(0,0,0,0.25)] lg:bottom-8 lg:right-8"
+        style={{ bottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
+        className="fixed right-5 z-50 flex h-14 items-center gap-2 rounded-lg bg-[#D9662B] px-5 text-[15px] font-bold tracking-[0.04em] text-[#1F2418] shadow-[0_8px_24px_rgba(0,0,0,0.25)] lg:right-8"
       >
         <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} aria-hidden>
           <path d="M12 5v14M5 12h14" />

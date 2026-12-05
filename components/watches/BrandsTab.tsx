@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import type { WatchBrand, WatchData } from '@/lib/watches/types'
 import { BRAND_TYPES, PRICE_TIERS, countryName, tierLabel } from '@/lib/watches/constants'
 import { tagNames } from '@/lib/watches/tags'
-import { Chip, Photo, ToggleChip, WebLink, inputClass } from './ui'
+import { Chip, ToggleChip, WebLink, inputClass } from './ui'
 
 export function BrandsTab({ data, onOpen }: { data: WatchData; onOpen: (brand: WatchBrand) => void }) {
   const [query, setQuery] = useState('')
@@ -74,7 +74,6 @@ export function BrandsTab({ data, onOpen }: { data: WatchData; onOpen: (brand: W
                 className="flex cursor-pointer flex-col overflow-hidden rounded-[10px] border border-[rgba(31,36,24,0.16)] bg-[#F4F1E8] transition-shadow hover:shadow-md"
                 onClick={() => onOpen(b)}
               >
-                <Photo url={b.photoUrl} alt={b.name} height="h-32" />
                 <div className="flex flex-col gap-1.5 p-3.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">

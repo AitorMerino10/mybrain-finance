@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { MyBrainSectionCard } from '@/types/mybrain'
+import AppSwitcher from '@/components/AppSwitcher'
 import CreateSectionModal from './CreateSectionModal'
 import MyBrainBackButton from './MyBrainBackButton'
 import {
@@ -108,6 +109,24 @@ function MyBrainShellInner({ userId, userName, sections, children }: MyBrainShel
   ]
 
   const isHome = pathname === '/mybrain'
+
+  // Relojes lleva su propia cabecera (colores "Campo"), sin barra lateral ni barra inferior.
+  if (isActive(pathname, '/mybrain/relojes')) {
+    return (
+      <div className="min-h-screen bg-[#E4E0D2]">
+        <header
+          className="sticky top-0 z-40 bg-[#1F2418]"
+          style={{ paddingTop: 'env(safe-area-inset-top)' }}
+        >
+          <div className="mx-auto flex h-16 max-w-6xl items-center px-4 sm:px-6 lg:px-8">
+            <AppSwitcher current="relojes" idSuffix="-relojes" />
+          </div>
+        </header>
+        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">{children}</div>
+        <MyBrainRouteTransitionOverlay />
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-[#1A2847]">
