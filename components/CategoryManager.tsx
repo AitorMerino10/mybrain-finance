@@ -1,5 +1,6 @@
 'use client'
 
+import BrandLoader from '@/components/BrandLoader'
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import {
@@ -277,7 +278,7 @@ export default function CategoryManager({ idFamily }: CategoryManagerProps) {
   }
 
   if (loading) {
-    return <p className="text-gray-600">Cargando categorías...</p>
+    return <BrandLoader theme="finance" />
   }
 
   return (

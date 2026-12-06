@@ -1,5 +1,6 @@
 'use client'
 
+import BrandLoader from '@/components/BrandLoader'
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import {
@@ -185,11 +186,7 @@ export default function AccountPageClient({
   }
 
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <p className="text-gray-600">Cargando...</p>
-      </div>
-    )
+    return <BrandLoader theme="finance" />
   }
 
   const familiesForImport = familiesWithMembers.length > 0

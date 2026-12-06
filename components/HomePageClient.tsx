@@ -1,5 +1,6 @@
 'use client'
 
+import BrandLoader from '@/components/BrandLoader'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -237,19 +238,7 @@ export default function HomePageClient({
   )
 
   if (loading) {
-    return (
-      <div className="space-y-8 pt-2">
-        <div className="mb-6">
-          <div className="h-10 bg-gray-200 rounded w-64 mb-2 animate-pulse"></div>
-          <div className="h-5 bg-gray-200 rounded w-80 animate-pulse"></div>
-        </div>
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:gap-6">
-          <SkeletonCard />
-          <SkeletonCard />
-        </div>
-        <SkeletonPie />
-      </div>
-    )
+    return <BrandLoader theme="finance" />
   }
 
   // Si se está mostrando el formulario de transacción

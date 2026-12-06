@@ -1,5 +1,6 @@
 'use client'
 
+import BrandLoader from '@/components/BrandLoader'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
@@ -924,11 +925,7 @@ export default function BudgetCalculator({
 
   // ---------- Render ----------
   if (loading) {
-    return (
-      <div className="rounded-3xl border border-gray-100 bg-white p-12 text-center text-gray-500 shadow-sm">
-        Cargando histórico de transacciones…
-      </div>
-    )
+    return <BrandLoader theme="finance" />
   }
 
   if (error) {

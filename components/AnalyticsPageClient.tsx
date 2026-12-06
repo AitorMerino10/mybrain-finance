@@ -1,5 +1,6 @@
 'use client'
 
+import BrandLoader from '@/components/BrandLoader'
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import {
@@ -637,18 +638,7 @@ export default function AnalyticsPageClient({
   }
 
   if (loading && activeSection !== 'comparator') {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-          <div className="grid grid-cols-3 gap-4 mb-6">
-            <SkeletonCard />
-            <SkeletonCard />
-            <SkeletonCard />
-          </div>
-          <SkeletonCard />
-        </div>
-      </div>
-    )
+    return <BrandLoader theme="finance" />
   }
 
   const barChartData = getBarChartData()

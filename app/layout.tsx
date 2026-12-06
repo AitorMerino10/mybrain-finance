@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   description: "Gestión inteligente de finanzas personales y familiares",
   applicationName: "MyBrain finance",
   appleWebApp: { capable: true, title: "MyBrain", statusBarStyle: "black", startupImage: splashStartupImages },
-  icons: { icon: "/icono/rounded/192?v=2", apple: "/icono/180?v=2" },
+  icons: { icon: "/icono/rounded/192?v=3", apple: "/icono/1024?v=3" },
   formatDetection: { telephone: false },
 };
 

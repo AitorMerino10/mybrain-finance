@@ -1,5 +1,6 @@
 'use client'
 
+import BrandLoader from '@/components/BrandLoader'
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import {
@@ -118,14 +119,7 @@ export default function AdminPageClient({
   }
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="text-center">
-          <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-[#90EBD6] border-r-transparent"></div>
-          <p className="mt-4 text-sm text-gray-600">Cargando...</p>
-        </div>
-      </div>
-    )
+    return <BrandLoader theme="finance" />
   }
 
   return (
