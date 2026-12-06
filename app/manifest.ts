@@ -12,9 +12,9 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: '#071A2B',
     theme_color: '#071A2B',
     icons: [
-      { src: '/icono/rounded/192?v=3', sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: '/icono/rounded/512?v=3', sizes: '512x512', type: 'image/png', purpose: 'any' },
-      { src: '/icono/512?v=3', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      { src: '/icono/rounded/192?v=4', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icono/rounded/512?v=4', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icono/512?v=4', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
   }
 }
