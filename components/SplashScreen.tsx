@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { AppLogoSvg } from '@/lib/app-logo'
-import { SPLASH_SLOGAN, SPLASH_TITLE } from '@/lib/app-splash'
+import { BrainMark } from '@/lib/app-logo'
+import { APP_SLOGAN, SPLASH_TITLE } from '@/lib/app-splash'
 
 /**
  * Pantalla de presentación al abrir la app instalada en el móvil: en vez de blanco mientras carga se ve el logo y el lema.
@@ -39,10 +39,10 @@ export default function SplashScreen() {
   return (
     <div id="app-splash" data-hiding={hiding} aria-hidden="true">
       <div className="app-splash-logo">
-        <AppLogoSvg size={140} idSuffix="-splash" />
+        <BrainMark size={140} />
       </div>
       <p className="app-splash-title">{SPLASH_TITLE}</p>
-      <p className="app-splash-slogan">{SPLASH_SLOGAN}</p>
+      <p className="app-splash-slogan">{APP_SLOGAN}</p>
       <div className="app-splash-bar">
         <span />
       </div>

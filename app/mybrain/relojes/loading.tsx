@@ -1,5 +1,5 @@
-import SectionSplash from '@/components/SectionSplash'
+import BrandLoader from '@/components/BrandLoader'
 
 export default function Loading() {
-  return <SectionSplash section="relojes" className="fixed inset-0 z-[2147481000]" />
+  return <BrandLoader theme="watches" />
 }

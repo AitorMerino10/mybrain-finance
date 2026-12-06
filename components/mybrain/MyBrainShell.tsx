@@ -78,13 +78,13 @@ function MyBrainRouteTransitionOverlay() {
   return (
     <>
       <div
-        className="pointer-events-none fixed inset-0 z-[79] bg-[#1A2847] transition-opacity duration-500 ease-out"
+        className="pointer-events-none fixed inset-0 z-[79] bg-[#121418] transition-opacity duration-500 ease-out"
         style={{ opacity: fadingOut ? 0 : expanded ? 0.92 : 0 }}
       />
       <div
         className="pointer-events-none fixed inset-0 z-[80] transition-[clip-path,opacity] duration-[1300ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
         style={{
-          background: `radial-gradient(circle at ${origin.x}px ${origin.y}px, rgba(248,250,252,0.9) 0%, rgba(226,232,240,0.64) 26%, rgba(118,139,172,0.32) 56%, rgba(26,40,71,0) 100%)`,
+          background: `radial-gradient(circle at ${origin.x}px ${origin.y}px, rgba(248,250,252,0.9) 0%, rgba(226,232,240,0.64) 26%, rgba(120,126,136,0.32) 56%, rgba(18,20,24,0) 100%)`,
           clipPath: expanded
             ? `circle(160vmax at ${origin.x}px ${origin.y}px)`
             : `circle(0vmax at ${origin.x}px ${origin.y}px)`,
@@ -129,9 +129,9 @@ function MyBrainShellInner({ userId, userName, sections, children }: MyBrainShel
   }
 
   return (
-    <div className="min-h-screen bg-[#1A2847]">
+    <div className="min-h-screen bg-[#121418]">
       <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-50 lg:flex lg:w-72 lg:flex-col">
-        <div className="flex grow flex-col gap-y-5 overflow-y-auto border-r border-white/10 bg-[#263856] px-6 pb-6">
+        <div className="flex grow flex-col gap-y-5 overflow-y-auto border-r border-white/10 bg-[#1D2026] px-6 pb-6">
           <div className="flex h-20 shrink-0 items-center border-b border-white/10">
             <Link href="/mybrain" className="flex items-center gap-3 transition-opacity hover:opacity-85">
               <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/10 shadow-sm">
@@ -202,7 +202,7 @@ function MyBrainShellInner({ userId, userName, sections, children }: MyBrainShel
         </div>
       </aside>
 
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[linear-gradient(180deg,rgba(9,16,30,0.9)_0%,rgba(26,40,71,0.82)_100%)] text-white backdrop-blur-sm lg:hidden">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[linear-gradient(180deg,rgba(12,13,16,0.9)_0%,rgba(18,20,24,0.82)_100%)] text-white backdrop-blur-sm lg:hidden">
         <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
           <div className="mb-2 sm:mb-3">
             <MyBrainBackButton />
