@@ -168,8 +168,8 @@ export function ModelSheet({
           </select>
         </Field>
         {brandId === NEW_BRAND && (
-          <div className="flex flex-col gap-3 rounded-lg border border-dashed border-[rgba(31,36,24,0.35)] p-3">
-            <span className="text-[11px] uppercase tracking-[0.06em] text-[#555B4A]">Alta rápida de marca</span>
+          <div className="flex flex-col gap-3 rounded-lg border border-dashed border-[rgba(27,42,34,0.35)] p-3">
+            <span className="text-[11px] uppercase tracking-[0.06em] text-[#56645A]">Alta rápida de marca</span>
             <input className={inputClass} value={newBrand} onChange={(e) => setNewBrand(e.target.value)} placeholder="Nombre de la marca" aria-label="Nombre de la marca nueva" />
             <select className={inputClass} value={newCountry} onChange={(e) => setNewCountry(e.target.value)} aria-label="País de la marca">
               <option value="">País (opcional)</option>
@@ -196,7 +196,7 @@ export function ModelSheet({
           onClick={() => setOwned(!owned)}
           aria-pressed={owned}
           className={`flex h-12 items-center justify-between rounded-lg border px-4 text-[15px] ${
-            owned ? 'border-[#3F4E2C] bg-[#3F4E2C] text-[#F4F1E8]' : 'border-[rgba(31,36,24,0.22)] bg-[#F4F1E8]'
+            owned ? 'border-[#183A2B] bg-[#183A2B] text-[#FBF8F1]' : 'border-[rgba(27,42,34,0.22)] bg-[#FBF8F1]'
           }`}
         >
           <span className="font-semibold">Lo tengo</span>

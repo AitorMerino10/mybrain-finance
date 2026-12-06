@@ -48,14 +48,14 @@ export function PhotoInput({
   const shown = preview ?? (removed ? null : currentUrl)
 
   return (
-    <div className="overflow-hidden rounded-lg border border-[rgba(31,36,24,0.16)] bg-[#F4F1E8]">
+    <div className="overflow-hidden rounded-lg border border-[rgba(27,42,34,0.16)] bg-[#FBF8F1]">
       {shown ? (
-        <button type="button" onClick={() => setZoom(true)} aria-label="Ver foto en grande" className="block w-full bg-[#ECE8DC]">
+        <button type="button" onClick={() => setZoom(true)} aria-label="Ver foto en grande" className="block w-full bg-[#F1EBDD]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={shown} alt="Foto" className="mx-auto max-h-80 w-full object-contain" />
         </button>
       ) : (
-        <div className="flex h-32 items-center justify-center gap-2 bg-[#D3CDB9] text-xs text-[#6F6B57]">
+        <div className="flex h-32 items-center justify-center gap-2 bg-[#E7E0CE] text-xs text-[#5F6A61]">
           <WatchIcon />
           Sin foto
         </div>
@@ -83,7 +83,7 @@ export function PhotoInput({
         )}
       </div>
       {(enhancing || enhanceError) && (
-        <p className="px-3 pb-2 text-xs text-[#555B4A]">{enhancing ?? enhanceError}</p>
+        <p className="px-3 pb-2 text-xs text-[#56645A]">{enhancing ?? enhanceError}</p>
       )}
     </div>
   )

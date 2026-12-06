@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Reorder, useDragControls } from 'framer-motion'
 import type { WatchData, WatchListItem } from '@/lib/watches/types'
 import { addToList, createList, deleteList, removeListItem, renameList, reorderList } from '@/lib/watches/mutations'
-import { MONO, ToggleChip, ghostButton, inputClass } from './ui'
+import { MONO, ToggleChip, ghostButton, inputClass, SERIF } from './ui'
 import { ModelRowContent, Thumb } from './ModelRow'
 import { countryName, formatPrice } from '@/lib/watches/constants'
 
@@ -36,37 +36,37 @@ function ItemRow({
       dragListener={false}
       dragControls={controls}
       onDragEnd={onDragEnd}
-      className="flex items-stretch overflow-hidden rounded-[10px] border border-[rgba(31,36,24,0.16)] bg-[#F4F1E8]"
+      className="flex items-stretch overflow-hidden rounded-[10px] border border-[rgba(27,42,34,0.16)] bg-[#FBF8F1]"
     >
       {ranked && (
         <span
           role="button"
           aria-label={`Mantén pulsado y arrastra para mover ${label}`}
           onPointerDown={(e) => controls.start(e)}
-          className="flex w-12 shrink-0 touch-none cursor-grab select-none flex-col items-center justify-center gap-1 bg-[#E4E0D2] text-[#3F4E2C] active:cursor-grabbing"
+          className="flex w-12 shrink-0 touch-none cursor-grab select-none flex-col items-center justify-center gap-1 bg-[#F4EFE3] text-[#183A2B] active:cursor-grabbing"
         >
-          <span className="text-lg font-bold leading-none">{index + 1}</span>
-          <svg className="h-4 w-4 text-[#8A8670]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} aria-hidden>
+          <span className="text-[22px] font-semibold leading-none" style={{ fontFamily: SERIF }}>{index + 1}</span>
+          <svg className="h-4 w-4 text-[#7C857C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} aria-hidden>
             <path d="M8 6h.01M8 12h.01M8 18h.01M16 6h.01M16 12h.01M16 18h.01" />
           </svg>
         </span>
       )}
-      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 p-2 pr-1 text-left hover:bg-[#ECE8DC]">
+      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 p-2 pr-1 text-left hover:bg-[#F1EBDD]">
         {model ? (
           <ModelRowContent model={model} data={data} />
         ) : (
           <>
             <Thumb url={null} alt={label} label="Marca" />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[17px] font-bold leading-tight">{label}</span>
-              <span className="mt-0.5 block truncate text-[11px] uppercase tracking-[0.04em] text-[#555B4A]" style={{ fontFamily: MONO }}>
+              <span className="block truncate text-[20px] font-semibold leading-tight" style={{ fontFamily: SERIF }}>{label}</span>
+              <span className="mt-0.5 block truncate text-[11px] uppercase tracking-[0.04em] text-[#56645A]" style={{ fontFamily: MONO }}>
                 {[countryName(brand?.countryCode), brand?.minPrice != null ? `Desde ${formatPrice(brand.minPrice)}` : null].filter(Boolean).join(' · ') || 'Marca'}
               </span>
             </span>
           </>
         )}
       </button>
-      <button type="button" onClick={onRemove} aria-label={`Quitar ${label} de la lista`} className="flex w-10 shrink-0 items-center justify-center text-[#555B4A] hover:bg-[rgba(63,78,44,0.1)]">
+      <button type="button" onClick={onRemove} aria-label={`Quitar ${label} de la lista`} className="flex w-10 shrink-0 items-center justify-center text-[#56645A] hover:bg-[rgba(24,58,43,0.1)]">
         <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
           <path d="M6 6l12 12M18 6L6 18" />
         </svg>
@@ -153,7 +153,7 @@ export function ListsTab({
       {active && (
         <section className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-2xl font-bold">{active.name}</h2>
+            <h2 className="text-[30px] font-semibold leading-tight" style={{ fontFamily: SERIF }}>{active.name}</h2>
             <div className="flex gap-1">
               <button
                 type="button"
@@ -177,13 +177,13 @@ export function ListsTab({
             </div>
           </div>
           {items.length === 0 ? (
-            <p className="rounded-[10px] border border-dashed border-[rgba(31,36,24,0.35)] p-6 text-center text-sm text-[#555B4A]">
+            <p className="rounded-[10px] border border-dashed border-[rgba(27,42,34,0.35)] p-6 text-center text-sm text-[#56645A]">
               Todavía vacía. Busca abajo un modelo o una marca que ya tengas apuntado.
             </p>
           ) : (
             <>
             {active.isRanked && items.length > 1 && (
-              <p className="text-xs text-[#555B4A]">Para cambiar el orden, mantén pulsado el número y arrastra. Toca un reloj para ver su ficha.</p>
+              <p className="text-xs text-[#56645A]">Para cambiar el orden, mantén pulsado el número y arrastra. Toca un reloj para ver su ficha.</p>
             )}
             <Reorder.Group axis="y" values={items} onReorder={setItems} className="flex flex-col gap-2">
               {items.map((item, index) => {
@@ -213,7 +213,7 @@ export function ListsTab({
                 aria-label="Buscar modelo o marca para añadir"
               />
               {q && matches.length === 0 && (
-                <p className="text-sm text-[#555B4A]">No tienes ningún modelo ni marca con ese nombre. Apúntalo primero con el botón Apuntar.</p>
+                <p className="text-sm text-[#56645A]">No tienes ningún modelo ni marca con ese nombre. Apúntalo primero con el botón Apuntar.</p>
               )}
               {matches.map((c) => (
                 <button
@@ -226,16 +226,16 @@ export function ListsTab({
                       setAdding('')
                     })
                   }
-                  className="flex items-center gap-3 rounded-[10px] border border-[rgba(31,36,24,0.16)] bg-[#F4F1E8] px-3 py-2 text-left hover:bg-[#ECE8DC]"
+                  className="flex items-center gap-3 rounded-[10px] border border-[rgba(27,42,34,0.16)] bg-[#FBF8F1] px-3 py-2 text-left hover:bg-[#F1EBDD]"
                 >
                   <Thumb url={c.photo} alt={c.label} label={c.isBrand ? 'Marca' : '⌚'} />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[11px] uppercase tracking-[0.06em] text-[#555B4A]" style={{ fontFamily: "'IBM Plex Mono', monospace" }}>
+                    <span className="block text-[11px] uppercase tracking-[0.06em] text-[#56645A]" style={{ fontFamily: "'Inter', system-ui, sans-serif" }}>
                       {c.sub}
                     </span>
                     <span className="block truncate text-[16px] font-bold">{c.label}</span>
                   </span>
-                  <span className="text-2xl font-bold text-[#3F4E2C]" aria-hidden>+</span>
+                  <span className="text-2xl font-bold text-[#183A2B]" aria-hidden>+</span>
                 </button>
               ))}
             </div>

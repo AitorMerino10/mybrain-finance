@@ -3,32 +3,35 @@
 import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 
-// Paleta "Campo": caqui, oliva y naranja lume.
+// Paleta "Verde británico": crema, verde inglés oscuro y latón.
 export const C = {
-  bg: '#E4E0D2',
-  surface: '#F4F1E8',
-  ink: '#1F2418',
-  muted: '#555B4A',
-  olive: '#3F4E2C',
-  lume: '#D9662B',
-  photo: '#D3CDB9',
-  line: 'rgba(31,36,24,0.16)',
+  bg: '#F4EFE3',
+  surface: '#FBF8F1',
+  ink: '#1B2A22',
+  muted: '#56645A',
+  olive: '#183A2B',
+  lume: '#A88442',
+  photo: '#E7E0CE',
+  line: 'rgba(27,42,34,0.16)',
 }
 
-export const MONO = "'IBM Plex Mono', ui-monospace, monospace"
-export const DISPLAY = "'Space Grotesk', system-ui, sans-serif"
+/** Etiquetas pequeñas en mayúsculas espaciadas */
+export const MONO = "'Inter', system-ui, sans-serif"
+export const DISPLAY = "'Inter', system-ui, sans-serif"
+/** Títulos y nombres: serif fina */
+export const SERIF = "'Cormorant Garamond', Georgia, serif"
 
 export function Chip({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'olive' | 'lume' | 'solid' | 'dashed' }) {
   const tones: Record<string, string> = {
-    neutral: 'bg-[rgba(63,78,44,0.10)] text-[#2F3A21]',
-    olive: 'bg-[rgba(63,78,44,0.16)] text-[#3F4E2C]',
-    lume: 'bg-[rgba(217,102,43,0.16)] text-[#9A3F12]',
-    solid: 'bg-[#3F4E2C] text-[#F4F1E8]',
-    dashed: 'border border-dashed border-[rgba(31,36,24,0.35)] text-[#555B4A]',
+    neutral: 'bg-[rgba(24,58,43,0.10)] text-[#24382C]',
+    olive: 'bg-[rgba(24,58,43,0.16)] text-[#183A2B]',
+    lume: 'bg-[rgba(168,132,66,0.16)] text-[#6E5220]',
+    solid: 'bg-[#183A2B] text-[#FBF8F1]',
+    dashed: 'border border-dashed border-[rgba(27,42,34,0.35)] text-[#56645A]',
   }
   return (
     <span
-      className={`inline-flex items-center rounded-md px-2 py-1 text-[10.5px] font-medium uppercase tracking-[0.02em] ${tones[tone]}`}
+      className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10.5px] font-medium uppercase tracking-[0.1em] ${tones[tone]}`}
       style={{ fontFamily: MONO }}
     >
       {children}
@@ -50,10 +53,10 @@ export function ToggleChip({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`h-9 shrink-0 rounded-lg px-3.5 text-[13px] transition-colors ${
+      className={`h-9 shrink-0 rounded-full px-4 text-[13px] transition-colors ${
         active
-          ? 'border border-[#3F4E2C] bg-[#3F4E2C] font-semibold text-[#F4F1E8]'
-          : 'border border-[rgba(31,36,24,0.22)] bg-transparent text-[#2F3A21] hover:bg-[rgba(63,78,44,0.08)]'
+          ? 'border border-[#183A2B] bg-[#183A2B] font-semibold text-[#FBF8F1]'
+          : 'border border-[rgba(27,42,34,0.22)] bg-transparent text-[#24382C] hover:bg-[rgba(24,58,43,0.08)]'
       }`}
     >
       {children}
@@ -82,14 +85,14 @@ export function Photo({ url, alt, height = 'h-36' }: { url: string | null; alt: 
   if (url) {
     // Se ve la foto entera (sin recortar) sobre un fondo neutro.
     return (
-      <div className={`${height} flex w-full items-center justify-center bg-[#ECE8DC]`}>
+      <div className={`${height} flex w-full items-center justify-center bg-[#F1EBDD]`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={url} alt={alt} loading="lazy" className="h-full w-full object-contain" />
       </div>
     )
   }
   return (
-    <div className={`${height} flex w-full items-center justify-center gap-2 bg-[#D3CDB9] text-xs text-[#6F6B57]`}>
+    <div className={`${height} flex w-full items-center justify-center gap-2 bg-[#E7E0CE] text-xs text-[#5F6A61]`}>
       <WatchIcon />
       Sin foto
     </div>
@@ -105,7 +108,7 @@ export function WebLink({ url, label = 'Web' }: { url: string | null; label?: st
       target="_blank"
       rel="noopener noreferrer"
       onClick={(e) => e.stopPropagation()}
-      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[rgba(31,36,24,0.22)] px-3 text-xs text-[#1F2418] hover:bg-[rgba(63,78,44,0.08)]"
+      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[rgba(27,42,34,0.22)] px-3 text-xs text-[#1B2A22] hover:bg-[rgba(24,58,43,0.08)]"
     >
       {label}
       <ExternalIcon />
@@ -131,14 +134,14 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   if (!open) return null
   return (
     <div className="fixed inset-0 z-[90] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={title}>
-      <button type="button" aria-label="Cerrar" className="absolute inset-0 bg-[rgba(31,36,24,0.45)]" onClick={onClose} />
+      <button type="button" aria-label="Cerrar" className="absolute inset-0 bg-[rgba(27,42,34,0.45)]" onClick={onClose} />
       <div
-        className="relative flex max-h-[92vh] w-full max-w-lg flex-col rounded-t-2xl bg-[#E4E0D2] text-[#1F2418] shadow-2xl sm:rounded-2xl"
+        className="relative flex max-h-[92vh] w-full max-w-lg flex-col rounded-t-2xl bg-[#F4EFE3] text-[#1B2A22] shadow-2xl sm:rounded-2xl"
         style={{ fontFamily: DISPLAY }}
       >
         <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-4">
-          <h2 className="text-xl font-bold">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Cerrar" className="-mr-2 flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[rgba(63,78,44,0.1)]">
+          <h2 className="text-[28px] font-semibold leading-tight" style={{ fontFamily: SERIF }}>{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Cerrar" className="-mr-2 flex h-11 w-11 items-center justify-center rounded-lg hover:bg-[rgba(24,58,43,0.1)]">
             <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
@@ -153,23 +156,23 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-[11px] uppercase tracking-[0.06em] text-[#555B4A]" style={{ fontFamily: MONO }}>
+      <span className="text-[11px] uppercase tracking-[0.06em] text-[#56645A]" style={{ fontFamily: MONO }}>
         {label}
       </span>
       {children}
-      {hint && <span className="text-xs text-[#555B4A]">{hint}</span>}
+      {hint && <span className="text-xs text-[#56645A]">{hint}</span>}
     </label>
   )
 }
 
 export const inputClass =
-  'h-11 w-full rounded-lg border border-[rgba(31,36,24,0.22)] bg-[#F4F1E8] px-3 text-[15px] text-[#1F2418] outline-none placeholder:text-[#8A8670] focus:border-[#3F4E2C] focus:ring-2 focus:ring-[#3F4E2C]/20'
+  'h-11 w-full rounded-lg border border-[rgba(27,42,34,0.22)] bg-[#FBF8F1] px-3 text-[15px] text-[#1B2A22] outline-none placeholder:text-[#7C857C] focus:border-[#183A2B] focus:ring-2 focus:ring-[#183A2B]/20'
 
 export const primaryButton =
-  'inline-flex h-12 items-center justify-center rounded-lg bg-[#3F4E2C] px-5 text-[15px] font-semibold text-[#F4F1E8] disabled:opacity-50'
+  'inline-flex h-12 items-center justify-center rounded-full bg-[#183A2B] px-6 text-[14px] font-semibold uppercase tracking-[0.1em] text-[#FBF8F1] disabled:opacity-50'
 
 export const ghostButton =
-  'inline-flex h-11 items-center justify-center rounded-lg border border-[rgba(31,36,24,0.22)] px-4 text-sm text-[#1F2418] hover:bg-[rgba(63,78,44,0.08)] disabled:opacity-50'
+  'inline-flex h-11 items-center justify-center rounded-full border border-[rgba(27,42,34,0.22)] px-4 text-sm text-[#1B2A22] hover:bg-[rgba(24,58,43,0.08)] disabled:opacity-50'
 
 /** Foto a pantalla completa; se cierra tocando en cualquier sitio. */
 export function Lightbox({ url, alt, onClose }: { url: string | null; alt: string; onClose: () => void }) {

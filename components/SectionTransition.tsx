@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
-import SectionSplash, { type SplashSection } from './SectionSplash'
+import SectionSplash, { SECTION_THEME_COLOR, setThemeColor, type SplashSection } from './SectionSplash'
 
 const EVENT = 'mybrain:section-transition'
 const MIN_VISIBLE_MS = 2600
@@ -27,6 +27,7 @@ export default function SectionTransitionHost() {
       const target = href.split('?')[0] || '/'
       startPath.current = window.location.pathname
       setState({ section, target, startedAt: Date.now() })
+      setThemeColor(SECTION_THEME_COLOR[section])
       setHiding(false)
       setVisible(true)
       router.push(href)

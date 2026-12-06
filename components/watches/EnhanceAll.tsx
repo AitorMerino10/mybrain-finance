@@ -46,8 +46,8 @@ export function EnhanceAll({ data, userId }: { data: WatchData; userId: string }
           {running ? 'Mejorando fotos…' : `✨ Mejorar todas las fotos (${pending.length})`}
         </button>
       )}
-      {status && <p className="text-xs text-[#555B4A]">{status}</p>}
-      {!status && <p className="text-xs text-[#555B4A]">Quita el fondo y centra cada reloj. La primera vez tarda un poco más.</p>}
+      {status && <p className="text-xs text-[#56645A]">{status}</p>}
+      {!status && <p className="text-xs text-[#56645A]">Quita el fondo y centra cada reloj. La primera vez tarda un poco más.</p>}
     </div>
   )
 }

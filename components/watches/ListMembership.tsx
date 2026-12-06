@@ -10,7 +10,7 @@ export function ListMembership({ lists, target }: { lists: WatchList[]; target: 
   const router = useRouter()
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  if (lists.length === 0) return <p className="text-sm text-[#555B4A]">Todavía no tienes listas.</p>
+  if (lists.length === 0) return <p className="text-sm text-[#56645A]">Todavía no tienes listas.</p>
 
   return (
     <div className="flex flex-col gap-2">

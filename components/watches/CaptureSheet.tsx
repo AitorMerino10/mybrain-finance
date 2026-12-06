@@ -238,7 +238,7 @@ export function CaptureSheet({
         <div className="flex flex-col gap-3 pt-2">
           <textarea
             autoFocus
-            className={`${inputClass} !h-24 py-2 !border-[#3F4E2C]`}
+            className={`${inputClass} !h-24 py-2 !border-[#183A2B]`}
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
@@ -250,7 +250,7 @@ export function CaptureSheet({
             placeholder="Ej. Kiwame Tokyo Kubo 630 dólares, o pega el enlace de la web del reloj"
             aria-label="Qué has visto o enlace"
           />
-          <p className="text-xs text-[#555B4A]">
+          <p className="text-xs text-[#56645A]">
             Escribe lo que has visto o pega un enlace. La IA rellena todo lo que pueda (especificaciones, precio, marca y, con un enlace, la foto) y tú lo revisas antes de guardar.
           </p>
           <button type="button" className={primaryButton} onClick={analyse} disabled={busy || !text.trim()}>
@@ -283,7 +283,7 @@ export function CaptureSheet({
                 onClick={() => setOwned(!owned)}
                 aria-pressed={owned}
                 className={`flex h-12 items-center justify-between rounded-lg border px-4 text-[15px] ${
-                  owned ? 'border-[#3F4E2C] bg-[#3F4E2C] text-[#F4F1E8]' : 'border-[rgba(31,36,24,0.22)] bg-[#F4F1E8]'
+                  owned ? 'border-[#183A2B] bg-[#183A2B] text-[#FBF8F1]' : 'border-[rgba(27,42,34,0.22)] bg-[#FBF8F1]'
                 }`}
               >
                 <span className="font-semibold">Lo tengo</span>
@@ -330,8 +330,8 @@ export function CaptureSheet({
           )}
 
           {!existing && brand.trim() && (
-            <section className="flex flex-col gap-3 rounded-lg border border-dashed border-[rgba(31,36,24,0.35)] p-3">
-              <span className="text-[11px] uppercase tracking-[0.06em] text-[#555B4A]">Marca nueva: {brand}</span>
+            <section className="flex flex-col gap-3 rounded-lg border border-dashed border-[rgba(27,42,34,0.35)] p-3">
+              <span className="text-[11px] uppercase tracking-[0.06em] text-[#56645A]">Marca nueva: {brand}</span>
               <select className={inputClass} value={country} onChange={(e) => setCountry(e.target.value)} aria-label="País de la marca">
                 <option value="">Sin país</option>
                 {[...WATCH_COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'es')).map((c) => (

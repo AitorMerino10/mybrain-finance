@@ -103,7 +103,7 @@ export function BrandSheet({
       <div className="flex flex-col gap-5 pt-2">
         {brand && (
           <section className="flex flex-col gap-2">
-            <span className="text-[11px] uppercase tracking-[0.06em] text-[#555B4A]" style={{ fontFamily: MONO }}>
+            <span className="text-[11px] uppercase tracking-[0.06em] text-[#56645A]" style={{ fontFamily: MONO }}>
               Modelos ({models.length})
             </span>
             {models.map((m) => (
@@ -111,7 +111,7 @@ export function BrandSheet({
                 key={m.id}
                 type="button"
                 onClick={() => onOpenModel?.(m.id)}
-                className="flex items-center gap-3 rounded-[10px] border border-[rgba(31,36,24,0.16)] bg-[#F4F1E8] p-2 pr-3 hover:bg-[#ECE8DC]"
+                className="flex items-center gap-3 rounded-[10px] border border-[rgba(27,42,34,0.16)] bg-[#FBF8F1] p-2 pr-3 hover:bg-[#F1EBDD]"
               >
                 <ModelRowContent model={m} data={data} showBrand={false} />
               </button>
