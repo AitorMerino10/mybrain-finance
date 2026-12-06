@@ -1,3 +1,5 @@
+import BrandLoader from '@/components/BrandLoader'
+
 export default function Loading() {
-  return <div className="min-h-screen bg-[#1A2847]" />
+  return <BrandLoader />
 }

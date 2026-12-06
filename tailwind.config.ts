@@ -9,11 +9,11 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Azul del logo (#12222E): sustituye a los azules oscuros por defecto en toda la app
+        // Tinta (#121418): sustituye a los oscuros por defecto en toda la app
         slate: {
-          700: '#2B4357',
-          800: '#1A3142',
-          900: '#12222E',
+          700: '#2A2E36',
+          800: '#1D2026',
+          900: '#121418',
         },
         background: "var(--background)",
         foreground: "var(--foreground)",

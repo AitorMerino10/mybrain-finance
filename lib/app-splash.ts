@@ -1,4 +1,7 @@
-export const SPLASH_TITLE = 'MyBrain'
+export const SPLASH_TITLE = 'mybrain'
+/** Lema general de la app (pantalla de arranque) */
+export const APP_SLOGAN = 'Tu cabeza, ordenada'
+/** Lema de la sección Finance */
 export const SPLASH_SLOGAN = 'Tus finanzas, en familia'
 
 /** iPhones (pantalla en puntos y densidad). iOS enseña la imagen de arranque que coincide con el dispositivo. */
@@ -20,6 +23,6 @@ export const IPHONE_SCREENS = [
 export const splashSizes = IPHONE_SCREENS.map(({ w, h, r }) => `${w * r}x${h * r}`)
 
 export const splashStartupImages = IPHONE_SCREENS.map(({ w, h, r }) => ({
-  url: `/app-splash/${w * r}x${h * r}`,
+  url: `/arranque/${w * r}x${h * r}`,
   media: `(device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${r}) and (orientation: portrait)`,
 }))

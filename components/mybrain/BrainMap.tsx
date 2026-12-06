@@ -197,7 +197,7 @@ export default function BrainMap({
       className={`relative w-full overflow-hidden ${
         bare
           ? ''
-          : 'rounded-[36px] bg-[radial-gradient(circle_at_50%_22%,rgba(68,108,180,0.24)_0%,rgba(26,40,71,0.45)_34%,rgba(15,23,42,0.96)_100%)] p-3 shadow-[0_30px_90px_rgba(5,10,24,0.45)] sm:p-6'
+          : 'rounded-[36px] bg-[radial-gradient(circle_at_50%_22%,rgba(144,235,214,0.12)_0%,rgba(29,32,38,0.6)_34%,rgba(18,20,24,0.96)_100%)] p-3 shadow-[0_30px_90px_rgba(5,10,24,0.45)] sm:p-6'
       } ${className}`}
       style={
         bare

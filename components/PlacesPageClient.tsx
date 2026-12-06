@@ -302,7 +302,7 @@ export default function PlacesPageClient({ idFamily, idUser }: { idFamily: strin
         if (group.count > 1) {
           const badge = document.createElement('div')
           badge.textContent = String(group.count)
-          badge.style.cssText = `position:absolute;top:-5px;right:-7px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:9999px;background:#12222E;color:#fff;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;font:700 10px system-ui,sans-serif`
+          badge.style.cssText = `position:absolute;top:-5px;right:-7px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:9999px;background:#121418;color:#fff;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;font:700 10px system-ui,sans-serif`
           content.append(badge)
         }
         const marker = new AdvancedMarkerElement({ map, position: { lat: group.latitude, lng: group.longitude }, content, title: group.name })

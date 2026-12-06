@@ -11,12 +11,12 @@ export const metadata: Metadata = {
   description: "Gestión inteligente de finanzas personales y familiares",
   applicationName: "MyBrain finance",
   appleWebApp: { capable: true, title: "MyBrain", statusBarStyle: "black", startupImage: splashStartupImages },
-  icons: { icon: "/app-icon/rounded/192", apple: "/app-icon/180" },
+  icons: { icon: "/icono/rounded/192", apple: "/icono/180" },
   formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#12222E",
+  themeColor: "#121418",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",

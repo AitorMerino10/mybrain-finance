@@ -145,7 +145,7 @@ html[data-sidebar='collapsed'] .sidebar-toggle {
     align-items: center;
     justify-content: center;
     padding-bottom: 4svh;
-    background: #12222e;
+    background: #f4f2ec;
     opacity: 1;
     transition: opacity 0.45s ease;
     /* Por si el JS no llegara a ocultarla: se quita sola a los 8 s */
@@ -169,12 +169,12 @@ html[data-sidebar='collapsed'] .sidebar-toggle {
     font-size: min(8.5vw, 38px);
     font-weight: 700;
     line-height: 1.1;
-    color: #fff;
+    color: #121418;
   }
   .app-splash-slogan {
     margin-top: min(2vw, 10px);
     font-size: min(4vw, 17px);
-    color: #90ebd6;
+    color: #5b5f66;
   }
   .app-splash-bar {
     position: absolute;
@@ -183,14 +183,14 @@ html[data-sidebar='collapsed'] .sidebar-toggle {
     height: 3px;
     overflow: hidden;
     border-radius: 9999px;
-    background: rgba(255, 255, 255, 0.12);
+    background: rgba(18, 20, 24, 0.1);
   }
   .app-splash-bar span {
     display: block;
     width: 40%;
     height: 100%;
     border-radius: 9999px;
-    background: #90ebd6;
+    background: #121418;
     animation: app-splash-slide 1.1s ease-in-out infinite;
   }
 }
@@ -214,8 +214,56 @@ html[data-sidebar='collapsed'] .sidebar-toggle {
 .section-splash-enter {
   animation: section-splash-in 0.22s ease-out;
 }
-.section-splash-bar {
-  animation: app-splash-slide 1.1s ease-in-out infinite;
+/* Entrada a una sección: el cerebro se abre y sale el icono (una sola vez) */
+.section-splash-left {
+  animation: section-brain-left 1.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both;
+}
+.section-splash-right {
+  animation: section-brain-right 1.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both;
+}
+.section-splash-icon {
+  animation: section-icon-up 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s both;
+}
+.section-splash-text {
+  animation: section-text-in 0.6s ease 1.1s both;
+}
+@keyframes section-brain-left {
+  0% { transform: translateX(0); }
+  40%, 100% { transform: translateX(-14px); }
+}
+@keyframes section-brain-right {
+  0% { transform: translateX(0); }
+  40%, 100% { transform: translateX(14px); }
+}
+@keyframes section-icon-up {
+  0% { opacity: 0; transform: translateY(40px) scale(0.4); }
+  60%, 100% { opacity: 1; transform: translateY(-78px) scale(1); }
+}
+@keyframes section-text-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .section-splash-left, .section-splash-right, .section-splash-icon, .section-splash-text { animation-duration: 0.01s; animation-delay: 0s; }
+}
+
+/* Carga genérica: el nombre se enciende letra a letra */
+.brand-loader-word span {
+  animation: brand-letter 1.6s ease-in-out infinite;
+}
+@keyframes brand-letter {
+  0%, 100% { opacity: 0.25; }
+  20%, 40% { opacity: 1; }
+}
+.brand-loader-dots span {
+  display: inline-block;
+  animation: brand-dot 1.2s infinite;
+}
+.brand-loader-dots span:nth-child(2) { animation-delay: 0.2s; }
+.brand-loader-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes brand-dot {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
 }
 @keyframes section-splash-in {
   from {
