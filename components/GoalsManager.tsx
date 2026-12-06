@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import BrandLoader from '@/components/BrandLoader'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import {
@@ -85,6 +86,9 @@ export default function GoalsManager({
   idUser: string
 }) {
   const [loading, setLoading] = useState(true)
+  // La pantalla de carga solo tapa la primera carga, no las recargas tras guardar
+  const loadedOnce = useRef(false)
+  if (!loading) loadedOnce.current = true
   const [error, setError] = useState<string | null>(null)
   const [members, setMembers] = useState<FamilyMember[]>([])
   const [categories, setCategories] = useState<Category[]>([])
@@ -462,7 +466,7 @@ export default function GoalsManager({
         </div>
       </div>
 
-      {loading && <p className="mt-6 text-sm text-gray-500">Cargando controles…</p>}
+      {loading && !loadedOnce.current && <BrandLoader theme="finance" />}
       {error && (
         <p className="mt-6 rounded-xl bg-red-50 p-3 text-sm text-red-700">
           {error}

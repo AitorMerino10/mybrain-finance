@@ -1,5 +1,6 @@
 'use client'
 
+import BrandLoader from '@/components/BrandLoader'
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fetchCalculatorTransactions, formatMoney, getScopedAmount, type CalcTransaction } from '@/lib/budget-calculator'
@@ -156,6 +157,9 @@ export default function PlacesPageClient({ idFamily, idUser }: { idFamily: strin
   const today = getTodayISOString()
   const [transactions, setTransactions] = useState<CalcTransaction[]>([])
   const [loading, setLoading] = useState(true)
+  // La pantalla de carga solo tapa la primera carga
+  const loadedOnce = useRef(false)
+  if (!loading) loadedOnce.current = true
   const [error, setError] = useState<string | null>(null)
   const [period, setPeriod] = useState<Period>('month')
   const [categoryId, setCategoryId] = useState('')
@@ -353,6 +357,7 @@ export default function PlacesPageClient({ idFamily, idUser }: { idFamily: strin
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      {loading && !loadedOnce.current && <BrandLoader theme="finance" />}
       <div className="mb-4 flex items-center gap-3 sm:mb-6">
         <Link href={`/analytics?family=${idFamily}`} className="lg:hidden -ml-2 p-2 text-gray-600 hover:text-gray-900 touch-manipulation" aria-label="Volver">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-6 w-6">

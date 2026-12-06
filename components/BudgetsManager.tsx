@@ -1,5 +1,6 @@
 'use client'
 
+import BrandLoader from '@/components/BrandLoader'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { supabase } from '@/lib/supabase'
 import {
@@ -266,7 +267,7 @@ export default function BudgetsManager({ idFamily, idUser, controlsSlot }: Budge
   }, [analytics.data, balanceExtras.loaded, allocations, closes, extraPlans, extraSubtypes, familyMembers, nowMonth])
 
   if (loading) {
-    return <p className="text-gray-600">Cargando presupuestos...</p>
+    return <BrandLoader theme="finance" />
   }
 
   // Saldos y cierre: solo cuando ya están cargados los movimientos
