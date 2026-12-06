@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import SectionSplash, { SECTION_THEME_COLOR, setThemeColor, type SplashSection } from './SectionSplash'
 
 const EVENT = 'mybrain:section-transition'
-const MIN_VISIBLE_MS = 2600
+const MIN_VISIBLE_MS = 3200
 
 /** Lanza la pantalla de entrada de una sección y navega a ella. */
 export function goToSection(section: SplashSection, href: string) {

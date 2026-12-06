@@ -20,7 +20,7 @@ const SPLASHES: Record<SplashSection, Splash> = {
 
 function Half({ color }: { color: string }) {
   return (
-    <g fill="none" stroke={color} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+    <g fill="none" stroke={color} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
       <path d={BRAIN_HALF} />
       {BRAIN_FOLDS.map((d) => (
         <path key={d} d={d} />
@@ -32,7 +32,7 @@ function Half({ color }: { color: string }) {
 function SectionIcon({ section, accent, bg }: { section: SplashSection; accent: string; bg: string }) {
   if (section === 'relojes') {
     return (
-      <svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true">
+      <svg width="56" height="56" viewBox="0 0 96 96" aria-hidden="true">
         <rect x="34" y="4" width="28" height="88" rx="6" fill={accent} opacity="0.6" />
         <circle cx="48" cy="48" r="30" fill={accent} />
         <circle cx="48" cy="48" r="24" fill={bg} />
@@ -42,7 +42,7 @@ function SectionIcon({ section, accent, bg }: { section: SplashSection; accent: 
     )
   }
   return (
-    <svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true">
+    <svg width="56" height="56" viewBox="0 0 96 96" aria-hidden="true">
       <circle cx="48" cy="48" r="34" fill={accent} />
       <circle cx="48" cy="48" r="27" fill="none" stroke={bg} strokeWidth="2.5" />
       <path d="M58 36 C52 30 40 31 37 40 C34 50 38 62 48 63 C53 63 56 61 58 58 M31 45 H50 M31 53 H48" fill="none" stroke={bg} strokeWidth="4" strokeLinecap="round" />
@@ -55,11 +55,11 @@ export default function SectionSplash({ section, className = '' }: { section: Sp
   const s = SPLASHES[section]
   return (
     <div className={`flex flex-col items-center justify-center px-6 pb-[4svh] text-center ${className}`} style={{ background: s.bg }} aria-hidden="true">
-      <div className="relative flex h-[180px] w-[180px] items-center justify-center">
-        <div className="section-splash-icon absolute left-[42px] top-[42px]">
+      <div className="relative h-[107px] w-[140px]">
+        <div className="section-splash-icon absolute left-[42px] top-[25px] h-14 w-14">
           <SectionIcon section={section} accent={s.accent} bg={s.bg} />
         </div>
-        <svg width="180" height="180" viewBox="0 0 120 120" className="relative" aria-hidden="true">
+        <svg width="140" height="107" viewBox="-24 -4 168 128" className="relative overflow-visible" aria-hidden="true">
           <g className="section-splash-left">
             <Half color={s.fg} />
           </g>
@@ -70,11 +70,11 @@ export default function SectionSplash({ section, className = '' }: { section: Sp
           </g>
         </svg>
       </div>
-      <div className="section-splash-text mt-9 flex flex-col gap-2">
-        <p className="text-[min(8.5vw,34px)] font-bold leading-tight" style={{ color: s.fg }}>
+      <div className="section-splash-text mt-10 flex flex-col gap-1.5">
+        <p className="text-[min(7vw,28px)] font-semibold leading-tight" style={{ color: s.fg }}>
           mybrain <span className="font-medium" style={{ color: s.accent }}>{s.name}</span>
         </p>
-        <p className={`text-[min(4vw,16px)] ${s.italic ? 'italic' : ''}`} style={{ color: s.accent }}>
+        <p className={`text-[min(3.6vw,15px)] ${s.italic ? 'italic' : ''}`} style={{ color: s.accent }}>
           {s.slogan}
         </p>
       </div>

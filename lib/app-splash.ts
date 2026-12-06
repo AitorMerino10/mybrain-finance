@@ -23,6 +23,6 @@ export const IPHONE_SCREENS = [
 export const splashSizes = IPHONE_SCREENS.map(({ w, h, r }) => `${w * r}x${h * r}`)
 
 export const splashStartupImages = IPHONE_SCREENS.map(({ w, h, r }) => ({
-  url: `/arranque/${w * r}x${h * r}`,
+  url: `/arranque/${w * r}x${h * r}?v=2`,
   media: `(device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${r}) and (orientation: portrait)`,
 }))
