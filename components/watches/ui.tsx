@@ -16,10 +16,10 @@ export const C = {
 }
 
 /** Etiquetas pequeñas en mayúsculas espaciadas */
-export const MONO = "'Inter', system-ui, sans-serif"
-export const DISPLAY = "'Inter', system-ui, sans-serif"
-/** Títulos y nombres: serif fina */
-export const SERIF = "'Cormorant Garamond', Georgia, serif"
+export const MONO = "'IBM Plex Mono', ui-monospace, monospace"
+export const DISPLAY = "'Space Grotesk', system-ui, sans-serif"
+/** Títulos y nombres (la misma letra de siempre) */
+export const SERIF = DISPLAY
 
 export function Chip({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'olive' | 'lume' | 'solid' | 'dashed' }) {
   const tones: Record<string, string> = {

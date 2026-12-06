@@ -230,7 +230,7 @@ export function ListsTab({
                 >
                   <Thumb url={c.photo} alt={c.label} label={c.isBrand ? 'Marca' : '⌚'} />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[11px] uppercase tracking-[0.06em] text-[#56645A]" style={{ fontFamily: "'Inter', system-ui, sans-serif" }}>
+                    <span className="block text-[11px] uppercase tracking-[0.06em] text-[#56645A]" style={{ fontFamily: "'IBM Plex Mono', monospace" }}>
                       {c.sub}
                     </span>
                     <span className="block truncate text-[16px] font-bold">{c.label}</span>

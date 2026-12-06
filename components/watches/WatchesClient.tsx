@@ -58,7 +58,7 @@ export default function WatchesClient({ data, userId }: { data: WatchData; userI
         <div className="mx-auto flex max-w-5xl flex-col gap-5">
           <header className="flex items-end justify-between gap-3">
             <div className="min-w-0">
-              <h1 className="text-[46px] font-medium leading-none" style={{ fontFamily: SERIF }}>
+              <h1 className="text-[42px] font-bold leading-none tracking-tight" style={{ fontFamily: SERIF }}>
                 Watches
               </h1>
               <p className="mt-1.5 text-[17px] italic text-[#C9D3C8]" style={{ fontFamily: SERIF }}>

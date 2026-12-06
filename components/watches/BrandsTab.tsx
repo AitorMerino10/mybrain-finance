@@ -52,7 +52,7 @@ export function BrandsTab({ data, onOpen }: { data: WatchData; onOpen: (brand: W
                       <button type="button" className="block max-w-full truncate text-left text-[26px] font-semibold leading-tight" style={{ fontFamily: SERIF }}>
                         {b.name}
                       </button>
-                      <span className="text-[11px] uppercase tracking-[0.06em] text-[#56645A]" style={{ fontFamily: "'Inter', system-ui, sans-serif" }}>
+                      <span className="text-[11px] uppercase tracking-[0.06em] text-[#56645A]" style={{ fontFamily: "'IBM Plex Mono', monospace" }}>
                         {countryName(b.countryCode) ?? 'Sin país'}
                         {modelCount > 0 ? ` · ${modelCount} ${modelCount === 1 ? 'modelo' : 'modelos'}` : ''}
                       </span>

@@ -77,7 +77,7 @@ export function MapTab({ data, onOpen }: { data: WatchData; onOpen: (brand: Watc
         const el = document.createElement('div')
         el.textContent = String(g.brands.length)
         el.title = `${g.name}: ${g.brands.length}`
-        el.style.cssText = `width:${size}px;height:${size}px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 14px 'Inter',system-ui,sans-serif;cursor:pointer;border:2px solid #183A2B;box-shadow:0 2px 8px rgba(0,0,0,.25);${
+        el.style.cssText = `width:${size}px;height:${size}px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 14px 'Space Grotesk',system-ui,sans-serif;cursor:pointer;border:2px solid #183A2B;box-shadow:0 2px 8px rgba(0,0,0,.25);${
           active ? 'background:#183A2B;color:#FBF8F1' : 'background:rgba(251,248,241,.92);color:#1B2A22'
         }`
         const marker = new AdvancedMarkerElement({ map, position: { lat: g.lat, lng: g.lng }, content: el, title: g.name })

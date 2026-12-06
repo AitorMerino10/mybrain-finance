@@ -42,7 +42,7 @@ export function ResourcesPanel({ resources }: { resources: WatchResource[] }) {
         if (!items.length) return null
         return (
           <section key={k.value} className="flex flex-col gap-2">
-            <h3 className="text-[11px] uppercase tracking-[0.08em] text-[#56645A]" style={{ fontFamily: "'Inter', system-ui, sans-serif" }}>
+            <h3 className="text-[11px] uppercase tracking-[0.08em] text-[#56645A]" style={{ fontFamily: "'IBM Plex Mono', monospace" }}>
               {k.label}
             </h3>
             {items.map((r) => (
