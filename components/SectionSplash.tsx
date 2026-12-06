@@ -3,11 +3,20 @@ import { SPLASH_SLOGAN } from '@/lib/app-splash'
 
 export type SplashSection = 'finance' | 'relojes'
 
+/** Color de la barra del navegador / estado del móvil en cada sección */
+export const SECTION_THEME_COLOR: Record<SplashSection, string> = { finance: '#12222E', relojes: '#183A2B' }
+
+/** Cambia el color que Safari/Chrome pintan arriba (si no, se queda el azul de Finance). */
+export function setThemeColor(color: string) {
+  if (typeof document === 'undefined') return
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', color))
+}
+
 const SPLASHES: Record<SplashSection, { bg: string; accent: string; subtitle: string | null; slogan: string; logo: 'finance' | 'watches' }> = {
   finance: { bg: '#12222E', accent: '#90EBD6', subtitle: null, slogan: SPLASH_SLOGAN, logo: 'finance' },
   relojes: {
-    bg: '#1F2418',
-    accent: '#D9662B',
+    bg: '#183A2B',
+    accent: '#C9A55C',
     subtitle: 'watches',
     slogan: 'La única pasión que nunca se atrasa',
     logo: 'watches',

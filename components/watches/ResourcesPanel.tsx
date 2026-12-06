@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import type { WatchResource } from '@/lib/watches/types'
 import { RESOURCE_KINDS } from '@/lib/watches/constants'
 import { deleteResource, saveResource } from '@/lib/watches/mutations'
-import { Field, Sheet, ToggleChip, WebLink, ghostButton, inputClass, primaryButton } from './ui'
+import { Field, Sheet, ToggleChip, WebLink, ghostButton, inputClass, primaryButton, SERIF } from './ui'
 
 export function ResourcesPanel({ resources }: { resources: WatchResource[] }) {
   const router = useRouter()
@@ -42,14 +42,14 @@ export function ResourcesPanel({ resources }: { resources: WatchResource[] }) {
         if (!items.length) return null
         return (
           <section key={k.value} className="flex flex-col gap-2">
-            <h3 className="text-[11px] uppercase tracking-[0.08em] text-[#555B4A]" style={{ fontFamily: "'IBM Plex Mono', monospace" }}>
+            <h3 className="text-[11px] uppercase tracking-[0.08em] text-[#56645A]" style={{ fontFamily: "'IBM Plex Mono', monospace" }}>
               {k.label}
             </h3>
             {items.map((r) => (
-              <div key={r.id} className="flex items-center gap-3 rounded-[10px] border border-[rgba(31,36,24,0.16)] bg-[#F4F1E8] px-3.5 py-2.5">
+              <div key={r.id} className="flex items-center gap-3 rounded-[10px] border border-[rgba(27,42,34,0.16)] bg-[#FBF8F1] px-3.5 py-2.5">
                 <button type="button" onClick={() => open(r)} className="min-w-0 flex-1 text-left">
-                  <span className="block text-[17px] font-bold">{r.name}</span>
-                  {r.note && <span className="block text-[13px] text-[#555B4A]">{r.note}</span>}
+                  <span className="block text-[20px] font-semibold" style={{ fontFamily: SERIF }}>{r.name}</span>
+                  {r.note && <span className="block text-[13px] text-[#56645A]">{r.note}</span>}
                 </button>
                 <WebLink url={r.url} label="Abrir" />
               </div>
@@ -57,7 +57,7 @@ export function ResourcesPanel({ resources }: { resources: WatchResource[] }) {
           </section>
         )
       })}
-      {resources.length === 0 && <p className="text-sm text-[#555B4A]">Sin recursos todavía.</p>}
+      {resources.length === 0 && <p className="text-sm text-[#56645A]">Sin recursos todavía.</p>}
       <button type="button" className={ghostButton} onClick={() => open('new')}>
         + Añadir recurso
       </button>

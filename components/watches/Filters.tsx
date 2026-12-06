@@ -167,7 +167,7 @@ export function modelMatches(m: WatchModel, values: FilterValues, data: WatchDat
 
 // ── Panel ──────────────────────────────────────────────────────────────
 
-const small = 'h-10 w-full rounded-lg border border-[rgba(31,36,24,0.22)] bg-[#F4F1E8] px-3 text-[15px] outline-none focus:border-[#3F4E2C]'
+const small = 'h-10 w-full rounded-lg border border-[rgba(27,42,34,0.22)] bg-[#FBF8F1] px-3 text-[15px] outline-none focus:border-[#183A2B]'
 
 export function FilterPanel({
   groups,
@@ -203,7 +203,7 @@ export function FilterPanel({
           onClick={() => setOpen(!open)}
           aria-expanded={open}
           className={`flex h-10 items-center gap-2 rounded-lg border px-3.5 text-[14px] font-semibold ${
-            count ? 'border-[#3F4E2C] bg-[#3F4E2C] text-[#F4F1E8]' : 'border-[rgba(31,36,24,0.22)] bg-[#F4F1E8] text-[#1F2418]'
+            count ? 'border-[#183A2B] bg-[#183A2B] text-[#FBF8F1]' : 'border-[rgba(27,42,34,0.22)] bg-[#FBF8F1] text-[#1B2A22]'
           }`}
         >
           <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
@@ -211,7 +211,7 @@ export function FilterPanel({
           </svg>
           Filtros{count ? ` · ${count}` : ''}
         </button>
-        <span className="text-[12px] uppercase tracking-[0.06em] text-[#555B4A]" style={{ fontFamily: MONO }}>
+        <span className="text-[12px] uppercase tracking-[0.06em] text-[#56645A]" style={{ fontFamily: MONO }}>
           {shown === total ? `${total}` : `${shown} de ${total}`}
         </span>
         {count > 0 && (
@@ -221,10 +221,10 @@ export function FilterPanel({
         )}
       </div>
       {open && (
-        <div className="flex flex-col gap-4 rounded-[10px] border border-[rgba(31,36,24,0.16)] bg-[#ECE8DC] p-3.5">
+        <div className="flex flex-col gap-4 rounded-[10px] border border-[rgba(27,42,34,0.16)] bg-[#F1EBDD] p-3.5">
           {visible.map((g) => (
             <div key={g.key} className="flex flex-col gap-2">
-              <span className="text-[11px] uppercase tracking-[0.06em] text-[#555B4A]" style={{ fontFamily: MONO }}>
+              <span className="text-[11px] uppercase tracking-[0.06em] text-[#56645A]" style={{ fontFamily: MONO }}>
                 {g.label}
               </span>
               {g.kind === 'chips' ? (

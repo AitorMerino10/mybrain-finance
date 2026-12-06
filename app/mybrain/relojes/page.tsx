@@ -1,10 +1,13 @@
 import { Suspense } from 'react'
+import type { Viewport } from 'next'
 import WatchesClient from '@/components/watches/WatchesClient'
 import MyBrainSetupNotice from '@/components/mybrain/MyBrainSetupNotice'
 import { requireMyBrainUser } from '@/lib/mybrain/auth'
 import { getWatchData } from '@/lib/watches/data'
 
 export const dynamic = 'force-dynamic'
+
+export const viewport: Viewport = { themeColor: '#183A2B' }
 
 export default async function RelojesPage() {
   const { supabase, user } = await requireMyBrainUser()

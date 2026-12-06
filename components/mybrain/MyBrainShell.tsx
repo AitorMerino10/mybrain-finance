@@ -110,12 +110,12 @@ function MyBrainShellInner({ userId, userName, sections, children }: MyBrainShel
 
   const isHome = pathname === '/mybrain'
 
-  // Relojes lleva su propia cabecera (colores "Campo"), sin barra lateral ni barra inferior.
+  // Watches lleva su propia cabecera (verde británico), sin barra lateral ni barra inferior.
   if (isActive(pathname, '/mybrain/relojes')) {
     return (
-      <div className="min-h-screen bg-[#E4E0D2]">
+      <div className="min-h-screen bg-[#F4EFE3]">
         <header
-          className="sticky top-0 z-40 bg-[#1F2418]"
+          className="sticky top-0 z-40 bg-[#183A2B]"
           style={{ paddingTop: 'env(safe-area-inset-top)' }}
         >
           <div className="mx-auto flex h-16 max-w-6xl items-center px-4 sm:px-6 lg:px-8">

@@ -7,8 +7,8 @@ import { goToSection } from './SectionTransition'
 
 /** Secciones de mybrain a las que se puede saltar desde el desplegable. */
 export const APP_SECTIONS = [
-  { key: 'finance', label: 'Finance', emoji: '💶', href: '/' },
-  { key: 'relojes', label: 'Watches', emoji: '⌚', href: '/mybrain/relojes' },
+  { key: 'finance', label: 'Finance', href: '/' },
+  { key: 'relojes', label: 'Watches', href: '/mybrain/relojes' },
 ] as const
 
 export type AppSectionKey = (typeof APP_SECTIONS)[number]['key']
@@ -34,13 +34,13 @@ const THEMES: Record<AppSectionKey, Theme> = {
     border: '#E2E8F0',
   },
   relojes: {
-    text: '#F4F1E8',
-    sub: '#C9C3AE',
-    menuBg: '#F4F1E8',
-    menuText: '#1F2418',
-    menuActive: '#E4E0D2',
-    menuHover: '#ECE8DC',
-    border: '#D3CDB9',
+    text: '#F4EFE3',
+    sub: '#C9D3C8',
+    menuBg: '#FBF8F1',
+    menuText: '#1B2A22',
+    menuActive: '#F1EBDD',
+    menuHover: '#F4EFE3',
+    border: '#E2DAC6',
   },
 }
 
@@ -158,9 +158,6 @@ export default function AppSwitcher({
                   if (!active) e.currentTarget.style.background = ''
                 }}
               >
-                <span className="text-lg leading-none" aria-hidden>
-                  {s.emoji}
-                </span>
                 {s.label}
                 {active && <span className="ml-auto text-xs opacity-60">aquí</span>}
               </Link>

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { WatchBrand, WatchData } from '@/lib/watches/types'
 import { COUNTRY_BY_CODE } from '@/lib/watches/constants'
 import { isGoogleMapsConfigured, loadGoogleMaps } from '@/lib/google-maps'
-import { ToggleChip } from './ui'
+import { ToggleChip, SERIF } from './ui'
 import { FilterPanel, type FilterValues, brandFilterGroups, brandMatches } from './Filters'
 
 type Group = { code: string; name: string; lat: number; lng: number; brands: WatchBrand[] }
@@ -77,8 +77,8 @@ export function MapTab({ data, onOpen }: { data: WatchData; onOpen: (brand: Watc
         const el = document.createElement('div')
         el.textContent = String(g.brands.length)
         el.title = `${g.name}: ${g.brands.length}`
-        el.style.cssText = `width:${size}px;height:${size}px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 14px 'Space Grotesk',system-ui,sans-serif;cursor:pointer;border:2px solid #3F4E2C;box-shadow:0 2px 8px rgba(0,0,0,.25);${
-          active ? 'background:#3F4E2C;color:#F4F1E8' : 'background:rgba(244,241,232,.92);color:#1F2418'
+        el.style.cssText = `width:${size}px;height:${size}px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 14px 'Space Grotesk',system-ui,sans-serif;cursor:pointer;border:2px solid #183A2B;box-shadow:0 2px 8px rgba(0,0,0,.25);${
+          active ? 'background:#183A2B;color:#FBF8F1' : 'background:rgba(251,248,241,.92);color:#1B2A22'
         }`
         const marker = new AdvancedMarkerElement({ map, position: { lat: g.lat, lng: g.lng }, content: el, title: g.name })
         marker.addListener('click', () => setSelected(g.code))
@@ -98,9 +98,9 @@ export function MapTab({ data, onOpen }: { data: WatchData; onOpen: (brand: Watc
     <div className="flex flex-col gap-3">
       <FilterPanel groups={brandFilterGroups(data)} values={filters} onChange={setFilters} shown={filtered.length} total={data.brands.length} />
 
-      <div className="relative overflow-hidden rounded-[10px] border border-[rgba(31,36,24,0.16)] bg-[#D9D4C3]">
+      <div className="relative overflow-hidden rounded-[10px] border border-[rgba(27,42,34,0.16)] bg-[#E6DFCC]">
         <div ref={mapDivRef} className="h-[340px] w-full sm:h-[460px]" />
-        {mapError && <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-[#555B4A]">{mapError}</div>}
+        {mapError && <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-[#56645A]">{mapError}</div>}
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -112,16 +112,16 @@ export function MapTab({ data, onOpen }: { data: WatchData; onOpen: (brand: Watc
       </div>
 
       {current && (
-        <div className="rounded-[10px] border border-[rgba(31,36,24,0.16)] bg-[#F4F1E8] p-4">
+        <div className="rounded-[10px] border border-[rgba(27,42,34,0.16)] bg-[#FBF8F1] p-4">
           <div className="mb-2 flex items-baseline justify-between">
-            <h2 className="text-lg font-bold">{current.name}</h2>
-            <span className="text-xs text-[#555B4A]">
+            <h2 className="text-[24px] font-semibold" style={{ fontFamily: SERIF }}>{current.name}</h2>
+            <span className="text-xs text-[#56645A]">
               {current.brands.length} {current.brands.length === 1 ? 'marca' : 'marcas'}
             </span>
           </div>
           <div className="flex flex-wrap gap-2">
             {current.brands.map((b) => (
-              <button key={b.id} type="button" onClick={() => onOpen(b)} className="h-9 rounded-lg bg-[rgba(63,78,44,0.10)] px-3 text-sm font-medium hover:bg-[rgba(63,78,44,0.18)]">
+              <button key={b.id} type="button" onClick={() => onOpen(b)} className="h-9 rounded-lg bg-[rgba(24,58,43,0.10)] px-3 text-sm font-medium hover:bg-[rgba(24,58,43,0.18)]">
                 {b.name}
               </button>
             ))}
@@ -129,7 +129,7 @@ export function MapTab({ data, onOpen }: { data: WatchData; onOpen: (brand: Watc
         </div>
       )}
       {withoutCountry > 0 && (
-        <p className="text-xs text-[#555B4A]">
+        <p className="text-xs text-[#56645A]">
           {withoutCountry} {withoutCountry === 1 ? 'marca sin país' : 'marcas sin país'}: no salen en el mapa.
         </p>
       )}

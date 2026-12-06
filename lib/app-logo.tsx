@@ -14,7 +14,7 @@ const HEAD_PATH =
  * `idSuffix`: distinto en cada copia que convive en la misma página, para que no choquen los ids del recorte.
  */
 /** Variante Relojes: fondo verde campo y un reloj como cerebro. */
-export const WATCH_LOGO_BG = '#1F2418'
+export const WATCH_LOGO_BG = '#183A2B'
 
 export function AppLogoSvg({
   size,
@@ -72,12 +72,12 @@ function WatchLogoSvg({ size, rounded, idSuffix }: { size: number; rounded: bool
       {/* reloj */}
       <g transform="translate(236 184) rotate(-8)">
         {/* correa */}
-        <rect x="-30" y="-100" width="60" height="200" rx="12" fill="#3F4E2C" />
-        <path d="M-30 -84 H30 M-30 -64 H30 M-30 64 H30 M-30 84 H30" stroke="#2F3A21" strokeWidth="5" />
+        <rect x="-30" y="-100" width="60" height="200" rx="12" fill="#A88442" />
+        <path d="M-30 -84 H30 M-30 -64 H30 M-30 64 H30 M-30 84 H30" stroke="#7A5C22" strokeWidth="5" />
         {/* corona y caja */}
-        <rect x="64" y="-11" width="16" height="22" rx="4" fill="#C9C3AE" />
-        <circle r="70" fill="#C9C3AE" />
-        <circle r="60" fill="#1F2418" />
+        <rect x="64" y="-11" width="16" height="22" rx="4" fill="#C9A55C" />
+        <circle r="70" fill="#C9A55C" />
+        <circle r="60" fill="#183A2B" />
         {/* índices */}
         {Array.from({ length: 12 }, (_, i) => (
           <rect
@@ -87,15 +87,15 @@ function WatchLogoSvg({ size, rounded, idSuffix }: { size: number; rounded: bool
             width="6"
             height={i % 3 === 0 ? 15 : 9}
             rx="2"
-            fill={i === 0 ? '#D9662B' : '#E4E0D2'}
+            fill={i === 0 ? '#C9A55C' : '#F4EFE3'}
             transform={`rotate(${i * 30})`}
           />
         ))}
         {/* agujas: 10:10, como en los anuncios */}
-        <path d="M0 0 L-29 -21" stroke="#E4E0D2" strokeWidth="9" strokeLinecap="round" />
-        <path d="M0 0 L36 -30" stroke="#E4E0D2" strokeWidth="6" strokeLinecap="round" />
-        <path d="M0 10 L0 -46" stroke="#D9662B" strokeWidth="3" strokeLinecap="round" transform="rotate(150)" />
-        <circle r="6" fill="#D9662B" />
+        <path d="M0 0 L-29 -21" stroke="#F4EFE3" strokeWidth="9" strokeLinecap="round" />
+        <path d="M0 0 L36 -30" stroke="#F4EFE3" strokeWidth="6" strokeLinecap="round" />
+        <path d="M0 10 L0 -46" stroke="#C9A55C" strokeWidth="3" strokeLinecap="round" transform="rotate(150)" />
+        <circle r="6" fill="#C9A55C" />
       </g>
     </svg>
   )
