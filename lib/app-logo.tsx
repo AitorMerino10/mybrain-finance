@@ -50,7 +50,7 @@ export function AppLogoSvg({
   return (
     <svg width={size} height={size} viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
       <rect width="120" height="120" rx={rounded ? 27 : 0} fill={LOGO_BG} />
-      <g transform="translate(16.8 18.6) scale(0.72)">
+      <g transform="translate(9.6 12.1) scale(0.84)">
         {brainHalf(color, LOGO_BG, 'l')}
         <g transform="translate(120 0) scale(-1 1)">{brainHalf(color, LOGO_BG, 'r')}</g>
       </g>
