@@ -2,16 +2,28 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import type { WatchData, WatchModel } from '@/lib/watches/types'
+import type { WatchData, WatchModel, WatchSpecs } from '@/lib/watches/types'
 import { BRAND_TYPES, WATCH_COUNTRIES as COUNTRIES, DEFAULT_COMPLICATIONS, DEFAULT_STYLES, MOVEMENTS } from '@/lib/watches/constants'
 import { deleteModel, findOrCreateBrand, removeWatchPhoto, saveModel, uploadWatchPhoto, withTimeout } from '@/lib/watches/mutations'
 import { resolveTagIds, tagNames } from '@/lib/watches/tags'
-import { Field, Sheet, ToggleChip, ghostButton, inputClass, primaryButton } from './ui'
+import { Field, MONO, Sheet, ToggleChip, ghostButton, inputClass, primaryButton } from './ui'
 import { TagPicker } from './TagPicker'
 import { PhotoInput } from './PhotoInput'
 import { ListMembership } from './ListMembership'
 
 const NEW_BRAND = '__new__'
+
+type SpecKey = keyof WatchSpecs
+const SPEC_FIELDS: { key: SpecKey; label: string; numeric?: boolean; unit?: string; wide?: boolean }[] = [
+  { key: 'caliber', label: 'Calibre', wide: true },
+  { key: 'powerReserveH', label: 'Reserva h', numeric: true, unit: 'h' },
+  { key: 'waterResistanceM', label: 'Agua m', numeric: true, unit: 'm' },
+  { key: 'thicknessMm', label: 'Grosor mm', numeric: true, unit: 'mm' },
+  { key: 'lugWidthMm', label: 'Asas mm', numeric: true, unit: 'mm' },
+  { key: 'caseMaterial', label: 'Caja', wide: true },
+  { key: 'crystal', label: 'Cristal', wide: true },
+]
+const emptySpecs = () => Object.fromEntries(SPEC_FIELDS.map((f) => [f.key, ''])) as Record<SpecKey, string>
 
 function num(v: string) {
   const n = Number(v.replace(',', '.'))
@@ -44,6 +56,7 @@ export function ModelSheet({
   const [movement, setMovement] = useState<string | null>(null)
   const [year, setYear] = useState('')
   const [diameter, setDiameter] = useState('')
+  const [spec, setSpec] = useState<Record<SpecKey, string>>(emptySpecs())
   const [complications, setComplications] = useState<string[]>([])
   const [styles, setStyles] = useState<string[]>([])
   const [note, setNote] = useState('')
@@ -66,6 +79,11 @@ export function ModelSheet({
     setMovement(model?.movement ?? null)
     setYear(model?.year != null ? String(model.year) : '')
     setDiameter(model?.diameterMm != null ? String(model.diameterMm) : '')
+    setSpec(
+      Object.fromEntries(
+        SPEC_FIELDS.map((f) => [f.key, model?.specs?.[f.key] != null ? String(model.specs[f.key]) : '']),
+      ) as Record<SpecKey, string>,
+    )
     setComplications(model ? tagNames(model.tagIds, data.tags, 'complication') : [])
     setStyles(model ? tagNames(model.tagIds, data.tags, 'style') : [])
     setNote(model?.note ?? '')
@@ -122,6 +140,10 @@ export function ModelSheet({
           frequencyHz: model?.frequencyHz ?? null,
           year: num(year),
           diameterMm: num(diameter),
+          specs: Object.fromEntries(
+            SPEC_FIELDS.map((f) => [f.key, f.numeric ? num(spec[f.key]) : spec[f.key].trim() || null]),
+          ) as WatchSpecs,
+          priceEdited: !!model && num(price) !== (model.price != null ? Number(model.price) : null),
           note,
           url,
           isOwned: owned,
@@ -204,6 +226,12 @@ export function ModelSheet({
         </button>
         <Field label="Precio (€)">
           <input className={inputClass} value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder="990" />
+          {model?.priceSource && model.price != null && String(model.price) === price && (
+            <p className="mt-1.5 text-[12px] leading-snug text-[#56645A]">
+              {model.priceSource}
+              {model.priceCheckedAt && ` · ${new Date(model.priceCheckedAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}`}
+            </p>
+          )}
         </Field>
         <Field label="Movimiento">
           <div className="flex flex-wrap gap-2">
@@ -231,6 +259,26 @@ export function ModelSheet({
             <input className={inputClass} value={reference} onChange={(e) => setReference(e.target.value)} />
           </Field>
         </div>
+        <details className="group rounded-lg border border-[rgba(27,42,34,0.16)] px-3 py-2" open={SPEC_FIELDS.some((f) => spec[f.key])}>
+          <summary className="flex cursor-pointer list-none items-center justify-between py-1 text-[11px] uppercase tracking-[0.06em] text-[#56645A]" style={{ fontFamily: MONO }}>
+            Ficha técnica
+            <span className="transition-transform group-open:rotate-180">⌄</span>
+          </summary>
+          <div className="grid grid-cols-2 gap-2 pb-1 pt-2">
+            {SPEC_FIELDS.map((f) => (
+              <div key={f.key} className={f.wide ? 'col-span-2' : ''}>
+                <Field label={f.label}>
+                  <input
+                    className={inputClass}
+                    value={spec[f.key]}
+                    onChange={(e) => setSpec({ ...spec, [f.key]: e.target.value })}
+                    inputMode={f.numeric ? 'decimal' : undefined}
+                  />
+                </Field>
+              </div>
+            ))}
+          </div>
+        </details>
         <Field label="Lo que lo hace especial">
           <textarea className={`${inputClass} !h-24 py-2`} value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>

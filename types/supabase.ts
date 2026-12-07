@@ -108,6 +108,15 @@ export type Database = {
           nu_frequency_hz: number | null
           nu_price: number | null
           nu_year: number | null
+          ds_caliber: string | null
+          nu_power_reserve_h: number | null
+          nu_thickness_mm: number | null
+          nu_lug_width_mm: number | null
+          nu_water_resistance_m: number | null
+          ds_case_material: string | null
+          ds_crystal: string | null
+          ds_price_source: string | null
+          dt_price_checked: string | null
         }
         Insert: {
           ds_currency?: string
@@ -127,6 +136,15 @@ export type Database = {
           nu_frequency_hz?: number | null
           nu_price?: number | null
           nu_year?: number | null
+          ds_caliber?: string | null
+          nu_power_reserve_h?: number | null
+          nu_thickness_mm?: number | null
+          nu_lug_width_mm?: number | null
+          nu_water_resistance_m?: number | null
+          ds_case_material?: string | null
+          ds_crystal?: string | null
+          ds_price_source?: string | null
+          dt_price_checked?: string | null
         }
         Update: {
           ds_currency?: string
@@ -146,6 +164,15 @@ export type Database = {
           nu_frequency_hz?: number | null
           nu_price?: number | null
           nu_year?: number | null
+          ds_caliber?: string | null
+          nu_power_reserve_h?: number | null
+          nu_thickness_mm?: number | null
+          nu_lug_width_mm?: number | null
+          nu_water_resistance_m?: number | null
+          ds_case_material?: string | null
+          ds_crystal?: string | null
+          ds_price_source?: string | null
+          dt_price_checked?: string | null
         }
         Relationships: []
       }
