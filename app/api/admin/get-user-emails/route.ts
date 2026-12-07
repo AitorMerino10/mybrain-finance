@@ -2,9 +2,13 @@ import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import type { Database } from '@/types/supabase'
+import { requireAppAdmin } from '@/lib/api-auth'
 
 export async function POST(request: NextRequest) {
   try {
+    const auth = await requireAppAdmin()
+    if (auth.error) return auth.error
+
     const { userIds } = await request.json()
 
     if (!userIds || !Array.isArray(userIds)) {
