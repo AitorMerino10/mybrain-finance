@@ -48,6 +48,10 @@ export type ModelInput = {
   url: string | null
   isOwned: boolean
   photoPath?: string | null
+  /** Ficha técnica: solo se guarda si viene */
+  specs?: import('./types').WatchSpecs
+  /** true si el precio se ha cambiado a mano: se borra la fuente guardada */
+  priceEdited?: boolean
 }
 
 const clean = (v: string | null | undefined) => {
@@ -84,6 +88,19 @@ function modelRow(input: ModelInput) {
     is_owned: input.isOwned,
   }
   if (input.photoPath !== undefined) row.ds_photo_path = input.photoPath
+  if (input.priceEdited) {
+    row.ds_price_source = null
+    row.dt_price_checked = null
+  }
+  if (input.specs) {
+    row.ds_caliber = clean(input.specs.caliber)
+    row.nu_power_reserve_h = input.specs.powerReserveH
+    row.nu_thickness_mm = input.specs.thicknessMm
+    row.nu_lug_width_mm = input.specs.lugWidthMm
+    row.nu_water_resistance_m = input.specs.waterResistanceM
+    row.ds_case_material = clean(input.specs.caseMaterial)
+    row.ds_crystal = clean(input.specs.crystal)
+  }
   return row
 }
 

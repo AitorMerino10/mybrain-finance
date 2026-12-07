@@ -14,6 +14,17 @@ export type WatchBrand = {
   tagIds: string[]
 }
 
+/** Ficha técnica de un modelo (todo opcional) */
+export type WatchSpecs = {
+  caliber: string | null
+  powerReserveH: number | null
+  thicknessMm: number | null
+  lugWidthMm: number | null
+  waterResistanceM: number | null
+  caseMaterial: string | null
+  crystal: string | null
+}
+
 export type WatchModel = {
   id: string
   brandId: string
@@ -25,6 +36,10 @@ export type WatchModel = {
   frequencyHz: number | null
   year: number | null
   diameterMm: number | null
+  specs: WatchSpecs
+  /** De dónde sale el precio (tienda, subasta, conversión…) */
+  priceSource: string | null
+  priceCheckedAt: string | null
   note: string | null
   url: string | null
   photoPath: string | null
