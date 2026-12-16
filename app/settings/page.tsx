@@ -5,6 +5,7 @@ import CategoryManager from '@/components/CategoryManager'
 import NotificationsSettings from '@/components/NotificationsSettings'
 import RecurringSettings from '@/components/RecurringSettings'
 import MobilePaymentsSettings from '@/components/MobilePaymentsSettings'
+import WidgetSettings from '@/components/WidgetSettings'
 import SettingsMenu, { type SettingsSection } from '@/components/SettingsMenu'
 import HelpTooltip from '@/components/HelpTooltip'
 import { getUserFamilies } from '@/lib/family'
@@ -48,9 +49,11 @@ export default async function SettingsPage({
       ? 'notificaciones'
       : searchParams.section === 'pagos'
         ? 'pagos'
-        : searchParams.section === 'recurrentes'
-          ? 'recurrentes'
-          : 'verticales'
+        : searchParams.section === 'widget'
+          ? 'widget'
+          : searchParams.section === 'recurrentes'
+            ? 'recurrentes'
+            : 'verticales'
   const showAdmin = isAppAdmin(user.id, userData?.ds_email || null)
 
   return (
@@ -93,6 +96,8 @@ export default async function SettingsPage({
                 <RecurringSettings idFamily={selectedFamilyId} idUser={user.id} />
               ) : section === 'pagos' ? (
                 <MobilePaymentsSettings idFamily={selectedFamilyId} />
+              ) : section === 'widget' ? (
+                <WidgetSettings idFamily={selectedFamilyId} />
               ) : (
                 <CategoryManager idFamily={selectedFamilyId} />
               )}
