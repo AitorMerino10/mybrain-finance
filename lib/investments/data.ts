@@ -37,7 +37,7 @@ export async function getInvestmentData(client: SupabaseClient<never> | Supabase
     order: Number(k.nu_order ?? 0),
   }))
   const kindById = new Map(kinds.map((k) => [k.id, k]))
-  const [instruments, operations, valuations, theses, rules, signals, reports, privateEvents] = await Promise.all([
+  const [instruments, operations, valuations, theses, rules, signals, reports, privateEvents, topics] = await Promise.all([
     supabase.from('pml_dim_inv_instrument').select('*').eq('id_user', userId).order('ds_name'),
     supabase.from('gnp_fct_inv_operation').select('*').eq('id_user', userId).order('dt_operation', { ascending: false }).order('dt_created', { ascending: false }),
     supabase.from('gnp_fct_inv_valuation').select('*').eq('id_user', userId).order('dt_valuation'),
@@ -46,9 +46,10 @@ export async function getInvestmentData(client: SupabaseClient<never> | Supabase
     supabase.from('gnp_fct_inv_signal').select('*').eq('id_user', userId).eq('is_archived', false).order('dt_signal', { ascending: false }).limit(300),
     supabase.from('gnp_fct_inv_report').select('*').eq('id_user', userId).order('dt_report', { ascending: false }).limit(200),
     supabase.from('gnp_fct_inv_private_event').select('*').eq('id_user', userId).order('dt_event'),
+    supabase.from('gnp_fct_inv_topic').select('*').eq('id_user', userId).order('dt_created', { ascending: false }),
   ])
 
-  for (const result of [instruments, operations, valuations, theses, rules, signals, reports, privateEvents]) {
+  for (const result of [instruments, operations, valuations, theses, rules, signals, reports, privateEvents, topics]) {
     if (result.error) throw result.error
   }
 
@@ -124,6 +125,18 @@ export async function getInvestmentData(client: SupabaseClient<never> | Supabase
       horizon: str(s.ds_horizon),
       urls: (s.ds_urls as string[] | null) ?? [],
       isRead: Boolean(s.is_read),
+      topicId: str(s.id_topic),
+    })),
+    topics: rows(topics).map((t) => ({
+      id: String(t.id_topic),
+      created: String(t.dt_created),
+      title: String(t.ds_title),
+      note: str(t.ds_note),
+      instrumentId: str(t.id_instrument),
+      originSignalId: str(t.id_signal_origin),
+      status: t.ds_status === 'closed' ? 'closed' : 'following',
+      lastUpdate: str(t.ds_last_update),
+      lastChecked: str(t.dt_last_checked),
     })),
     reports: rows(reports).map((r) => ({
       id: String(r.id_report),

@@ -5,18 +5,18 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { SECTION_THEME_COLOR, setThemeColor } from '@/components/SectionSplash'
 import type { Instrument, InvestmentData, Operation, Position, Signal } from '@/lib/investments/types'
 import { buildEvolution, buildPeriods, buildPositions } from '@/lib/investments/positions'
-import { deleteOperation, setSignalState } from '@/lib/investments/mutations'
+import { deleteOperation, followSignal, setSignalState, updateTopic } from '@/lib/investments/mutations'
 import { BrokerSplit, SummaryTab } from './SummaryTab'
 import { OperationsTab } from './OperationsTab'
 import { DividendsTab } from './DividendsTab'
-import { AgentTab } from './AgentTab'
+import { AgentTab, InstrumentSignals, type SignalActions } from './AgentTab'
 import { ThesisTab } from './ThesisTab'
 import { CaptureSheet, type ValuationEdit } from './CaptureSheet'
 import { InstrumentSheet } from './InstrumentSheet'
 import { PrivateTab } from './PrivateTab'
 import { SettingsTab } from './SettingsTab'
 import { DEFAULT_FILTERS, filterData, type Filters } from '@/lib/investments/analytics'
-import { DISPLAY, ToggleChip, fmtEur, fmtPct, fmtSigned, inputClass } from './ui'
+import { DISPLAY, Sheet, ToggleChip, fmtEur, fmtPct, fmtSigned, inputClass } from './ui'
 
 const GAIN = '#90EBD6'
 const LOSS = '#F2B8A8'
@@ -45,6 +45,7 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
   const [editOperation, setEditOperation] = useState<Operation | null>(null)
   const [editValuation, setEditValuation] = useState<ValuationEdit | null>(null)
   const [editInstrument, setEditInstrument] = useState<Instrument | null>(null)
+  const [signalsFor, setSignalsFor] = useState<string | null>(null)
 
   const setTab = (key: TabKey) => {
     setTabState(key)
@@ -94,6 +95,21 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
       setError(e instanceof Error ? e.message : 'No se ha podido guardar.')
     }
   }
+
+  const run = async (fn: () => Promise<void>) => {
+    try {
+      await fn()
+      router.refresh()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se ha podido guardar.')
+    }
+  }
+  const actions: SignalActions = {
+    onSignal,
+    onFollow: (s, subject) => run(() => followSignal(userId, { id: s.id, title: s.title, subject, instrumentId: s.instrumentId })),
+    onTopic: (t, patch) => run(() => updateTopic(t.id, patch)),
+  }
+  const signalsInstrument = signalsFor ? data.instruments.find((i) => i.id === signalsFor) : undefined
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-[#EEF1F5] pb-32 text-[#121418]">
@@ -187,14 +203,15 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
             to={filters.to}
             onEditValue={onEditValue}
             onEditInstrument={setEditInstrument}
+            onShowSignals={setSignalsFor}
           />
         )}
-        {tab === 'historico' && <OperationsTab data={view} onDelete={onDelete} onEdit={setEditOperation} from={filters.from} to={filters.to} />}
+        {tab === 'historico' && <OperationsTab data={view} onDelete={onDelete} onEdit={setEditOperation} onShowSignals={setSignalsFor} from={filters.from} to={filters.to} />}
         {tab === 'historico' && <BrokerSplit open={open} brokers={data.brokers} />}
         {tab === 'dividendos' && <DividendsTab data={view} open={open} />}
         {tab === 'ajustes' && <SettingsTab data={data} userId={userId} />}
         {tab === 'fever' && <PrivateTab data={data} userId={userId} onEditOperation={setEditOperation} />}
-        {tab === 'agente' && <AgentTab data={data} onSignal={onSignal} />}
+        {tab === 'agente' && <AgentTab data={data} actions={actions} />}
         {tab === 'tesis' && <ThesisTab data={data} />}
       </div>
 
@@ -224,6 +241,9 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
         editValuation={editValuation}
       />
       <InstrumentSheet instrument={editInstrument} kinds={data.kinds} onClose={() => setEditInstrument(null)} />
+      <Sheet open={signalsFor != null} onClose={() => setSignalsFor(null)} title={`Señales · ${signalsInstrument?.name ?? ''}`}>
+        {signalsFor && <InstrumentSignals instrumentId={signalsFor} data={data} actions={actions} />}
+      </Sheet>
     </div>
   )
 }

@@ -56,6 +56,7 @@ export function SummaryTab({
   to,
   onEditValue,
   onEditInstrument,
+  onShowSignals,
 }: {
   data: InvestmentData
   open: Position[]
@@ -65,6 +66,7 @@ export function SummaryTab({
   to: string
   onEditValue: (p: Position) => void
   onEditInstrument: (i: Instrument) => void
+  onShowSignals: (instrumentId: string) => void
 }) {
   const [range, setRange] = useState<RangeKey>('all')
   const [selected, setSelected] = useState<string | null>(null)
@@ -153,7 +155,7 @@ export function SummaryTab({
         {open.length === 0 ? (
           <Empty>No hay posiciones abiertas con estos filtros.</Empty>
         ) : (
-          <PositionsTable rows={sorted} total={total} data={data} onEditValue={onEditValue} onEditInstrument={onEditInstrument} />
+          <PositionsTable rows={sorted} total={total} data={data} onEditValue={onEditValue} onEditInstrument={onEditInstrument} onShowSignals={onShowSignals} />
         )}
         <p className="mt-3 text-[11.5px] text-[#5E636E]">
           Cómo leer los %: «Desde compra» compara con lo que pagaste. «Este año», con el valor a 31 de diciembre (o con la compra, si es de este año). «Este mes», con el cierre del mes pasado. «Esta semana», con la semana anterior. Si metiste o sacaste dinero entre medias, no cuenta como ganancia.
@@ -211,12 +213,14 @@ function PositionsTable({
   data,
   onEditValue,
   onEditInstrument,
+  onShowSignals,
 }: {
   rows: PositionMetrics[]
   total: number
   data: InvestmentData
   onEditValue: (p: Position) => void
   onEditInstrument: (i: Instrument) => void
+  onShowSignals: (instrumentId: string) => void
 }) {
   const [expanded, setExpanded] = useState<string | null>(null)
   return (
@@ -267,7 +271,7 @@ function PositionsTable({
                 {isOpen && (
                   <tr>
                     <td colSpan={7} className="px-4 pb-3 sm:px-5">
-                      <PositionDetail p={p} data={data} onEditValue={onEditValue} onEditInstrument={onEditInstrument} />
+                      <PositionDetail p={p} data={data} onEditValue={onEditValue} onEditInstrument={onEditInstrument} onShowSignals={onShowSignals} />
                     </td>
                   </tr>
                 )}
@@ -285,13 +289,16 @@ function PositionDetail({
   data,
   onEditValue,
   onEditInstrument,
+  onShowSignals,
 }: {
   p: Position
   data: InvestmentData
   onEditValue: (p: Position) => void
   onEditInstrument: (i: Instrument) => void
+  onShowSignals: (instrumentId: string) => void
 }) {
   const series = useMemo(() => positionSeries(data, p.key), [data, p.key])
+  const nSignals = data.signals.filter((s) => s.instrumentId === p.instrument.id).length
   return (
     <div className="rounded-xl bg-[#F7F7F5] p-3">
       {series.length >= 2 ? <EvolutionChart points={series} height="h-40" /> : <p className="text-[12.5px] text-[#5E636E]">Aún no hay suficientes fotos de esta posición.</p>}
@@ -311,6 +318,9 @@ function PositionDetail({
         </button>
         <button type="button" onClick={() => onEditInstrument(p.instrument)} className="h-9 rounded-full border border-[rgba(18,20,24,0.14)] bg-white px-4 text-[12.5px]">
           Editar datos y tipo
+        </button>
+        <button type="button" onClick={() => onShowSignals(p.instrument.id)} className="h-9 rounded-full border border-[rgba(18,20,24,0.14)] bg-white px-4 text-[12.5px]">
+          Ver señales ({nSignals})
         </button>
       </div>
     </div>

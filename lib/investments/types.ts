@@ -104,6 +104,20 @@ export type Signal = {
   horizon: string | null
   urls: string[]
   isRead: boolean
+  topicId: string | null
+}
+
+/** Tema que seguimos: una señal o idea que los agentes siguen investigando. */
+export type Topic = {
+  id: string
+  created: string
+  title: string
+  note: string | null
+  instrumentId: string | null
+  originSignalId: string | null
+  status: 'following' | 'closed'
+  lastUpdate: string | null
+  lastChecked: string | null
 }
 
 export type Report = { id: string; date: string; agent: AgentKey; title: string; body: string }
@@ -153,4 +167,5 @@ export type InvestmentData = {
   signals: Signal[]
   reports: Report[]
   privateEvents: PrivateEvent[]
+  topics: Topic[]
 }

@@ -236,3 +236,26 @@ export async function updateKind(id: string, input: ListItemInput & { base: stri
 export async function deleteKind(id: string) {
   check(await withTimeout(supabase.from('pml_dim_inv_kind').delete().eq('id_kind', id)))
 }
+
+/** Empieza a seguir una señal: crea el tema y cuelga de él la señal de origen. */
+export async function followSignal(userId: string, signal: { id: string; title: string; subject: string | null; instrumentId: string | null }) {
+  const title = signal.subject && !signal.title.toLowerCase().includes(signal.subject.toLowerCase()) ? `${signal.subject}: ${signal.title}` : signal.title
+  const topic = check(
+    await withTimeout(
+      supabase
+        .from('gnp_fct_inv_topic')
+        .insert({ id_user: userId, ds_title: title.slice(0, 200), id_instrument: signal.instrumentId, id_signal_origin: signal.id })
+        .select('id_topic')
+        .single(),
+    ),
+  ) as { id_topic: string }
+  check(await withTimeout(supabase.from('gnp_fct_inv_signal').update({ id_topic: topic.id_topic }).eq('id_signal', signal.id)))
+}
+
+export async function updateTopic(id: string, patch: { title?: string; note?: string | null; status?: 'following' | 'closed' }) {
+  const row: Record<string, string | null> = {}
+  if (patch.title !== undefined) row.ds_title = patch.title
+  if (patch.note !== undefined) row.ds_note = patch.note
+  if (patch.status !== undefined) row.ds_status = patch.status
+  check(await withTimeout(supabase.from('gnp_fct_inv_topic').update(row).eq('id_topic', id)))
+}

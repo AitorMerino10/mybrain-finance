@@ -1,7 +1,7 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import type { AgentKey, InvestmentData, Report, Signal } from '@/lib/investments/types'
+import { useState } from 'react'
+import type { AgentKey, InvestmentData, Report, Signal, Topic } from '@/lib/investments/types'
 import { AGENTS } from '@/lib/investments/agents'
 import { Card, CardTitle, DISPLAY, Empty, Pill, ToggleChip, fmtDate } from './ui'
 
@@ -20,16 +20,17 @@ const IMPACT: Record<Signal['impact'], { label: string; tone: 'up' | 'down' | 'n
 }
 const CONF: Record<Signal['confidence'], string> = { low: 'confianza baja', medium: 'confianza media', high: 'confianza alta' }
 
-export function AgentTab({
-  data,
-  onSignal,
-}: {
-  data: InvestmentData
-  onSignal: (s: Signal, patch: { isRead?: boolean; isArchived?: boolean }) => void
-}) {
+export type SignalPatch = { isRead?: boolean; isArchived?: boolean }
+export type SignalActions = {
+  onSignal: (s: Signal, patch: SignalPatch) => void
+  onFollow: (s: Signal, subject: string | null) => void
+  onTopic: (t: Topic, patch: { title?: string; note?: string | null; status?: 'following' | 'closed' }) => void
+}
+
+export function AgentTab({ data, actions }: { data: InvestmentData; actions: SignalActions }) {
+  const { onSignal } = actions
   const [agent, setAgent] = useState<AgentKey | 'all'>('all')
   const [onlyUnread, setOnlyUnread] = useState(false)
-  const names = useMemo(() => new Map(data.instruments.map((i) => [i.id, i.name])), [data.instruments])
 
   const lastByAgent = (key: AgentKey) => {
     const dates = [...data.reports.filter((r) => r.agent === key).map((r) => r.date), ...data.signals.filter((s) => s.agent === key).map((s) => s.date)]
@@ -38,7 +39,6 @@ export function AgentTab({
   const latestPortfolio = data.reports.find((r) => r.agent === 'portfolio') ?? null
   const latestMarket = data.reports.find((r) => r.agent === 'market') ?? null
   const olderReports = data.reports.filter((r) => r.id !== latestPortfolio?.id && r.id !== latestMarket?.id)
-  const thesisOf = (id: string | null) => (id ? data.theses.find((t) => t.instrumentId === id)?.thesis ?? null : null)
   const signals = data.signals.filter((s) => (agent === 'all' || s.agent === agent) && (!onlyUnread || !s.isRead))
   const unread = data.signals.filter((s) => !s.isRead).length
 
@@ -62,6 +62,8 @@ export function AgentTab({
         })}
       </div>
 
+      <TopicsSection data={data} actions={actions} />
+
       {latestPortfolio && <ReportCard report={latestPortfolio} />}
       {latestMarket && <ReportCard report={latestMarket} collapsed />}
       {olderReports.length > 0 && <OlderReports reports={olderReports} />}
@@ -80,14 +82,7 @@ export function AgentTab({
         ) : (
           <ul className="flex flex-col gap-2.5">
             {signals.map((s) => (
-              <SignalItem
-                key={s.id}
-                s={s}
-                subject={s.instrumentId ? names.get(s.instrumentId) ?? s.subject : s.subject}
-                held={Boolean(s.instrumentId)}
-                thesis={thesisOf(s.instrumentId)}
-                onSignal={onSignal}
-              />
+              <SignalItem key={s.id} s={s} data={data} actions={actions} />
             ))}
           </ul>
         )}
@@ -96,19 +91,14 @@ export function AgentTab({
   )
 }
 
-function SignalItem({
-  s,
-  subject,
-  held,
-  thesis,
-  onSignal,
-}: {
-  s: Signal
-  subject: string | null
-  held: boolean
-  thesis: string | null
-  onSignal: (s: Signal, patch: { isRead?: boolean; isArchived?: boolean }) => void
-}) {
+export function SignalItem({ s, data, actions, hideFollow = false }: { s: Signal; data: InvestmentData; actions: SignalActions; hideFollow?: boolean }) {
+  const { onSignal, onFollow } = actions
+  const inst = s.instrumentId ? data.instruments.find((i) => i.id === s.instrumentId) : undefined
+  const subject = inst?.name ?? s.subject
+  const held = Boolean(inst && !inst.isWatchlist)
+  const thesis = s.instrumentId ? data.theses.find((t) => t.instrumentId === s.instrumentId)?.thesis ?? null : null
+  const topic = s.topicId ? data.topics.find((t) => t.id === s.topicId) ?? null : null
+  const following = topic?.status === 'following'
   return (
     <li className={`rounded-xl border p-3 ${s.isRead ? 'border-[rgba(18,20,24,0.06)] bg-[#FAFAF8]' : 'border-[rgba(18,20,24,0.12)] bg-white'}`}>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -130,8 +120,16 @@ function SignalItem({
               {hostOf(u)}
             </a>
           ))}
-        <span className="ml-auto flex gap-3">
+        <span className="ml-auto flex flex-wrap gap-3">
           <ClaudeLink prompt={signalPrompt(s, subject, held, thesis)} />
+          {!hideFollow &&
+            (following ? (
+              <span className="font-semibold text-[#0E1A2E]">★ Siguiendo</span>
+            ) : (
+              <button type="button" className="font-semibold text-[#0E1A2E] underline" onClick={() => onFollow(s, subject)}>
+                ☆ Seguir
+              </button>
+            ))}
           <button type="button" className="font-medium underline" onClick={() => onSignal(s, { isRead: !s.isRead })}>
             {s.isRead ? 'Marcar sin leer' : 'Leída'}
           </button>
@@ -299,5 +297,159 @@ function Markdown({ text }: { text: string }) {
 function bold(t: string) {
   return t.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
     part.startsWith('**') && part.endsWith('**') ? <strong key={i}>{part.slice(2, -2)}</strong> : <span key={i}>{part}</span>,
+  )
+}
+
+/** Señales que cuelgan de un tema: las que los agentes ligaron y la de origen. */
+function topicSignals(data: InvestmentData, t: Topic) {
+  return data.signals.filter((s) => s.topicId === t.id || s.id === t.originSignalId)
+}
+
+function TopicsSection({ data, actions }: { data: InvestmentData; actions: SignalActions }) {
+  const [showClosed, setShowClosed] = useState(false)
+  const following = data.topics.filter((t) => t.status === 'following')
+  const closed = data.topics.filter((t) => t.status === 'closed')
+  const list = showClosed ? closed : following
+  if (data.topics.length === 0) {
+    return (
+      <Card id="seguidos">
+        <CardTitle>Seguidos</CardTitle>
+        <Empty>Aún no sigues ningún tema. Pulsa «☆ Seguir» en una señal y los agentes lo seguirán investigando.</Empty>
+      </Card>
+    )
+  }
+  return (
+    <Card id="seguidos">
+      <CardTitle right={<span className="text-[12px] text-[#5E636E]">{following.length} siguiendo</span>}>Seguidos</CardTitle>
+      {closed.length > 0 && (
+        <div className="mb-3 flex gap-2">
+          <ToggleChip active={!showClosed} onClick={() => setShowClosed(false)}>Siguiendo</ToggleChip>
+          <ToggleChip active={showClosed} onClick={() => setShowClosed(true)}>Dejados de seguir ({closed.length})</ToggleChip>
+        </div>
+      )}
+      {list.length === 0 ? (
+        <Empty>{showClosed ? 'No has dejado de seguir ningún tema.' : 'No sigues ningún tema ahora mismo.'}</Empty>
+      ) : (
+        <ul className="flex flex-col gap-2.5">
+          {list.map((t) => (
+            <TopicItem key={t.id} t={t} data={data} actions={actions} />
+          ))}
+        </ul>
+      )}
+    </Card>
+  )
+}
+
+function TopicItem({ t, data, actions }: { t: Topic; data: InvestmentData; actions: SignalActions }) {
+  const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [title, setTitle] = useState(t.title)
+  const [note, setNote] = useState(t.note ?? '')
+  const signals = topicSignals(data, t)
+  const inst = t.instrumentId ? data.instruments.find((i) => i.id === t.instrumentId) : undefined
+  const prompt = [
+    `Estoy siguiendo este tema de inversión: «${t.title}».`,
+    t.note ? `Lo que me interesa: ${t.note}` : null,
+    inst ? `Relacionado con: ${inst.name}${inst.isWatchlist ? '' : ' (lo tengo en cartera)'}` : null,
+    t.lastUpdate ? `Última novedad del agente: ${t.lastUpdate}` : null,
+    '',
+    'Señales guardadas:',
+    ...signals.map((s) => `- ${s.date.slice(0, 10)} · ${s.title}: ${s.summary}${s.urls.length ? ` (fuentes: ${s.urls.join(', ')})` : ''}`),
+    '',
+    'Ayúdame a ver cómo ha evolucionado y qué haría sentido hacer.',
+  ]
+    .filter((l) => l !== null)
+    .join('\n')
+  return (
+    <li className="rounded-xl border border-[rgba(18,20,24,0.1)] bg-white p-3">
+      <button type="button" className="flex w-full items-start justify-between gap-3 text-left" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+        <div className="min-w-0">
+          <p className="text-[14px] font-semibold leading-snug">
+            {t.status === 'following' ? '★ ' : ''}
+            {t.title}
+          </p>
+          <p className="mt-0.5 text-[11.5px] text-[#5E636E]">
+            {inst ? `${inst.name} · ` : ''}
+            {signals.length} {signals.length === 1 ? 'señal' : 'señales'} · desde {fmtDate(t.created, { day: 'numeric', month: 'short' })}
+            {t.lastChecked ? ` · revisado ${fmtDate(t.lastChecked, { day: 'numeric', month: 'short' })}` : ''}
+          </p>
+          {t.lastUpdate && <p className="mt-1 text-[12.5px] leading-snug text-[#3A3F48]">Última novedad: {t.lastUpdate}</p>}
+        </div>
+        <span className="text-[#5E636E]">{open ? '−' : '+'}</span>
+      </button>
+      {open && (
+        <div className="mt-3 flex flex-col gap-2.5">
+          {editing ? (
+            <div className="flex flex-col gap-2 rounded-xl bg-[#F7F7F5] p-3">
+              <input className="h-10 rounded-lg border border-[rgba(18,20,24,0.14)] bg-white px-3 text-[13.5px]" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Título del tema" />
+              <textarea
+                className="min-h-[70px] rounded-lg border border-[rgba(18,20,24,0.14)] bg-white px-3 py-2 text-[13px]"
+                placeholder="Qué te interesa de este tema (los agentes lo leen)"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                aria-label="Nota"
+              />
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  className="h-9 rounded-full bg-[#121418] px-4 text-[12.5px] font-semibold text-white"
+                  onClick={() => {
+                    actions.onTopic(t, { title: title.trim() || t.title, note: note.trim() || null })
+                    setEditing(false)
+                  }}
+                >
+                  Guardar
+                </button>
+                <button type="button" className="text-[12.5px] underline" onClick={() => setEditing(false)}>Cancelar</button>
+              </div>
+            </div>
+          ) : (
+            t.note && <p className="rounded-xl bg-[#F7F7F5] p-3 text-[12.5px] text-[#3A3F48]">Lo que me interesa: {t.note}</p>
+          )}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px]">
+            <ClaudeLink prompt={prompt} label="Hablar del tema con Claude ↗" />
+            {!editing && <button type="button" className="font-medium underline" onClick={() => setEditing(true)}>Editar título y nota</button>}
+            {t.status === 'following' ? (
+              <button type="button" className="font-medium underline" onClick={() => actions.onTopic(t, { status: 'closed' })}>Dejar de seguir</button>
+            ) : (
+              <button type="button" className="font-medium underline" onClick={() => actions.onTopic(t, { status: 'following' })}>Volver a seguir</button>
+            )}
+          </div>
+          {signals.length === 0 ? (
+            <Empty>Todavía no hay señales de este tema.</Empty>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {signals.map((s) => (
+                <SignalItem key={s.id} s={s} data={data} actions={actions} hideFollow />
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </li>
+  )
+}
+
+/** Todas las señales guardadas de una inversión concreta, con sus temas. */
+export function InstrumentSignals({ instrumentId, data, actions }: { instrumentId: string; data: InvestmentData; actions: SignalActions }) {
+  const signals = data.signals.filter((s) => s.instrumentId === instrumentId)
+  const topics = data.topics.filter((t) => t.instrumentId === instrumentId && t.status === 'following')
+  return (
+    <div className="flex flex-col gap-3">
+      {topics.length > 0 && (
+        <p className="text-[12.5px] text-[#3A3F48]">
+          Siguiendo: {topics.map((t) => t.title).join(' · ')}
+        </p>
+      )}
+      {signals.length === 0 ? (
+        <Empty>Los agentes aún no han guardado señales de esta inversión.</Empty>
+      ) : (
+        <ul className="flex flex-col gap-2.5">
+          {signals.map((s) => (
+            <SignalItem key={s.id} s={s} data={data} actions={actions} />
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
