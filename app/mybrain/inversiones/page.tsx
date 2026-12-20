@@ -7,7 +7,7 @@ import { getInvestmentData } from '@/lib/investments/data'
 
 export const dynamic = 'force-dynamic'
 
-export const viewport: Viewport = { themeColor: '#121418' }
+export const viewport: Viewport = { themeColor: '#0E1A2E' }
 
 export default async function InversionesPage() {
   const { supabase, user } = await requireMyBrainUser()

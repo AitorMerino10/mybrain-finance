@@ -22,11 +22,11 @@ const LOSS = '#F2B8A8'
 const toneDark = (n: number | null) => (n == null || Math.abs(n) < 0.005 ? '#A6AAB2' : n > 0 ? GAIN : LOSS)
 
 const TABS = [
-  { key: 'ahora', label: 'Ahora' },
-  { key: 'historico', label: 'Histórico' },
+  { key: 'ahora', label: 'Mi cartera' },
+  { key: 'historico', label: 'Movimientos' },
   { key: 'dividendos', label: 'Dividendos y costes' },
   { key: 'fever', label: 'Fever' },
-  { key: 'agente', label: 'Agente' },
+  { key: 'agente', label: 'Noticias y señales' },
   { key: 'tesis', label: 'Tesis y reglas' },
 ] as const
 type TabKey = (typeof TABS)[number]['key']
@@ -92,9 +92,9 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
   }
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-[#F2F2F0] pb-32 text-[#121418]">
-      <div className="mb-5 bg-[#121418] px-4 pt-6 text-white sm:px-6 lg:px-8">
-        <div className="mx-auto flex max-w-5xl flex-col gap-6">
+    <div className="min-h-[calc(100vh-4rem)] bg-[#EEF1F5] pb-32 text-[#121418]">
+      <div className="mb-5 bg-[#0E1A2E] px-4 pt-6 text-white sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-6">
           <header className="flex flex-col gap-1">
             <h1 className="text-[15px] font-semibold uppercase tracking-[0.14em] text-[#A6AAB2]">Inversiones</h1>
             <p className="text-[40px] font-bold leading-none tracking-tight sm:text-[48px]" style={{ fontFamily: DISPLAY }}>
@@ -105,10 +105,11 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
             </p>
           </header>
 
+          {periods.length > 0 && <p className="-mb-3 text-[12px] text-[#A6AAB2]">Lo que hemos ganado o perdido, sin contar el dinero que metemos o sacamos</p>}
           {periods.length > 0 && (
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {periods.map((p) => (
-                <div key={p.key} className="rounded-2xl bg-white/[0.06] px-4 py-3">
+                <div key={p.key} className="rounded-2xl bg-white/[0.07] px-4 py-3">
                   <dt className="text-[11px] uppercase tracking-[0.1em] text-[#A6AAB2]">{p.label}</dt>
                   <dd className="mt-1 text-[22px] font-semibold leading-tight" style={{ fontFamily: DISPLAY, color: toneDark(p.gainEur) }}>
                     {p.gainEur == null ? '—' : fmtSigned(p.gainEur)}
@@ -127,12 +128,12 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
                 onClick={() => setTab(t.key)}
                 aria-current={tab === t.key ? 'page' : undefined}
                 className={`shrink-0 border-b-2 pb-3 pt-1 text-[13px] ${
-                  tab === t.key ? 'border-[#90EBD6] font-semibold text-[#90EBD6]' : 'border-transparent text-[#A6AAB2] hover:text-white'
+                  tab === t.key ? 'border-[#8EC5FF] font-semibold text-[#8EC5FF]' : 'border-transparent text-[#A6AAB2] hover:text-white'
                 }`}
               >
                 {t.label}
                 {t.key === 'agente' && unread > 0 && (
-                  <span className="ml-1.5 rounded-full bg-[#90EBD6] px-1.5 py-0.5 text-[10px] font-bold text-[#121418]">{unread}</span>
+                  <span className="ml-1.5 rounded-full bg-[#8EC5FF] px-1.5 py-0.5 text-[10px] font-bold text-[#121418]">{unread}</span>
                 )}
               </button>
             ))}
@@ -140,7 +141,7 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
         </div>
       </div>
 
-      <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-4 sm:px-6 lg:px-8">
         {error && (
           <p role="alert" className="rounded-xl bg-[rgba(196,85,63,0.08)] p-3 text-sm text-[#A3442F]">
             {error}
@@ -149,8 +150,8 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
         {showFilters && (
           <div className="flex flex-col gap-2 rounded-2xl bg-white p-3">
             <div className="flex gap-2 overflow-x-auto pb-1">
-              <ToggleChip active={filters.scope === 'current'} onClick={() => setFilter({ scope: 'current' })}>Cartera actual</ToggleChip>
-              <ToggleChip active={filters.scope === 'all'} onClick={() => setFilter({ scope: 'all' })}>Todo el histórico</ToggleChip>
+              <ToggleChip active={filters.scope === 'current'} onClick={() => setFilter({ scope: 'current' })}>Solo lo que tengo hoy</ToggleChip>
+              <ToggleChip active={filters.scope === 'all'} onClick={() => setFilter({ scope: 'all' })}>Incluir lo ya vendido</ToggleChip>
               <span className="mx-1 w-px shrink-0 bg-[rgba(18,20,24,0.12)]" />
               <ToggleChip active={filters.group === 'all'} onClick={() => setFilter({ group: 'all' })}>Todos los tipos</ToggleChip>
               {groups.map((g) => (
@@ -196,7 +197,7 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
         type="button"
         onClick={() => setCapture(true)}
         style={{ bottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
-        className="fixed right-5 z-50 flex h-14 items-center gap-2 rounded-full bg-[#121418] px-6 text-[14px] font-semibold text-white shadow-[0_8px_24px_rgba(0,0,0,0.25)] ring-2 ring-[#90EBD6] lg:right-8"
+        className="fixed right-5 z-50 flex h-14 items-center gap-2 rounded-full bg-[#0E1A2E] px-6 text-[14px] font-semibold text-white shadow-[0_8px_24px_rgba(0,0,0,0.25)] ring-2 ring-[#8EC5FF] lg:right-8"
       >
         <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} aria-hidden>
           <path d="M12 5v14M5 12h14" />

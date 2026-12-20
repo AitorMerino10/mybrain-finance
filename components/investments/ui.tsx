@@ -6,7 +6,7 @@ import type { Broker, OperationType } from '@/lib/investments/types'
 
 // Estilo mybrain: gris claro, tarjetas blancas, tinta y menta. El rojo solo para pérdidas, y suave.
 export const C = {
-  bg: '#F2F2F0',
+  bg: '#EEF1F5',
   card: '#FFFFFF',
   ink: '#121418',
   muted: '#5E636E',
@@ -125,7 +125,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   return (
     <div className="fixed inset-0 z-[90] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={title}>
       <button type="button" aria-label="Cerrar" className="absolute inset-0 bg-[rgba(18,20,24,0.5)]" onClick={onClose} />
-      <div className="relative flex max-h-[92vh] w-full max-w-lg flex-col rounded-t-2xl bg-[#F2F2F0] text-[#121418] shadow-2xl sm:rounded-2xl">
+      <div className="relative flex max-h-[92vh] w-full max-w-lg flex-col rounded-t-2xl bg-[#EEF1F5] text-[#121418] shadow-2xl sm:rounded-2xl">
         <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-4">
           <h2 className="text-[22px] font-semibold leading-tight" style={{ fontFamily: DISPLAY }}>{title}</h2>
           <button type="button" onClick={onClose} aria-label="Cerrar" className="-mr-2 flex h-11 w-11 items-center justify-center rounded-lg hover:bg-black/5">

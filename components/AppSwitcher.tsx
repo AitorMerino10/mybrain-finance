@@ -36,9 +36,9 @@ const THEMES: Record<AppSectionKey, Theme> = {
   },
   inversiones: {
     text: '#FFFFFF',
-    sub: '#90EBD6',
+    sub: '#8EC5FF',
     menuBg: '#FFFFFF',
-    menuText: '#121418',
+    menuText: '#0E1A2E',
     menuActive: '#E2E8F0',
     menuHover: '#F1F5F9',
     border: '#E2E8F0',

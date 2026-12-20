@@ -4,7 +4,7 @@ import { SPLASH_SLOGAN } from '@/lib/app-splash'
 export type SplashSection = 'finance' | 'relojes' | 'inversiones'
 
 /** Color de la barra del navegador / estado del móvil en cada sección */
-export const SECTION_THEME_COLOR: Record<SplashSection, string> = { finance: '#121418', relojes: '#183A2B', inversiones: '#121418' }
+export const SECTION_THEME_COLOR: Record<SplashSection, string> = { finance: '#121418', relojes: '#183A2B', inversiones: '#0E1A2E' }
 
 /** Cambia el color que Safari/Chrome pintan arriba. */
 export function setThemeColor(color: string) {
@@ -16,7 +16,7 @@ type Splash = { bg: string; fg: string; accent: string; name: string; slogan: st
 const SPLASHES: Record<SplashSection, Splash> = {
   finance: { bg: '#121418', fg: '#F2F2F0', accent: '#90EBD6', name: 'finance', slogan: SPLASH_SLOGAN, italic: false },
   relojes: { bg: '#183A2B', fg: '#F4EFE3', accent: '#C9A55C', name: 'watches', slogan: 'La única pasión que nunca se atrasa', italic: true },
-  inversiones: { bg: '#121418', fg: '#F2F2F0', accent: '#90EBD6', name: 'inversiones', slogan: 'Cada euro, con su historia', italic: false },
+  inversiones: { bg: '#0E1A2E', fg: '#EEF1F5', accent: '#8EC5FF', name: 'inversiones', slogan: 'Cada euro, con su historia', italic: false },
 }
 
 function Half({ color }: { color: string }) {

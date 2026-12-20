@@ -197,7 +197,7 @@ export function buildPeriods(data: InvestmentData, series: { date: string; value
   }
 
   return [
-    period('all', 'Desde el principio', null, true),
+    period('all', 'Desde que empezamos', null, true),
     period('year', `En ${year}`, before(prevYearEnd) ?? series[0]),
     period('month', 'Este mes', before(prevMonthEnd)),
     period('week', 'Esta semana', prev),

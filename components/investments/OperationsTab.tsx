@@ -6,8 +6,8 @@ import { BROKER_LABEL, BrokerBadge, C, Card, DISPLAY, Empty, OP_LABEL, Pill, Tog
 
 const GROUPS: { key: string; label: string; types: OperationType[] }[] = [
   { key: 'trades', label: 'Compras y ventas', types: ['buy', 'sell', 'subscription', 'redemption', 'transfer_in', 'transfer_out'] },
-  { key: 'cash', label: 'Ingresos y retiradas', types: ['deposit', 'withdrawal', 'interest'] },
-  { key: 'all', label: 'Todo', types: [] },
+  { key: 'cash', label: 'Cuenta remunerada: ingresos, retiradas e intereses', types: ['deposit', 'withdrawal', 'interest'] },
+  { key: 'all', label: 'Todos los movimientos', types: [] },
 ]
 
 const IN: OperationType[] = ['buy', 'subscription', 'transfer_in', 'deposit']
@@ -69,9 +69,9 @@ export function OperationsTab({
 
       {group === 'trades' && (
         <div className="grid grid-cols-3 gap-2">
-          <Stat label="Comprado" value={fmtEur(bought)} />
-          <Stat label="Vendido" value={fmtEur(sold)} />
-          <Stat label="Resultado de ventas" value={fmtSigned(realized)} color={toneOf(realized)} />
+          <Stat label="Total comprado" value={fmtEur(bought)} />
+          <Stat label="Total vendido" value={fmtEur(sold)} />
+          <Stat label="Ganado o perdido al vender" value={fmtSigned(realized)} color={toneOf(realized)} />
         </div>
       )}
 

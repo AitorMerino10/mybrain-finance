@@ -114,9 +114,9 @@ function MyBrainShellInner({ userId, userName, sections, children }: MyBrainShel
   // Inversiones: cabecera en tinta y fondo gris claro, sin barra lateral ni barra inferior.
   if (isActive(pathname, '/mybrain/inversiones')) {
     return (
-      <div className="min-h-screen bg-[#F2F2F0]">
-        <header className="sticky top-0 z-40 bg-[#121418]" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-          <div className="mx-auto flex h-16 max-w-6xl items-center px-4 sm:px-6 lg:px-8">
+      <div className="min-h-screen bg-[#EEF1F5]">
+        <header className="sticky top-0 z-40 bg-[#0E1A2E]" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+          <div className="mx-auto flex h-16 max-w-[1440px] items-center px-4 sm:px-6 lg:px-8">
             <AppSwitcher current="inversiones" idSuffix="-inversiones" />
           </div>
         </header>

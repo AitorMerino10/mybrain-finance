@@ -3,7 +3,7 @@
 import { Fragment, useMemo, useState } from 'react'
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { Broker, Instrument, InvestmentData, Position } from '@/lib/investments/types'
-import { buildEvolution, positionSeries } from '@/lib/investments/positions'
+import { buildEvolution, netFlows, positionSeries } from '@/lib/investments/positions'
 import { buildMetrics, inDates, pointBreakdown, worstFirst, type PositionMetrics } from '@/lib/investments/analytics'
 import { BROKER_COLOR, BrokerBadge, C, Card, CardTitle, DISPLAY, Empty, OP_LABEL, Pill, ToggleChip, fmtDate, fmtEur, fmtNum, fmtPct, fmtSigned, toneOf } from './ui'
 
@@ -44,10 +44,10 @@ function cut(points: Point[], range: RangeKey) {
 }
 
 const PERIODS = [
-  { key: 'origin', label: 'Desde la compra', short: 'Origen' },
-  { key: 'year', label: 'Este año', short: 'Año' },
-  { key: 'month', label: 'Este mes', short: 'Mes' },
-  { key: 'week', label: 'Esta semana', short: 'Semana' },
+  { key: 'origin', label: 'Desde la compra', short: 'Desde compra' },
+  { key: 'year', label: 'Este año', short: 'Este año' },
+  { key: 'month', label: 'Este mes', short: 'Este mes' },
+  { key: 'week', label: 'Esta semana', short: 'Esta semana' },
 ] as const
 type PeriodKey = (typeof PERIODS)[number]['key']
 
@@ -80,11 +80,16 @@ export function SummaryTab({
   const [range, setRange] = useState<RangeKey>('all')
   const [selected, setSelected] = useState<string | null>(null)
   const [sort, setSort] = useState<SortKey>('worst')
-  const evolution = useMemo(() => buildEvolution(data), [data])
+  // Quita los puntos iniciales a cero (antes de la primera compra).
+  const evolution = useMemo(() => {
+    const e = buildEvolution(data)
+    const first = e.findIndex((p) => p.value > 0)
+    return first > 0 ? e.slice(first) : e
+  }, [data])
   const dates = useMemo(() => evolution.map((p) => p.date), [evolution])
   const custom = Boolean(from || to)
   const shown = custom ? evolution.filter((p) => inDates(p.date, from, to)) : cut(evolution, range)
-  const rangeGain = shown.length > 1 ? shown[shown.length - 1].value - shown[0].value : null
+  const rangeGain = shown.length > 1 ? shown[shown.length - 1].value - shown[0].value - netFlows(data, shown[0].date, shown[shown.length - 1].date) : null
   const total = open.reduce((s, p) => s + (p.valueEur ?? p.investedEur), 0)
 
   const metrics = useMemo(() => buildMetrics(data, open, dates), [data, open, dates])
@@ -105,12 +110,12 @@ export function SummaryTab({
           right={
             rangeGain != null ? (
               <span className="text-[13px] font-semibold" style={{ fontFamily: DISPLAY, color: toneOf(rangeGain) }}>
-                {fmtSigned(rangeGain)} de valor
+                Ganancia en el periodo: {fmtSigned(rangeGain)}
               </span>
             ) : null
           }
         >
-          Cómo vamos
+          Evolución del valor
         </CardTitle>
         {custom ? (
           <p className="mb-3 text-[12.5px] text-[#5E636E]">
@@ -132,12 +137,12 @@ export function SummaryTab({
         )}
         <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-[#5E636E]">
           <span className="flex items-center gap-1.5">
-            <span className="h-0.5 w-4 bg-[#121418]" /> Valor
+            <span className="h-0.5 w-4 bg-[#121418]" /> Lo que vale
           </span>
           <span className="flex items-center gap-1.5">
             <span className="h-0 w-4 border-t border-dashed border-[#5E636E]" /> Lo que hemos metido
           </span>
-          <span>Toca un punto para ver de dónde viene.</span>
+          <span>Toca un punto para ver qué pasó esa semana.</span>
         </p>
         {breakdown && <Breakdown b={breakdown} onClose={() => setSelected(null)} />}
       </Card>
@@ -145,7 +150,7 @@ export function SummaryTab({
       {metrics.length > 0 && <Movers metrics={metrics} />}
 
       <Card id="posiciones">
-        <CardTitle right={<span className="text-xs text-[#5E636E]">{open.length} posiciones</span>}>Lo que tenemos</CardTitle>
+        <CardTitle right={<span className="text-xs text-[#5E636E]">{open.length} posiciones</span>}>Lo que tenemos hoy</CardTitle>
         <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
           {SORTS.map((s) => (
             <ToggleChip key={s.key} active={sort === s.key} onClick={() => setSort(s.key)}>
@@ -159,13 +164,13 @@ export function SummaryTab({
           <PositionsTable rows={sorted} total={total} data={data} onEditValue={onEditValue} onEditInstrument={onEditInstrument} />
         )}
         <p className="mt-3 text-[11.5px] text-[#5E636E]">
-          Los % descuentan lo que hayas metido o sacado en cada periodo. «Año» compara con el último valor del año pasado (o con la compra, si es de este año); «Mes», con el cierre del mes pasado; «Semana», con la foto anterior.
+          Cómo leer los %: «Desde compra» compara con lo que pagaste. «Este año», con el valor a 31 de diciembre (o con la compra, si es de este año). «Este mes», con el cierre del mes pasado. «Esta semana», con la semana anterior. Si metiste o sacaste dinero entre medias, no cuenta como ganancia.
         </p>
       </Card>
 
       {showClosed && closed.length > 0 && (
         <Card id="cerradas">
-          <CardTitle>Ya no las tenemos</CardTitle>
+          <CardTitle>Lo que ya vendimos</CardTitle>
           <ul className="divide-y divide-[rgba(18,20,24,0.08)]">
             {closed.map((p) => {
               const ops = data.operations.filter((o) => o.instrumentId === p.instrument.id && o.broker === p.broker)
@@ -227,7 +232,7 @@ function PositionsTable({
       <table className="w-full min-w-[720px] border-collapse text-left">
         <thead>
           <tr className="text-[11px] uppercase tracking-[0.06em] text-[#5E636E]">
-            <th className="sticky left-0 bg-white px-4 py-2 font-medium sm:px-5">Inversión</th>
+            <th className="sticky left-0 bg-white px-4 py-2 font-medium sm:px-5">Inversión · % de la cartera</th>
             <th className="px-2 py-2 text-right font-medium">Valor actual</th>
             <th className="px-2 py-2 text-right font-medium">Valor de compra</th>
             {PERIODS.map((p) => (
@@ -340,7 +345,7 @@ function Movers({ metrics }: { metrics: PositionMetrics[] }) {
                 <div style={{ width: `${(better.length / n) * 100}%`, background: C.up }} />
               </div>
               <p className="mt-1.5 text-[11.5px] text-[#5E636E]">
-                <span style={{ color: C.down }}>{worse.length} peor</span> · <span style={{ color: C.up }}>{better.length} mejor</span>
+                <span style={{ color: C.down }}>{worse.length} bajan</span> · <span style={{ color: C.up }}>{better.length} suben</span>
               </p>
               <ul className="mt-2 flex flex-col gap-1">
                 {worse.slice(0, 3).map((m) => (
@@ -387,12 +392,12 @@ function Breakdown({ b, onClose }: { b: ReturnType<typeof pointBreakdown>; onClo
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
         <MiniStat label={b.prev ? `Cambio desde el ${fmtDate(b.prev, { day: 'numeric', month: 'short' })}` : 'Cambio'} value={fmtSigned(b.total - b.prevTotal)} color={toneOf(b.total - b.prevTotal)} />
         <MiniStat label="De eso, dinero nuevo metido" value={fmtSigned(b.flows)} />
-        <MiniStat label="De eso, por el mercado" value={fmtSigned(b.market)} color={toneOf(b.market)} />
+        <MiniStat label="De eso, por subidas o bajadas" value={fmtSigned(b.market)} color={toneOf(b.market)} />
         <MiniStat label="Ganancia acumulada (vs. todo lo metido)" value={fmtSigned(vsInvested)} color={toneOf(vsInvested)} sub={b.invested > 0 ? fmtPct(vsInvested / b.invested) : undefined} />
       </div>
       {b.ops.length > 0 && (
         <div className="mt-3">
-          <p className="text-[11px] uppercase tracking-[0.06em] text-[#5E636E]">Movimientos de esa semana</p>
+          <p className="text-[11px] uppercase tracking-[0.06em] text-[#5E636E]">Compras y ventas de esa semana</p>
           <ul className="mt-1 flex flex-col gap-0.5 text-[12.5px] text-[#3A3F48]">
             {b.ops.map((o) => (
               <li key={o.id}>
@@ -408,8 +413,8 @@ function Breakdown({ b, onClose }: { b: ReturnType<typeof pointBreakdown>; onClo
             <tr className="text-[11px] uppercase tracking-[0.06em] text-[#5E636E]">
               <th className="py-1 text-left font-medium">Inversión</th>
               <th className="py-1 text-right font-medium">Valor</th>
-              <th className="py-1 text-right font-medium">Vs. semana anterior</th>
-              <th className="py-1 text-right font-medium">Vs. lo metido</th>
+              <th className="py-1 text-right font-medium">Cambio en la semana</th>
+              <th className="py-1 text-right font-medium">Ganancia acumulada</th>
             </tr>
           </thead>
           <tbody>
@@ -421,7 +426,7 @@ function Breakdown({ b, onClose }: { b: ReturnType<typeof pointBreakdown>; onClo
                   <td className="py-1.5 text-right" style={{ fontFamily: DISPLAY }}>{fmtEur(r.value)}</td>
                   <td className="py-1.5 text-right" style={{ color: toneOf(r.market) }}>
                     {fmtSigned(r.market)}
-                    {r.flows !== 0 && <span className="text-[#5E636E]"> (+{fmtEur(r.flows)} metido)</span>}
+                    {r.flows !== 0 && <span className="text-[#5E636E]"> (además metiste {fmtEur(r.flows)})</span>}
                   </td>
                   <td className="py-1.5 text-right" style={{ color: toneOf(vsInv) }}>
                     {vsInv == null ? '—' : `${fmtSigned(vsInv)} · ${fmtPct(vsInv / r.invested)}`}
@@ -483,7 +488,7 @@ export function EvolutionChart({
             tick={{ fontSize: 11, fill: C.muted }}
             axisLine={false}
             tickLine={false}
-            minTickGap={28}
+            minTickGap={44}
           />
           <YAxis
             domain={[Math.floor(min - pad), Math.ceil(max + pad)]}

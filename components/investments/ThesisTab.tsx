@@ -6,7 +6,7 @@ import { Card, CardTitle, DISPLAY, Empty, Pill, fmtDate } from './ui'
 const STATUS = {
   active: { label: 'En vigor', tone: 'mint' as const },
   review: { label: 'A revisar', tone: 'warn' as const },
-  broken: { label: 'Rota', tone: 'down' as const },
+  broken: { label: 'Ya no se cumple', tone: 'down' as const },
   closed: { label: 'Cerrada', tone: 'neutral' as const },
 }
 
