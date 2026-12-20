@@ -378,17 +378,17 @@ function Breakdown({ b, onClose }: { b: ReturnType<typeof pointBreakdown>; onClo
           <p className="text-[15px] font-semibold" style={{ fontFamily: DISPLAY }}>
             {fmtDate(b.date)} · {fmtEur(b.total)}
           </p>
-          <p className="text-[12px] text-[#5E636E]">{b.prev ? `Comparado con el ${fmtDate(b.prev)}` : 'Primer punto de la serie'}</p>
+          <p className="text-[12px] text-[#5E636E]">{b.prev ? `Lo que cambió en la semana y lo que ganamos en total hasta ese día` : 'Primer punto de la serie'}</p>
         </div>
         <button type="button" onClick={onClose} className="text-[12px] text-[#5E636E] underline">
           Cerrar
         </button>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <MiniStat label="Cambio total" value={fmtSigned(b.total - b.prevTotal)} color={toneOf(b.total - b.prevTotal)} />
-        <MiniStat label="Dinero nuevo metido" value={fmtSigned(b.flows)} />
-        <MiniStat label="Por el mercado" value={fmtSigned(b.market)} color={toneOf(b.market)} />
-        <MiniStat label="Frente a lo metido" value={fmtSigned(vsInvested)} color={toneOf(vsInvested)} sub={b.invested > 0 ? fmtPct(vsInvested / b.invested) : undefined} />
+        <MiniStat label={b.prev ? `Cambio desde el ${fmtDate(b.prev, { day: 'numeric', month: 'short' })}` : 'Cambio'} value={fmtSigned(b.total - b.prevTotal)} color={toneOf(b.total - b.prevTotal)} />
+        <MiniStat label="De eso, dinero nuevo metido" value={fmtSigned(b.flows)} />
+        <MiniStat label="De eso, por el mercado" value={fmtSigned(b.market)} color={toneOf(b.market)} />
+        <MiniStat label="Ganancia acumulada (vs. todo lo metido)" value={fmtSigned(vsInvested)} color={toneOf(vsInvested)} sub={b.invested > 0 ? fmtPct(vsInvested / b.invested) : undefined} />
       </div>
       {b.ops.length > 0 && (
         <div className="mt-3">
