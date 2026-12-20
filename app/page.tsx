@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase-server'
 import { redirect } from 'next/navigation'
 import Navigation from '@/components/Navigation'
 import HomePageClient from '@/components/HomePageClient'
+import OnboardingBanner from '@/components/onboarding/OnboardingBanner'
 import { getUserFamilies } from '@/lib/family'
 import { isMyBrainFamilyAllowed } from '@/lib/mybrain/access'
 
@@ -54,6 +55,7 @@ export default async function HomePage({
       <main className="app-main">
         <div className="pt-4 sm:pt-6 pb-6 lg:pb-8 lg:pt-12">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <OnboardingBanner idFamily={selectedFamilyId} />
             <HomePageClient
               idFamily={selectedFamilyId}
               idUser={user.id}

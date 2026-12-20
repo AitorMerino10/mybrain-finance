@@ -908,6 +908,30 @@ export type Database = {
         }
         Relationships: []
       }
+      pml_cfg_widget_token: {
+        Row: {
+          ds_token_hash: string
+          dt_created: string
+          dt_last_used: string | null
+          id_family: string
+          id_user: string
+        }
+        Insert: {
+          ds_token_hash: string
+          dt_created?: string
+          dt_last_used?: string | null
+          id_family: string
+          id_user: string
+        }
+        Update: {
+          ds_token_hash?: string
+          dt_created?: string
+          dt_last_used?: string | null
+          id_family?: string
+          id_user?: string
+        }
+        Relationships: []
+      }
       pml_cfg_push_subscription: {
         Row: {
           dt_created: string
