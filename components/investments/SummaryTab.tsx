@@ -1,15 +1,16 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import type { Broker, InvestmentData, Position } from '@/lib/investments/types'
+import { Fragment, useMemo, useState } from 'react'
+import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import type { Broker, Instrument, InvestmentData, Position } from '@/lib/investments/types'
 import { buildEvolution, positionSeries } from '@/lib/investments/positions'
-import { BROKER_COLOR, BrokerBadge, C, Card, CardTitle, DISPLAY, Empty, Pill, ToggleChip, fmtDate, fmtEur, fmtNum, fmtPct, fmtSigned, toneOf } from './ui'
+import { buildMetrics, inDates, pointBreakdown, worstFirst, type PositionMetrics } from '@/lib/investments/analytics'
+import { BROKER_COLOR, BrokerBadge, C, Card, CardTitle, DISPLAY, Empty, OP_LABEL, Pill, ToggleChip, fmtDate, fmtEur, fmtNum, fmtPct, fmtSigned, toneOf } from './ui'
 
 export const KIND_LABEL: Record<string, string> = {
   stock: 'Acción',
   fund: 'Fondo',
-  index_fund: 'Indexado',
+  index_fund: 'Fondo indexado',
   etf: 'ETF',
   money_market: 'Monetario',
   fixed_income: 'Renta fija',
@@ -33,7 +34,6 @@ function cut(points: Point[], range: RangeKey) {
   if (range === 'all') return points
   if (range === 'ytd') {
     const startYear = `${last.slice(0, 4)}-01-01`
-    // Incluye el último punto del año anterior como punto de partida.
     const idx = points.findIndex((p) => p.date >= startYear)
     return points.slice(Math.max(0, idx - 1))
   }
@@ -43,12 +43,60 @@ function cut(points: Point[], range: RangeKey) {
   return points.slice(Math.max(0, idx - 1))
 }
 
-export function SummaryTab({ data, open, closed }: { data: InvestmentData; open: Position[]; closed: Position[] }) {
+const PERIODS = [
+  { key: 'origin', label: 'Desde la compra', short: 'Origen' },
+  { key: 'year', label: 'Este año', short: 'Año' },
+  { key: 'month', label: 'Este mes', short: 'Mes' },
+  { key: 'week', label: 'Esta semana', short: 'Semana' },
+] as const
+type PeriodKey = (typeof PERIODS)[number]['key']
+
+const SORTS = [
+  { key: 'worst', label: 'Peores primero' },
+  { key: 'best', label: 'Mejores primero' },
+  { key: 'value', label: 'Más valor' },
+] as const
+type SortKey = (typeof SORTS)[number]['key']
+
+export function SummaryTab({
+  data,
+  open,
+  closed,
+  showClosed,
+  from,
+  to,
+  onEditValue,
+  onEditInstrument,
+}: {
+  data: InvestmentData
+  open: Position[]
+  closed: Position[]
+  showClosed: boolean
+  from: string
+  to: string
+  onEditValue: (p: Position) => void
+  onEditInstrument: (i: Instrument) => void
+}) {
   const [range, setRange] = useState<RangeKey>('all')
+  const [selected, setSelected] = useState<string | null>(null)
+  const [sort, setSort] = useState<SortKey>('worst')
   const evolution = useMemo(() => buildEvolution(data), [data])
-  const shown = cut(evolution, range)
-  const total = open.reduce((s, p) => s + (p.valueEur ?? p.investedEur), 0)
+  const dates = useMemo(() => evolution.map((p) => p.date), [evolution])
+  const custom = Boolean(from || to)
+  const shown = custom ? evolution.filter((p) => inDates(p.date, from, to)) : cut(evolution, range)
   const rangeGain = shown.length > 1 ? shown[shown.length - 1].value - shown[0].value : null
+  const total = open.reduce((s, p) => s + (p.valueEur ?? p.investedEur), 0)
+
+  const metrics = useMemo(() => buildMetrics(data, open, dates), [data, open, dates])
+  const sorted = useMemo(() => {
+    const list = [...metrics]
+    if (sort === 'worst') list.sort(worstFirst)
+    else if (sort === 'best') list.sort((a, b) => worstFirst(b, a))
+    else list.sort((a, b) => b.value - a.value)
+    return list
+  }, [metrics, sort])
+
+  const breakdown = useMemo(() => (selected && dates.includes(selected) ? pointBreakdown(data, dates, selected) : null), [selected, data, dates])
 
   return (
     <div className="flex flex-col gap-4">
@@ -64,56 +112,77 @@ export function SummaryTab({ data, open, closed }: { data: InvestmentData; open:
         >
           Cómo vamos
         </CardTitle>
-        <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
-          {RANGES.map((r) => (
-            <ToggleChip key={r.key} active={range === r.key} onClick={() => setRange(r.key)}>
-              {r.label}
-            </ToggleChip>
-          ))}
-        </div>
-        {shown.length < 2 ? <Empty>Todavía no hay suficientes fotos para dibujar la línea.</Empty> : <EvolutionChart points={shown} height="h-64" />}
-        <p className="mt-2 flex items-center gap-4 text-[11.5px] text-[#5E636E]">
+        {custom ? (
+          <p className="mb-3 text-[12.5px] text-[#5E636E]">
+            {from ? `Desde el ${fmtDate(from)}` : 'Desde el principio'} {to ? `hasta el ${fmtDate(to)}` : 'hasta hoy'}
+          </p>
+        ) : (
+          <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
+            {RANGES.map((r) => (
+              <ToggleChip key={r.key} active={range === r.key} onClick={() => setRange(r.key)}>
+                {r.label}
+              </ToggleChip>
+            ))}
+          </div>
+        )}
+        {shown.length < 2 ? (
+          <Empty>No hay suficientes fotos en estas fechas para dibujar la línea.</Empty>
+        ) : (
+          <EvolutionChart points={shown} height="h-64" selected={selected} onPointClick={(d) => setSelected((cur) => (cur === d ? null : d))} />
+        )}
+        <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-[#5E636E]">
           <span className="flex items-center gap-1.5">
             <span className="h-0.5 w-4 bg-[#121418]" /> Valor
           </span>
           <span className="flex items-center gap-1.5">
             <span className="h-0 w-4 border-t border-dashed border-[#5E636E]" /> Lo que hemos metido
           </span>
+          <span>Toca un punto para ver de dónde viene.</span>
+        </p>
+        {breakdown && <Breakdown b={breakdown} onClose={() => setSelected(null)} />}
+      </Card>
+
+      {metrics.length > 0 && <Movers metrics={metrics} />}
+
+      <Card id="posiciones">
+        <CardTitle right={<span className="text-xs text-[#5E636E]">{open.length} posiciones</span>}>Lo que tenemos</CardTitle>
+        <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
+          {SORTS.map((s) => (
+            <ToggleChip key={s.key} active={sort === s.key} onClick={() => setSort(s.key)}>
+              {s.label}
+            </ToggleChip>
+          ))}
+        </div>
+        {open.length === 0 ? (
+          <Empty>No hay posiciones abiertas con estos filtros.</Empty>
+        ) : (
+          <PositionsTable rows={sorted} total={total} data={data} onEditValue={onEditValue} onEditInstrument={onEditInstrument} />
+        )}
+        <p className="mt-3 text-[11.5px] text-[#5E636E]">
+          Los % descuentan lo que hayas metido o sacado en cada periodo. «Año» compara con el último valor del año pasado (o con la compra, si es de este año); «Mes», con el cierre del mes pasado; «Semana», con la foto anterior.
         </p>
       </Card>
 
-      <Card id="posiciones">
-        <CardTitle right={<span className="text-xs text-[#5E636E]">{open.length} posiciones · toca una para ver su gráfica</span>}>
-          Lo que tenemos
-        </CardTitle>
-        {open.length === 0 ? (
-          <Empty>No hay posiciones abiertas.</Empty>
-        ) : (
-          <ul className="divide-y divide-[rgba(18,20,24,0.08)]">
-            {open.map((p) => (
-              <PositionRow key={p.key} p={p} total={total} data={data} />
-            ))}
-          </ul>
-        )}
-      </Card>
-
-      {closed.length > 0 && (
+      {showClosed && closed.length > 0 && (
         <Card id="cerradas">
           <CardTitle>Ya no las tenemos</CardTitle>
           <ul className="divide-y divide-[rgba(18,20,24,0.08)]">
             {closed.map((p) => {
               const ops = data.operations.filter((o) => o.instrumentId === p.instrument.id && o.broker === p.broker)
               const realized = ops.reduce((s, o) => s + (o.realizedPnlEur ?? 0), 0)
+              const bought = ops.filter((o) => ['buy', 'subscription', 'transfer_in'].includes(o.type)).reduce((s, o) => s + o.amountEur, 0)
               const lastExit = ops.filter((o) => ['sell', 'redemption', 'transfer_out'].includes(o.type)).map((o) => o.date).sort().pop()
               return (
                 <li key={p.key} className="flex items-center justify-between gap-3 py-2.5">
                   <div className="min-w-0">
                     <p className="truncate text-[14px] font-medium">{p.instrument.name}</p>
-                    <p className="text-[11.5px] text-[#5E636E]">{lastExit ? `Vendida el ${fmtDate(lastExit)}` : 'Cerrada'}</p>
+                    <p className="text-[11.5px] text-[#5E636E]">
+                      {lastExit ? `Vendida el ${fmtDate(lastExit)}` : 'Cerrada'} · comprada por {fmtEur(bought)}
+                    </p>
                   </div>
                   <div className="text-right text-sm" style={{ fontFamily: DISPLAY }}>
                     <span style={{ color: toneOf(realized) }}>{fmtSigned(realized)}</span>
-                    <p className="text-[11px] text-[#5E636E]">resultado</p>
+                    <p className="text-[11px] text-[#5E636E]">{bought > 0 ? fmtPct(realized / bought) : 'resultado'}</p>
                   </div>
                 </li>
               )
@@ -125,61 +194,282 @@ export function SummaryTab({ data, open, closed }: { data: InvestmentData; open:
   )
 }
 
-function PositionRow({ p, total, data }: { p: Position; total: number; data: InvestmentData }) {
-  const [open, setOpen] = useState(false)
-  const weight = total > 0 ? (p.valueEur ?? p.investedEur) / total : 0
-  const series = useMemo(() => (open ? positionSeries(data, p.key) : []), [open, data, p.key])
+/** Celda de % coloreada: verde si sube, teja suave si baja. La intensidad crece con el tamaño del cambio. */
+function PctCell({ pct, eur }: { pct: number | null; eur?: number | null }) {
+  if (pct == null) return <span className="text-[12px] text-[#A6AAB2]">—</span>
+  const strength = Math.min(1, Math.abs(pct) / 0.15)
+  const bg = pct >= 0 ? `rgba(31,157,107,${0.08 + strength * 0.22})` : `rgba(196,85,63,${0.07 + strength * 0.2})`
+  const color = pct >= 0 ? '#14684A' : '#8F3B28'
   return (
-    <li className="py-3">
-      <button type="button" className="flex w-full items-start justify-between gap-3 text-left" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-        <div className="min-w-0">
-          <p className="truncate text-[14.5px] font-semibold">{p.instrument.name}</p>
-          <p className="mt-0.5 text-[12px] text-[#5E636E]">
-            {KIND_LABEL[p.instrument.kind] ?? p.instrument.kind} · {fmtPct(weight).replace('+', '')} de la cartera
-            {p.quantity != null && p.quantity > 0 && p.instrument.kind === 'stock' ? ` · ${fmtNum(p.quantity)} acciones` : ''}
-          </p>
-        </div>
-        <div className="shrink-0 text-right" style={{ fontFamily: DISPLAY }}>
-          <p className="text-[15px] font-semibold">{fmtEur(p.valueEur ?? p.investedEur)}</p>
-          <p className="text-[12px]" style={{ color: toneOf(p.pnlEur) }}>
-            {fmtSigned(p.pnlEur)} · {fmtPct(p.pnlPct)}
-          </p>
-          {p.weekChangeEur != null && (
-            <p className="text-[11px]" style={{ color: toneOf(p.weekChangeEur) }}>
-              semana {fmtPct(p.weekChangePct)}
-            </p>
-          )}
-        </div>
-      </button>
-      {open && (
-        <div className="mt-3 rounded-xl bg-[#F7F7F5] p-3">
-          {series.length >= 2 ? <EvolutionChart points={series} height="h-40" /> : <p className="text-[12.5px] text-[#5E636E]">Aún no hay suficientes fotos de esta posición.</p>}
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[#3A3F48]">
-            <BrokerBadge broker={p.broker} />
-            <span>Invertido {fmtEur(p.investedEur)}</span>
-            {p.valueDate && <span>Valor a {fmtDate(p.valueDate)}</span>}
-            {p.dividendsEur > 0 && <span>Dividendos {fmtEur(p.dividendsEur)}</span>}
-            {p.costsEur > 0 && <span>Comisiones {fmtEur(p.costsEur)}</span>}
-            {p.instrument.terPct != null && p.instrument.terPct > 0 && <span>Coste anual {String(p.instrument.terPct).replace('.', ',')} %</span>}
-            {p.instrument.isin && <span>{p.instrument.isin}</span>}
-          </div>
-          {p.instrument.plan && <p className="mt-1.5 text-[12px] text-[#3A3F48]">Plan: {p.instrument.plan}</p>}
-        </div>
-      )}
+    <span className="inline-flex min-w-[64px] flex-col items-end rounded-lg px-2 py-1 leading-tight" style={{ background: bg, color }} title={eur != null ? fmtSigned(eur) : undefined}>
+      <span className="text-[12.5px] font-semibold">{fmtPct(pct)}</span>
+      {eur != null && <span className="text-[10.5px] opacity-80">{fmtSigned(eur)}</span>}
+    </span>
+  )
+}
+
+function PositionsTable({
+  rows,
+  total,
+  data,
+  onEditValue,
+  onEditInstrument,
+}: {
+  rows: PositionMetrics[]
+  total: number
+  data: InvestmentData
+  onEditValue: (p: Position) => void
+  onEditInstrument: (i: Instrument) => void
+}) {
+  const [expanded, setExpanded] = useState<string | null>(null)
+  return (
+    <div className="-mx-4 overflow-x-auto sm:-mx-5">
+      <table className="w-full min-w-[720px] border-collapse text-left">
+        <thead>
+          <tr className="text-[11px] uppercase tracking-[0.06em] text-[#5E636E]">
+            <th className="sticky left-0 bg-white px-4 py-2 font-medium sm:px-5">Inversión</th>
+            <th className="px-2 py-2 text-right font-medium">Valor actual</th>
+            <th className="px-2 py-2 text-right font-medium">Valor de compra</th>
+            {PERIODS.map((p) => (
+              <th key={p.key} className="px-2 py-2 text-right font-medium last:pr-4 sm:last:pr-5">
+                {p.short}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((m) => {
+            const p = m.position
+            const isOpen = expanded === p.key
+            const weight = total > 0 ? m.value / total : 0
+            return (
+              <Fragment key={p.key}>
+                <tr
+                  className="cursor-pointer border-t border-[rgba(18,20,24,0.08)] hover:bg-[#FAFAF8]"
+                  onClick={() => setExpanded(isOpen ? null : p.key)}
+                  aria-expanded={isOpen}
+                >
+                  <td className="sticky left-0 max-w-[220px] bg-white px-4 py-2.5 sm:px-5">
+                    <p className="truncate text-[14px] font-semibold">{p.instrument.name}</p>
+                    <p className="text-[11.5px] text-[#5E636E]">
+                      {KIND_LABEL[p.instrument.kind] ?? p.instrument.kind} · {fmtPct(weight).replace('+', '')}
+                    </p>
+                  </td>
+                  <td className="px-2 py-2.5 text-right text-[14px] font-semibold" style={{ fontFamily: DISPLAY }}>
+                    {fmtEur(m.value)}
+                  </td>
+                  <td className="px-2 py-2.5 text-right text-[13px] text-[#3A3F48]" style={{ fontFamily: DISPLAY }}>
+                    {fmtEur(m.invested)}
+                  </td>
+                  {PERIODS.map((per) => (
+                    <td key={per.key} className="px-2 py-2.5 text-right last:pr-4 sm:last:pr-5">
+                      <PctCell pct={m[per.key].pct} eur={m[per.key].eur} />
+                    </td>
+                  ))}
+                </tr>
+                {isOpen && (
+                  <tr>
+                    <td colSpan={7} className="px-4 pb-3 sm:px-5">
+                      <PositionDetail p={p} data={data} onEditValue={onEditValue} onEditInstrument={onEditInstrument} />
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function PositionDetail({
+  p,
+  data,
+  onEditValue,
+  onEditInstrument,
+}: {
+  p: Position
+  data: InvestmentData
+  onEditValue: (p: Position) => void
+  onEditInstrument: (i: Instrument) => void
+}) {
+  const series = useMemo(() => positionSeries(data, p.key), [data, p.key])
+  return (
+    <div className="rounded-xl bg-[#F7F7F5] p-3">
+      {series.length >= 2 ? <EvolutionChart points={series} height="h-40" /> : <p className="text-[12.5px] text-[#5E636E]">Aún no hay suficientes fotos de esta posición.</p>}
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[#3A3F48]">
+        <BrokerBadge broker={p.broker} />
+        {p.quantity != null && p.quantity > 0 && <span>{fmtNum(p.quantity)} títulos</span>}
+        {p.valueDate && <span>Valor a {fmtDate(p.valueDate)}</span>}
+        {p.dividendsEur > 0 && <span>Dividendos {fmtEur(p.dividendsEur)}</span>}
+        {p.costsEur > 0 && <span>Comisiones {fmtEur(p.costsEur)}</span>}
+        {p.instrument.terPct != null && p.instrument.terPct > 0 && <span>Coste anual {String(p.instrument.terPct).replace('.', ',')} %</span>}
+        {p.instrument.isin && <span>{p.instrument.isin}</span>}
+      </div>
+      {p.instrument.plan && <p className="mt-1.5 text-[12px] text-[#3A3F48]">Plan: {p.instrument.plan}</p>}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" onClick={() => onEditValue(p)} className="h-9 rounded-full bg-[#121418] px-4 text-[12.5px] font-semibold text-white">
+          Editar valor
+        </button>
+        <button type="button" onClick={() => onEditInstrument(p.instrument)} className="h-9 rounded-full border border-[rgba(18,20,24,0.14)] bg-white px-4 text-[12.5px]">
+          Editar datos y tipo
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/** Vista rápida: cuántas van mejor o peor en cada periodo y cuáles son las peores. */
+function Movers({ metrics }: { metrics: PositionMetrics[] }) {
+  return (
+    <Card id="semaforo">
+      <CardTitle>Quién sube y quién baja</CardTitle>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {PERIODS.map((per) => {
+          const withData = metrics.filter((m) => m[per.key].pct != null)
+          const worse = withData.filter((m) => (m[per.key].pct ?? 0) < -0.0005).sort((a, b) => (a[per.key].pct ?? 0) - (b[per.key].pct ?? 0))
+          const better = withData.filter((m) => (m[per.key].pct ?? 0) > 0.0005).sort((a, b) => (b[per.key].pct ?? 0) - (a[per.key].pct ?? 0))
+          const n = withData.length || 1
+          return (
+            <div key={per.key} className="rounded-xl bg-[#F7F7F5] p-3">
+              <p className="text-[12px] font-semibold text-[#3A3F48]">{per.label}</p>
+              <div className="mt-2 flex h-2 w-full overflow-hidden rounded-full bg-[rgba(18,20,24,0.06)]">
+                <div style={{ width: `${(worse.length / n) * 100}%`, background: C.down }} />
+                <div style={{ width: `${((n - worse.length - better.length) / n) * 100}%` }} />
+                <div style={{ width: `${(better.length / n) * 100}%`, background: C.up }} />
+              </div>
+              <p className="mt-1.5 text-[11.5px] text-[#5E636E]">
+                <span style={{ color: C.down }}>{worse.length} peor</span> · <span style={{ color: C.up }}>{better.length} mejor</span>
+              </p>
+              <ul className="mt-2 flex flex-col gap-1">
+                {worse.slice(0, 3).map((m) => (
+                  <MoverLine key={m.position.key} name={m.position.instrument.name} pct={m[per.key].pct} />
+                ))}
+                {worse.length === 0 &&
+                  better.slice(0, 2).map((m) => <MoverLine key={m.position.key} name={m.position.instrument.name} pct={m[per.key].pct} />)}
+              </ul>
+            </div>
+          )
+        })}
+      </div>
+    </Card>
+  )
+}
+
+function MoverLine({ name, pct }: { name: string; pct: number | null }) {
+  return (
+    <li className="flex items-center justify-between gap-2 text-[12px]">
+      <span className="truncate text-[#3A3F48]">{name}</span>
+      <span className="shrink-0 font-semibold" style={{ color: toneOf(pct) }}>
+        {fmtPct(pct)}
+      </span>
     </li>
   )
 }
 
-export function EvolutionChart({ points, height = 'h-56' }: { points: Point[]; height?: string }) {
+function Breakdown({ b, onClose }: { b: ReturnType<typeof pointBreakdown>; onClose: () => void }) {
+  const rows = [...b.rows].sort((x, y) => Math.abs(y.market) - Math.abs(x.market))
+  const vsInvested = b.total - b.invested
+  return (
+    <div className="mt-4 rounded-xl bg-[#F7F7F5] p-3 sm:p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-[15px] font-semibold" style={{ fontFamily: DISPLAY }}>
+            {fmtDate(b.date)} · {fmtEur(b.total)}
+          </p>
+          <p className="text-[12px] text-[#5E636E]">{b.prev ? `Comparado con el ${fmtDate(b.prev)}` : 'Primer punto de la serie'}</p>
+        </div>
+        <button type="button" onClick={onClose} className="text-[12px] text-[#5E636E] underline">
+          Cerrar
+        </button>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <MiniStat label="Cambio total" value={fmtSigned(b.total - b.prevTotal)} color={toneOf(b.total - b.prevTotal)} />
+        <MiniStat label="Dinero nuevo metido" value={fmtSigned(b.flows)} />
+        <MiniStat label="Por el mercado" value={fmtSigned(b.market)} color={toneOf(b.market)} />
+        <MiniStat label="Frente a lo metido" value={fmtSigned(vsInvested)} color={toneOf(vsInvested)} sub={b.invested > 0 ? fmtPct(vsInvested / b.invested) : undefined} />
+      </div>
+      {b.ops.length > 0 && (
+        <div className="mt-3">
+          <p className="text-[11px] uppercase tracking-[0.06em] text-[#5E636E]">Movimientos de esa semana</p>
+          <ul className="mt-1 flex flex-col gap-0.5 text-[12.5px] text-[#3A3F48]">
+            {b.ops.map((o) => (
+              <li key={o.id}>
+                {fmtDate(o.date, { day: 'numeric', month: 'short' })} · {OP_LABEL[o.type]} · {b.rows.find((r) => r.key.startsWith(o.instrumentId))?.name ?? ''} · {fmtEur(o.amountEur)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full min-w-[480px] text-[12.5px]">
+          <thead>
+            <tr className="text-[11px] uppercase tracking-[0.06em] text-[#5E636E]">
+              <th className="py-1 text-left font-medium">Inversión</th>
+              <th className="py-1 text-right font-medium">Valor</th>
+              <th className="py-1 text-right font-medium">Vs. semana anterior</th>
+              <th className="py-1 text-right font-medium">Vs. lo metido</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => {
+              const vsInv = r.invested > 0 ? r.value - r.invested : null
+              return (
+                <tr key={r.key} className="border-t border-[rgba(18,20,24,0.06)]">
+                  <td className="max-w-[200px] truncate py-1.5 pr-2">{r.name}</td>
+                  <td className="py-1.5 text-right" style={{ fontFamily: DISPLAY }}>{fmtEur(r.value)}</td>
+                  <td className="py-1.5 text-right" style={{ color: toneOf(r.market) }}>
+                    {fmtSigned(r.market)}
+                    {r.flows !== 0 && <span className="text-[#5E636E]"> (+{fmtEur(r.flows)} metido)</span>}
+                  </td>
+                  <td className="py-1.5 text-right" style={{ color: toneOf(vsInv) }}>
+                    {vsInv == null ? '—' : `${fmtSigned(vsInv)} · ${fmtPct(vsInv / r.invested)}`}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
+function MiniStat({ label, value, color, sub }: { label: string; value: string; color?: string; sub?: string }) {
+  return (
+    <div className="rounded-lg bg-white p-2.5">
+      <p className="text-[11px] text-[#5E636E]">{label}</p>
+      <p className="text-[15px] font-semibold" style={{ fontFamily: DISPLAY, color }}>{value}</p>
+      {sub && <p className="text-[11px]" style={{ color }}>{sub}</p>}
+    </div>
+  )
+}
+
+export function EvolutionChart({
+  points,
+  height = 'h-56',
+  selected = null,
+  onPointClick,
+}: {
+  points: Point[]
+  height?: string
+  selected?: string | null
+  onPointClick?: (date: string) => void
+}) {
   const min = Math.min(...points.map((p) => Math.min(p.value, p.invested || p.value)))
   const max = Math.max(...points.map((p) => Math.max(p.value, p.invested)))
   const pad = (max - min) * 0.12 || max * 0.02
   const id = useMemo(() => `invFill${Math.random().toString(36).slice(2, 8)}`, [])
   const multiYear = points[0].date.slice(0, 4) !== points[points.length - 1].date.slice(0, 4)
   return (
-    <div className={`${height} w-full`}>
+    <div className={`${height} w-full ${onPointClick ? 'cursor-pointer' : ''}`}>
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <ComposedChart
+          data={points}
+          margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+          onClick={onPointClick ? (state) => state?.activeLabel != null && onPointClick(String(state.activeLabel)) : undefined}
+        >
           <defs>
             <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={C.mint} stopOpacity={0.7} />
@@ -208,7 +498,8 @@ export function EvolutionChart({ points, height = 'h-56' }: { points: Point[]; h
             labelFormatter={(d) => fmtDate(String(d))}
             contentStyle={{ borderRadius: 12, border: '1px solid rgba(18,20,24,0.1)', fontSize: 12 }}
           />
-          <Area type="monotone" dataKey="value" stroke={C.ink} strokeWidth={2} fill={`url(#${id})`} />
+          {selected && <ReferenceLine x={selected} stroke={C.ink} strokeDasharray="2 3" />}
+          <Area type="monotone" dataKey="value" stroke={C.ink} strokeWidth={2} fill={`url(#${id})`} activeDot={{ r: 5 }} />
           <Line type="stepAfter" dataKey="invested" stroke={C.muted} strokeDasharray="4 4" dot={false} strokeWidth={1.5} />
         </ComposedChart>
       </ResponsiveContainer>

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { AgentKey, Broker, InvestmentData, InstrumentKind, OperationType } from './types'
+import type { AgentKey, Broker, InvestmentData, InstrumentKind, OperationType, PrivateEventType } from './types'
 
 // Las tablas de inversiones aún no están en los tipos generados de Supabase.
 type Loose = SupabaseClient
@@ -10,7 +10,7 @@ const str = (v: unknown) => (v === null || v === undefined ? null : String(v))
 
 export async function getInvestmentData(client: SupabaseClient<never> | SupabaseClient, userId: string): Promise<InvestmentData> {
   const supabase = client as unknown as Loose
-  const [instruments, operations, valuations, theses, rules, signals, reports] = await Promise.all([
+  const [instruments, operations, valuations, theses, rules, signals, reports, privateEvents] = await Promise.all([
     supabase.from('pml_dim_inv_instrument').select('*').eq('id_user', userId).order('ds_name'),
     supabase.from('gnp_fct_inv_operation').select('*').eq('id_user', userId).order('dt_operation', { ascending: false }).order('dt_created', { ascending: false }),
     supabase.from('gnp_fct_inv_valuation').select('*').eq('id_user', userId).order('dt_valuation'),
@@ -18,9 +18,10 @@ export async function getInvestmentData(client: SupabaseClient<never> | Supabase
     supabase.from('pml_cfg_inv_rule').select('*').eq('id_user', userId).order('nu_order'),
     supabase.from('gnp_fct_inv_signal').select('*').eq('id_user', userId).eq('is_archived', false).order('dt_signal', { ascending: false }).limit(300),
     supabase.from('gnp_fct_inv_report').select('*').eq('id_user', userId).order('dt_report', { ascending: false }).limit(30),
+    supabase.from('gnp_fct_inv_private_event').select('*').eq('id_user', userId).order('dt_event'),
   ])
 
-  for (const result of [instruments, operations, valuations, theses, rules, signals, reports]) {
+  for (const result of [instruments, operations, valuations, theses, rules, signals, reports, privateEvents]) {
     if (result.error) throw result.error
   }
 
@@ -99,6 +100,18 @@ export async function getInvestmentData(client: SupabaseClient<never> | Supabase
       agent: r.ds_agent as AgentKey,
       title: String(r.ds_title),
       body: String(r.ds_body),
+    })),
+    privateEvents: rows(privateEvents).map((e) => ({
+      id: String(e.id_event),
+      instrumentId: String(e.id_instrument),
+      date: String(e.dt_event),
+      type: e.ds_type as PrivateEventType,
+      shares: num(e.nu_shares),
+      priceEur: num(e.nu_price_eur),
+      companyValuationEur: num(e.nu_company_valuation_eur),
+      round: str(e.ds_round),
+      vestingDate: str(e.dt_vesting),
+      note: str(e.ds_note),
     })),
   }
 }

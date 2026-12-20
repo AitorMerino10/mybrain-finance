@@ -13,7 +13,19 @@ const GROUPS: { key: string; label: string; types: OperationType[] }[] = [
 const IN: OperationType[] = ['buy', 'subscription', 'transfer_in', 'deposit']
 const OUT: OperationType[] = ['sell', 'redemption', 'transfer_out', 'withdrawal']
 
-export function OperationsTab({ data, onDelete }: { data: InvestmentData; onDelete: (op: Operation) => void }) {
+export function OperationsTab({
+  data,
+  onDelete,
+  onEdit,
+  from,
+  to,
+}: {
+  data: InvestmentData
+  onDelete: (op: Operation) => void
+  onEdit: (op: Operation) => void
+  from: string
+  to: string
+}) {
   const [group, setGroup] = useState('trades')
   const [broker, setBroker] = useState<Broker | 'all'>('all')
   const [query, setQuery] = useState('')
@@ -26,6 +38,8 @@ export function OperationsTab({ data, onDelete }: { data: InvestmentData; onDele
     (o) =>
       (types.length === 0 || types.includes(o.type)) &&
       (broker === 'all' || o.broker === broker) &&
+      (!from || o.date >= from) &&
+      (!to || o.date <= to) &&
       (!q || (names.get(o.instrumentId) ?? '').toLowerCase().includes(q)),
   )
 
@@ -69,7 +83,7 @@ export function OperationsTab({ data, onDelete }: { data: InvestmentData; onDele
             <h2 className="mb-1 text-[15px] font-semibold text-[#5E636E]" style={{ fontFamily: DISPLAY }}>{year}</h2>
             <ul className="divide-y divide-[rgba(18,20,24,0.08)]">
               {ops.map((o) => (
-                <OperationRow key={o.id} op={o} name={names.get(o.instrumentId) ?? '—'} onDelete={() => onDelete(o)} />
+                <OperationRow key={o.id} op={o} name={names.get(o.instrumentId) ?? '—'} onDelete={() => onDelete(o)} onEdit={() => onEdit(o)} />
               ))}
             </ul>
           </Card>
@@ -88,7 +102,7 @@ function Stat({ label, value, color }: { label: string; value: string; color?: s
   )
 }
 
-function OperationRow({ op, name, onDelete }: { op: Operation; name: string; onDelete: () => void }) {
+function OperationRow({ op, name, onDelete, onEdit }: { op: Operation; name: string; onDelete: () => void; onEdit: () => void }) {
   const [open, setOpen] = useState(false)
   const sign = IN.includes(op.type) ? 'in' : OUT.includes(op.type) ? 'out' : 'other'
   const tone = op.type === 'buy' || op.type === 'subscription' ? 'mint' : op.type === 'sell' || op.type === 'redemption' ? 'ink' : 'neutral'
@@ -131,9 +145,14 @@ function OperationRow({ op, name, onDelete }: { op: Operation; name: string; onD
           {op.taxEur > 0 && <p>Retenciones: {fmtEur(op.taxEur, true)}</p>}
           {op.note && <p>{op.note}</p>}
           {op.source && <p className="text-[#5E636E]">Fuente: {op.source}</p>}
-          <button type="button" onClick={onDelete} className="mt-1 self-start text-[12px] font-medium text-[#A3442F] underline">
-            Borrar operación
-          </button>
+          <div className="mt-2 flex gap-4">
+            <button type="button" onClick={onEdit} className="h-9 rounded-full bg-[#121418] px-4 text-[12.5px] font-semibold text-white">
+              Editar
+            </button>
+            <button type="button" onClick={onDelete} className="text-[12px] font-medium text-[#A3442F] underline">
+              Borrar operación
+            </button>
+          </div>
         </div>
       )}
     </li>

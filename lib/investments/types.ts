@@ -117,6 +117,22 @@ export type Position = {
   costsEur: number
 }
 
+export type PrivateEventType = 'option_grant' | 'option_exercise' | 'valuation'
+
+/** Empresas no cotizadas: opciones que nos dan, opciones ejercidas y valoraciones de la empresa. */
+export type PrivateEvent = {
+  id: string
+  instrumentId: string
+  date: string
+  type: PrivateEventType
+  shares: number | null
+  priceEur: number | null
+  companyValuationEur: number | null
+  round: string | null
+  vestingDate: string | null
+  note: string | null
+}
+
 export type InvestmentData = {
   instruments: Instrument[]
   operations: Operation[]
@@ -125,4 +141,5 @@ export type InvestmentData = {
   rules: Rule[]
   signals: Signal[]
   reports: Report[]
+  privateEvents: PrivateEvent[]
 }

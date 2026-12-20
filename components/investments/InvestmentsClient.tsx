@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { SECTION_THEME_COLOR, setThemeColor } from '@/components/SectionSplash'
-import type { InvestmentData, Operation, Signal } from '@/lib/investments/types'
+import type { Instrument, InvestmentData, Operation, Position, Signal } from '@/lib/investments/types'
 import { buildEvolution, buildPeriods, buildPositions } from '@/lib/investments/positions'
 import { deleteOperation, setSignalState } from '@/lib/investments/mutations'
 import { BrokerSplit, SummaryTab } from './SummaryTab'
@@ -11,8 +11,11 @@ import { OperationsTab } from './OperationsTab'
 import { DividendsTab } from './DividendsTab'
 import { AgentTab } from './AgentTab'
 import { ThesisTab } from './ThesisTab'
-import { CaptureSheet } from './CaptureSheet'
-import { DISPLAY, fmtEur, fmtPct, fmtSigned } from './ui'
+import { CaptureSheet, type ValuationEdit } from './CaptureSheet'
+import { InstrumentSheet } from './InstrumentSheet'
+import { PrivateTab } from './PrivateTab'
+import { DEFAULT_FILTERS, KIND_GROUPS, filterData, type Filters } from '@/lib/investments/analytics'
+import { DISPLAY, ToggleChip, fmtEur, fmtPct, fmtSigned, inputClass } from './ui'
 
 const GAIN = '#90EBD6'
 const LOSS = '#F2B8A8'
@@ -22,6 +25,7 @@ const TABS = [
   { key: 'ahora', label: 'Ahora' },
   { key: 'historico', label: 'Histórico' },
   { key: 'dividendos', label: 'Dividendos y costes' },
+  { key: 'fever', label: 'Fever' },
   { key: 'agente', label: 'Agente' },
   { key: 'tesis', label: 'Tesis y reglas' },
 ] as const
@@ -35,6 +39,10 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
   const [tab, setTabState] = useState<TabKey>(TABS.some((t) => t.key === raw) ? (raw as TabKey) : 'ahora')
   const [capture, setCapture] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS)
+  const [editOperation, setEditOperation] = useState<Operation | null>(null)
+  const [editValuation, setEditValuation] = useState<ValuationEdit | null>(null)
+  const [editInstrument, setEditInstrument] = useState<Instrument | null>(null)
 
   const setTab = (key: TabKey) => {
     setTabState(key)
@@ -46,9 +54,23 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
     return () => setThemeColor(SECTION_THEME_COLOR.finance)
   }, [])
 
-  const { open, closed } = useMemo(() => buildPositions(data), [data])
+  const all = useMemo(() => buildPositions(data), [data])
+  const openKeys = useMemo(() => new Set(all.open.map((p) => p.key)), [all])
+  const view = useMemo(() => filterData(data, filters, openKeys), [data, filters, openKeys])
+  const { open, closed } = useMemo(() => buildPositions(view), [view])
   const value = open.reduce((s, p) => s + (p.valueEur ?? p.investedEur), 0)
-  const periods = useMemo(() => buildPeriods(data, buildEvolution(data)), [data])
+  const periods = useMemo(() => buildPeriods(view, buildEvolution(view)), [view])
+  const groups = KIND_GROUPS.filter((g) => data.instruments.some((i) => !i.isWatchlist && g.kinds.includes(i.kind)))
+  const setFilter = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }))
+  const showFilters = tab === 'ahora' || tab === 'historico' || tab === 'dividendos'
+  const onEditValue = (p: Position) =>
+    setEditValuation({
+      instrumentId: p.instrument.id,
+      broker: p.broker,
+      date: p.valueDate ?? new Date().toISOString().slice(0, 10),
+      valueEur: p.valueEur ?? p.investedEur,
+      quantity: p.quantity,
+    })
   const unread = data.signals.filter((s) => !s.isRead).length
 
   const onDelete = async (op: Operation) => {
@@ -78,7 +100,9 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
             <p className="text-[40px] font-bold leading-none tracking-tight sm:text-[48px]" style={{ fontFamily: DISPLAY }}>
               {fmtEur(value)}
             </p>
-            <p className="text-[13px] text-[#A6AAB2]">Lo que vale hoy todo lo que tenemos</p>
+            <p className="text-[13px] text-[#A6AAB2]">
+              {filters.group === 'all' && filters.scope === 'current' ? 'Lo que vale hoy todo lo que tenemos' : `Lo que vale hoy · ${filters.group === 'all' ? 'todo' : KIND_GROUPS.find((g) => g.key === filters.group)?.label}`}
+            </p>
           </header>
 
           {periods.length > 0 && (
@@ -122,10 +146,48 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
             {error}
           </p>
         )}
-        {tab === 'ahora' && <SummaryTab data={data} open={open} closed={closed} />}
-        {tab === 'historico' && <OperationsTab data={data} onDelete={onDelete} />}
+        {showFilters && (
+          <div className="flex flex-col gap-2 rounded-2xl bg-white p-3">
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              <ToggleChip active={filters.scope === 'current'} onClick={() => setFilter({ scope: 'current' })}>Cartera actual</ToggleChip>
+              <ToggleChip active={filters.scope === 'all'} onClick={() => setFilter({ scope: 'all' })}>Todo el histórico</ToggleChip>
+              <span className="mx-1 w-px shrink-0 bg-[rgba(18,20,24,0.12)]" />
+              <ToggleChip active={filters.group === 'all'} onClick={() => setFilter({ group: 'all' })}>Todos los tipos</ToggleChip>
+              {groups.map((g) => (
+                <ToggleChip key={g.key} active={filters.group === g.key} onClick={() => setFilter({ group: g.key })}>{g.label}</ToggleChip>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-[#5E636E]">
+              <label className="flex items-center gap-2">
+                Desde
+                <input type="date" className={`${inputClass} h-9 w-[150px] text-[13px]`} value={filters.from} onChange={(e) => setFilter({ from: e.target.value })} />
+              </label>
+              <label className="flex items-center gap-2">
+                Hasta
+                <input type="date" className={`${inputClass} h-9 w-[150px] text-[13px]`} value={filters.to} onChange={(e) => setFilter({ to: e.target.value })} />
+              </label>
+              {(filters.from || filters.to) && (
+                <button type="button" className="underline" onClick={() => setFilter({ from: '', to: '' })}>Quitar fechas</button>
+              )}
+            </div>
+          </div>
+        )}
+        {tab === 'ahora' && (
+          <SummaryTab
+            data={view}
+            open={open}
+            closed={closed}
+            showClosed={filters.scope === 'all'}
+            from={filters.from}
+            to={filters.to}
+            onEditValue={onEditValue}
+            onEditInstrument={setEditInstrument}
+          />
+        )}
+        {tab === 'historico' && <OperationsTab data={view} onDelete={onDelete} onEdit={setEditOperation} from={filters.from} to={filters.to} />}
         {tab === 'historico' && <BrokerSplit open={open} />}
-        {tab === 'dividendos' && <DividendsTab data={data} open={open} />}
+        {tab === 'dividendos' && <DividendsTab data={view} open={open} />}
+        {tab === 'fever' && <PrivateTab data={data} userId={userId} onEditOperation={setEditOperation} />}
         {tab === 'agente' && <AgentTab data={data} onSignal={onSignal} />}
         {tab === 'tesis' && <ThesisTab data={data} />}
       </div>
@@ -142,7 +204,20 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
         Apuntar
       </button>
 
-      <CaptureSheet open={capture} onClose={() => setCapture(false)} data={data} positions={open} userId={userId} />
+      <CaptureSheet
+        open={capture || editOperation != null || editValuation != null}
+        onClose={() => {
+          setCapture(false)
+          setEditOperation(null)
+          setEditValuation(null)
+        }}
+        data={data}
+        positions={all.open}
+        userId={userId}
+        editOperation={editOperation}
+        editValuation={editValuation}
+      />
+      <InstrumentSheet instrument={editInstrument} onClose={() => setEditInstrument(null)} />
     </div>
   )
 }

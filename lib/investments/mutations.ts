@@ -68,6 +68,41 @@ export async function addOperation(userId: string, input: OperationInput) {
   )
 }
 
+const operationRow = (input: OperationInput) => ({
+  id_instrument: input.instrumentId,
+  ds_broker: input.broker,
+  dt_operation: input.date,
+  ds_type: input.type,
+  nu_quantity: input.quantity,
+  nu_price: input.price,
+  ds_price_currency: input.priceCurrency,
+  nu_amount_eur: input.amountEur,
+  nu_fees_eur: input.feesEur,
+  nu_fx_cost_eur: input.fxCostEur,
+  nu_tax_eur: input.taxEur,
+  nu_net_eur: input.netEur,
+  nu_realized_pnl_eur: input.realizedPnlEur,
+  ds_note: input.note,
+})
+
+export async function updateOperation(id: string, input: OperationInput) {
+  check(await withTimeout(supabase.from('gnp_fct_inv_operation').update(operationRow(input)).eq('id_operation', id)))
+}
+
+export async function updateInstrument(
+  id: string,
+  input: { name: string; kind: string; isin: string | null; ticker: string | null; terPct: number | null; plan: string | null },
+) {
+  check(
+    await withTimeout(
+      supabase
+        .from('pml_dim_inv_instrument')
+        .update({ ds_name: input.name, ds_kind: input.kind, ds_isin: input.isin, ds_ticker: input.ticker, nu_ter_pct: input.terPct, ds_plan: input.plan })
+        .eq('id_instrument', id),
+    ),
+  )
+}
+
 export async function deleteOperation(id: string) {
   check(await withTimeout(supabase.from('gnp_fct_inv_operation').delete().eq('id_operation', id)))
 }
@@ -134,4 +169,40 @@ export async function setSignalState(id: string, patch: { isRead?: boolean; isAr
   if (patch.isRead !== undefined) row.is_read = patch.isRead
   if (patch.isArchived !== undefined) row.is_archived = patch.isArchived
   check(await withTimeout(supabase.from('gnp_fct_inv_signal').update(row).eq('id_signal', id)))
+}
+
+export type PrivateEventInput = {
+  instrumentId: string
+  date: string
+  type: 'option_grant' | 'option_exercise' | 'valuation'
+  shares: number | null
+  priceEur: number | null
+  companyValuationEur: number | null
+  round: string | null
+  vestingDate: string | null
+  note: string | null
+}
+
+const privateRow = (input: PrivateEventInput) => ({
+  id_instrument: input.instrumentId,
+  dt_event: input.date,
+  ds_type: input.type,
+  nu_shares: input.shares,
+  nu_price_eur: input.priceEur,
+  nu_company_valuation_eur: input.companyValuationEur,
+  ds_round: input.round,
+  dt_vesting: input.vestingDate,
+  ds_note: input.note,
+})
+
+export async function addPrivateEvent(userId: string, input: PrivateEventInput) {
+  check(await withTimeout(supabase.from('gnp_fct_inv_private_event').insert({ id_user: userId, ...privateRow(input) })))
+}
+
+export async function updatePrivateEvent(id: string, input: PrivateEventInput) {
+  check(await withTimeout(supabase.from('gnp_fct_inv_private_event').update(privateRow(input)).eq('id_event', id)))
+}
+
+export async function deletePrivateEvent(id: string) {
+  check(await withTimeout(supabase.from('gnp_fct_inv_private_event').delete().eq('id_event', id)))
 }
