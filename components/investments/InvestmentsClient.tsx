@@ -178,17 +178,17 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
                 <ToggleChip key={g.id} active={filters.group === g.id} onClick={() => setFilter({ group: g.id })}>{g.name}</ToggleChip>
               ))}
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-[#5E636E]">
-              <label className="flex items-center gap-2">
+            <div className="grid grid-cols-2 items-end gap-2 text-[12px] text-[#5E636E] sm:flex sm:flex-wrap sm:items-center sm:text-[12.5px]">
+              <label className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
                 Desde
-                <input type="date" className={`${inputClass} h-9 w-[150px] text-[13px]`} value={filters.from} onChange={(e) => setFilter({ from: e.target.value })} />
+                <input type="date" className={`${inputClass} h-10 w-full min-w-0 appearance-none text-[14px] sm:h-9 sm:w-[150px] sm:text-[13px] [&::-webkit-date-and-time-value]:text-left`} value={filters.from} onChange={(e) => setFilter({ from: e.target.value })} />
               </label>
-              <label className="flex items-center gap-2">
+              <label className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
                 Hasta
-                <input type="date" className={`${inputClass} h-9 w-[150px] text-[13px]`} value={filters.to} onChange={(e) => setFilter({ to: e.target.value })} />
+                <input type="date" className={`${inputClass} h-10 w-full min-w-0 appearance-none text-[14px] sm:h-9 sm:w-[150px] sm:text-[13px] [&::-webkit-date-and-time-value]:text-left`} value={filters.to} onChange={(e) => setFilter({ to: e.target.value })} />
               </label>
               {(filters.from || filters.to) && (
-                <button type="button" className="underline" onClick={() => setFilter({ from: '', to: '' })}>Quitar fechas</button>
+                <button type="button" className="col-span-2 justify-self-start underline" onClick={() => setFilter({ from: '', to: '' })}>Quitar fechas</button>
               )}
             </div>
           </div>

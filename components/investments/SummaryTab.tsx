@@ -228,7 +228,7 @@ function PositionsTable({
       <table className="w-full min-w-[720px] border-collapse text-left">
         <thead>
           <tr className="text-[11px] uppercase tracking-[0.06em] text-[#5E636E]">
-            <th className="sticky left-0 bg-white px-4 py-2 font-medium sm:px-5">Inversión · % de la cartera</th>
+            <th className="sticky left-0 z-10 bg-white shadow-[6px_0_8px_-6px_rgba(18,20,24,0.18)] px-4 py-2 font-medium sm:px-5">Inversión · % de la cartera</th>
             <th className="px-2 py-2 text-right font-medium">Valor actual</th>
             <th className="px-2 py-2 text-right font-medium">Valor de compra</th>
             {PERIODS.map((p) => (
@@ -250,7 +250,7 @@ function PositionsTable({
                   onClick={() => setExpanded(isOpen ? null : p.key)}
                   aria-expanded={isOpen}
                 >
-                  <td className="sticky left-0 max-w-[220px] bg-white px-4 py-2.5 sm:px-5">
+                  <td className="sticky left-0 z-10 bg-white shadow-[6px_0_8px_-6px_rgba(18,20,24,0.18)] max-w-[150px] px-4 py-2.5 sm:max-w-[220px] sm:px-5">
                     <p className="truncate text-[14px] font-semibold">{p.instrument.name}</p>
                     <p className="text-[11.5px] text-[#5E636E]">
                       {p.instrument.kindName} · {fmtPct(weight).replace('+', '')}
