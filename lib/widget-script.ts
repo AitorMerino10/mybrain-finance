@@ -34,33 +34,36 @@ async function loadSummary() {
 
 const euros = (v) => Math.round(v).toLocaleString("es-ES") + " €"
 const pct = (s) => (s.budget > 0 ? Math.round((s.spent / s.budget) * 100) : 0)
-const STATUS_COLOR = { ok: new Color("#2BB673"), ahead: new Color("#F2A33A"), over: new Color("#E5484D") }
 const STATUS_TEXT = { ok: "Vas bien", ahead: "Por encima del ritmo", over: "Te has pasado" }
 
-// Barra: lo gastado sobre el presupuesto, con una marca donde "tocaría" ir hoy
+// Barra: lo gastado sobre el presupuesto, con una marca (más alta que la barra) donde "tocaría" ir hoy
 function barImage(s, width, height, fill, track, marker) {
   const ctx = new DrawContext()
-  ctx.size = new Size(width, height)
+  const pad = marker ? 3 : 0
+  ctx.size = new Size(width, height + pad * 2)
   ctx.opaque = false
   ctx.respectScreenScale = true
   const r = height / 2
   const trackPath = new Path()
-  trackPath.addRoundedRect(new Rect(0, 0, width, height), r, r)
+  trackPath.addRoundedRect(new Rect(0, pad, width, height), r, r)
   ctx.addPath(trackPath)
   ctx.setFillColor(track)
   ctx.fillPath()
   const share = s.budget > 0 ? Math.min(s.spent / s.budget, 1) : 0
   if (share > 0) {
     const p = new Path()
-    p.addRoundedRect(new Rect(0, 0, Math.max(height, width * share), height), r, r)
+    p.addRoundedRect(new Rect(0, pad, Math.max(height, width * share), height), r, r)
     ctx.addPath(p)
     ctx.setFillColor(fill)
     ctx.fillPath()
   }
-  if (s.budget > 0) {
-    const x = Math.min(width - 2, Math.max(0, width * (s.day / s.daysInMonth) - 1))
+  if (marker && s.budget > 0 && s.day) {
+    const x = Math.min(width - 3, Math.max(0, width * (s.day / s.daysInMonth) - 1.5))
+    const m = new Path()
+    m.addRoundedRect(new Rect(x, 0, 3, height + pad * 2), 1.5, 1.5)
+    ctx.addPath(m)
     ctx.setFillColor(marker)
-    ctx.fillRect(new Rect(x, 0, 2, height))
+    ctx.fillPath()
   }
   return ctx.getImage()
 }
@@ -109,8 +112,8 @@ function lockRectangular(w, s, stale) {
   const t2 = w.addText(euros(s.spent) + " de " + euros(s.budget))
   t2.font = Font.systemFont(14); t2.lineLimit = 1; t2.minimumScaleFactor = 0.7
   w.addSpacer(4)
-  const img = w.addImage(barImage(s, 140, 7, Color.white(), new Color("#FFFFFF", 0.25), new Color("#FFFFFF", 0.9)))
-  img.imageSize = new Size(140, 7)
+  const img = w.addImage(barImage(s, 140, 7, Color.white(), new Color("#FFFFFF", 0.25), new Color("#FFFFFF", 0.6)))
+  img.imageSize = new Size(140, 13)
 }
 
 function lockInline(w, s) {
@@ -118,44 +121,85 @@ function lockInline(w, s) {
   w.addText(left + " · " + pct(s) + "%")
 }
 
+// Pantalla de inicio: gris plateado, tinta casi negra (la de la app) y el estado en un color sobrio
+const INK = new Color("#121418")
+const SOFT = new Color("#121418", 0.62)
+const TRACK = new Color("#121418", 0.12)
+const MARK = new Color("#7C818A")
+const STATUS_INK = { ok: new Color("#2D5F4F"), ahead: new Color("#8A5412"), over: new Color("#A1262A") }
+
+function text(stack, value, font, color, o = {}) {
+  const t = stack.addText(value)
+  t.font = font; t.textColor = color; t.lineLimit = 1
+  if (o.scale) t.minimumScaleFactor = o.scale
+  return t
+}
+
+function partidaRow(stack, p, width) {
+  const row = stack.addStack()
+  row.layoutVertically()
+  const top = row.addStack()
+  top.centerAlignContent()
+  text(top, p.name, Font.mediumSystemFont(13), INK)
+  top.addSpacer()
+  text(top, euros(p.spent) + " / " + euros(p.budget), Font.systemFont(13), p.spent > p.budget ? STATUS_INK.over : SOFT, { scale: 0.8 })
+  row.addSpacer(4)
+  const bar = row.addImage(barImage(p, width, 5, p.spent > p.budget ? STATUS_INK.over : INK, TRACK, null))
+  bar.imageSize = new Size(width, 5)
+}
+
 function home(w, s, family, stale) {
-  const fg = Color.dynamic(new Color("#14213D"), Color.white())
-  const soft = Color.dynamic(new Color("#14213D", 0.6), new Color("#FFFFFF", 0.65))
-  const track = Color.dynamic(new Color("#14213D", 0.12), new Color("#FFFFFF", 0.18))
-  w.backgroundColor = Color.dynamic(Color.white(), new Color("#10243E"))
-  w.setPadding(16, 16, 16, 16)
-  const color = STATUS_COLOR[s.status] || STATUS_COLOR.ok
+  const g = new LinearGradient()
+  g.colors = [new Color("#F3F4F6"), new Color("#D3D6DB")]
+  g.locations = [0, 1]
+  w.backgroundGradient = g
+  w.setPadding(16, 18, 16, 18)
+  const statusInk = STATUS_INK[s.status] || STATUS_INK.ok
+  const status = STATUS_TEXT[s.status] + " · " + pct(s) + "%"
 
-  const head = w.addText("Gasto de " + s.monthName + (stale ? " ⚠︎" : ""))
-  head.font = Font.mediumSystemFont(13); head.textColor = soft; head.lineLimit = 1
-  w.addSpacer(2)
-  const hero = w.addText(s.left >= 0 ? euros(s.left) : "−" + euros(-s.left))
-  hero.font = Font.boldRoundedSystemFont(family === "small" ? 28 : 34); hero.textColor = fg; hero.minimumScaleFactor = 0.6; hero.lineLimit = 1
-  const sub = w.addText((s.left >= 0 ? "quedan de " : "por encima de ") + euros(s.budget))
-  sub.font = Font.systemFont(13); sub.textColor = soft; sub.lineLimit = 1
-  w.addSpacer(8)
-  const barWidth = family === "small" ? 130 : 300
-  const bar = w.addImage(barImage(s, barWidth, 10, color, track, fg))
-  bar.imageSize = new Size(barWidth, 10)
-  w.addSpacer(6)
-  const status = w.addText(STATUS_TEXT[s.status] + " · " + pct(s) + "% · día " + s.day + "/" + s.daysInMonth)
-  status.font = Font.semiboldSystemFont(12); status.textColor = color; status.lineLimit = 1; status.minimumScaleFactor = 0.7
-
-  if (family !== "small") {
-    w.addSpacer(10)
-    const rows = family === "medium" ? s.partidas.filter((p) => p.periodicity === "monthly").slice(0, 3) : s.partidas
-    for (const p of rows) {
-      const row = w.addStack()
-      row.centerAlignContent()
-      const name = row.addText(p.name)
-      name.font = Font.systemFont(13); name.textColor = fg; name.lineLimit = 1
-      row.addSpacer()
-      const val = row.addText(euros(p.spent) + " / " + euros(p.budget))
-      val.font = Font.systemFont(13)
-      val.textColor = p.spent > p.budget ? STATUS_COLOR.over : soft
-      w.addSpacer(3)
-    }
+  const summary = (stack, width, heroSize) => {
+    text(stack, "Mes de " + s.monthName + (stale ? " ⚠︎" : ""), Font.mediumSystemFont(13), SOFT)
+    stack.addSpacer(2)
+    text(stack, s.left >= 0 ? euros(s.left) : "−" + euros(-s.left), Font.boldRoundedSystemFont(heroSize), INK, { scale: 0.6 })
+    text(stack, (s.left >= 0 ? "quedan de " : "por encima de ") + euros(s.budget), Font.systemFont(13), SOFT, { scale: 0.8 })
+    stack.addSpacer(8)
+    const bar = stack.addImage(barImage(s, width, 8, INK, TRACK, MARK))
+    bar.imageSize = new Size(width, 14)
+    stack.addSpacer(5)
+    text(stack, status, Font.semiboldSystemFont(12), statusInk, { scale: 0.7 })
   }
+
+  if (family === "small") {
+    summary(w, 126, 28)
+    w.addSpacer()
+    return
+  }
+
+  if (family === "medium") {
+    const cols = w.addStack()
+    const left = cols.addStack()
+    left.layoutVertically()
+    left.size = new Size(140, 0)
+    summary(left, 140, 30)
+    cols.addSpacer(18)
+    const right = cols.addStack()
+    right.layoutVertically()
+    right.addSpacer(4)
+    s.partidas.slice(0, 3).forEach((p, i) => {
+      if (i > 0) right.addSpacer(9)
+      partidaRow(right, p, 130)
+    })
+    return
+  }
+
+  summary(w, 306, 40)
+  w.addSpacer(6)
+  text(w, "Día " + s.day + " de " + s.daysInMonth + " · a este paso tocaría llevar " + euros(s.pace), Font.systemFont(12), SOFT, { scale: 0.7 })
+  w.addSpacer(18)
+  s.partidas.forEach((p, i) => {
+    if (i > 0) w.addSpacer(14)
+    partidaRow(w, p, 306)
+  })
   w.addSpacer()
 }
 

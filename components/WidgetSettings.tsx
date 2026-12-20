@@ -96,7 +96,7 @@ export default function WidgetSettings({ idFamily }: { idFamily: string }) {
       <div>
         <h2 className="text-lg font-semibold text-gray-900">📱 Widget del iPhone</h2>
         <p className="text-sm text-gray-500">
-          Mira en la pantalla de bloqueo (o de inicio) cuánto llevas gastado este mes frente a tu presupuesto, sin abrir la app. Usa la app gratuita{' '}
+          Mira en la pantalla de bloqueo (o de inicio) cuánto llevas gastado este mes frente a tu presupuesto mensual, sin abrir la app. Usa la app gratuita{' '}
           <strong>Scriptable</strong> y una clave personal de <strong>solo lectura</strong>: con ella solo se puede ver este resumen, nunca cambiar nada. Cada persona de la
           familia crea la suya y ve sus propios números.
         </p>
@@ -163,8 +163,8 @@ export default function WidgetSettings({ idFamily }: { idFamily: string }) {
           </li>
         </ol>
         <p className="mt-3 text-xs text-gray-500">
-          iOS decide cuándo refrescar los widgets, normalmente cada 15–30 minutos. Las cuentas son las mismas que las del aviso «Presupuesto mensual al 80 %»: todas tus
-          partidas vigentes en equivalente mensual. La rayita de la barra marca lo que tocaría llevar gastado a día de hoy.
+          iOS decide cuándo refrescar los widgets, normalmente cada 15–30 minutos. Solo cuenta tus partidas mensuales (las anuales, como Viaje o Regalos, no
+          entran). La rayita de la barra marca lo que tocaría llevar gastado a día de hoy.
         </p>
       </div>
     </div>
