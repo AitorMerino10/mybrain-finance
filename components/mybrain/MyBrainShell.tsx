@@ -106,9 +106,25 @@ function MyBrainShellInner({ userId, userName, sections, children }: MyBrainShel
     { href: '/mybrain/diary', label: 'Diario' },
     { href: '/mybrain/sections', label: 'Secciones' },
     { href: '/mybrain/relojes', label: 'Watches' },
+    { href: '/mybrain/inversiones', label: 'Inversiones' },
   ]
 
   const isHome = pathname === '/mybrain'
+
+  // Inversiones: cabecera en tinta y fondo gris claro, sin barra lateral ni barra inferior.
+  if (isActive(pathname, '/mybrain/inversiones')) {
+    return (
+      <div className="min-h-screen bg-[#F2F2F0]">
+        <header className="sticky top-0 z-40 bg-[#121418]" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+          <div className="mx-auto flex h-16 max-w-6xl items-center px-4 sm:px-6 lg:px-8">
+            <AppSwitcher current="inversiones" idSuffix="-inversiones" />
+          </div>
+        </header>
+        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">{children}</div>
+        <MyBrainRouteTransitionOverlay />
+      </div>
+    )
+  }
 
   // Watches lleva su propia cabecera (verde británico), sin barra lateral ni barra inferior.
   if (isActive(pathname, '/mybrain/relojes')) {

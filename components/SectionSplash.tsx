@@ -1,10 +1,10 @@
 import { BRAIN_FOLDS, BRAIN_HALF } from '@/lib/app-logo'
 import { SPLASH_SLOGAN } from '@/lib/app-splash'
 
-export type SplashSection = 'finance' | 'relojes'
+export type SplashSection = 'finance' | 'relojes' | 'inversiones'
 
 /** Color de la barra del navegador / estado del móvil en cada sección */
-export const SECTION_THEME_COLOR: Record<SplashSection, string> = { finance: '#121418', relojes: '#183A2B' }
+export const SECTION_THEME_COLOR: Record<SplashSection, string> = { finance: '#121418', relojes: '#183A2B', inversiones: '#121418' }
 
 /** Cambia el color que Safari/Chrome pintan arriba. */
 export function setThemeColor(color: string) {
@@ -16,6 +16,7 @@ type Splash = { bg: string; fg: string; accent: string; name: string; slogan: st
 const SPLASHES: Record<SplashSection, Splash> = {
   finance: { bg: '#121418', fg: '#F2F2F0', accent: '#90EBD6', name: 'finance', slogan: SPLASH_SLOGAN, italic: false },
   relojes: { bg: '#183A2B', fg: '#F4EFE3', accent: '#C9A55C', name: 'watches', slogan: 'La única pasión que nunca se atrasa', italic: true },
+  inversiones: { bg: '#121418', fg: '#F2F2F0', accent: '#90EBD6', name: 'inversiones', slogan: 'Cada euro, con su historia', italic: false },
 }
 
 function Half({ color }: { color: string }) {
@@ -30,6 +31,15 @@ function Half({ color }: { color: string }) {
 }
 
 function SectionIcon({ section, accent, bg }: { section: SplashSection; accent: string; bg: string }) {
+  if (section === 'inversiones') {
+    return (
+      <svg width="56" height="56" viewBox="0 0 96 96" aria-hidden="true">
+        <circle cx="48" cy="48" r="34" fill={accent} />
+        <path d="M28 62 L42 48 L52 56 L68 36" fill="none" stroke={bg} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M58 36 H68 V46" fill="none" stroke={bg} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    )
+  }
   if (section === 'relojes') {
     return (
       <svg width="56" height="56" viewBox="0 0 96 96" aria-hidden="true">

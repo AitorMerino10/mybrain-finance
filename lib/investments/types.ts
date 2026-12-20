@@ -1,0 +1,128 @@
+export type Broker = 'santander' | 'trade_republic' | 'other'
+
+export type InstrumentKind =
+  | 'stock'
+  | 'fund'
+  | 'index_fund'
+  | 'etf'
+  | 'money_market'
+  | 'fixed_income'
+  | 'cash_account'
+  | 'unlisted'
+
+export type OperationType =
+  | 'buy'
+  | 'sell'
+  | 'subscription'
+  | 'redemption'
+  | 'transfer_in'
+  | 'transfer_out'
+  | 'dividend'
+  | 'interest'
+  | 'fee'
+  | 'deposit'
+  | 'withdrawal'
+
+export type AgentKey = 'portfolio' | 'holdings' | 'opportunities' | 'market'
+
+export type Instrument = {
+  id: string
+  name: string
+  isin: string | null
+  ticker: string | null
+  kind: InstrumentKind
+  currency: string
+  terPct: number | null
+  incentivePct: number | null
+  plan: string | null
+  note: string | null
+  isWatchlist: boolean
+}
+
+export type Operation = {
+  id: string
+  instrumentId: string
+  broker: Broker
+  date: string
+  isDateApprox: boolean
+  type: OperationType
+  quantity: number | null
+  price: number | null
+  priceCurrency: string | null
+  amountEur: number
+  feesEur: number
+  fxCostEur: number
+  taxEur: number
+  netEur: number | null
+  realizedPnlEur: number | null
+  note: string | null
+  source: string | null
+}
+
+export type Valuation = {
+  instrumentId: string
+  broker: Broker
+  date: string
+  quantity: number | null
+  price: number | null
+  valueEur: number
+  investedEur: number | null
+}
+
+export type Thesis = {
+  id: string
+  instrumentId: string
+  thesis: string
+  conditions: string[]
+  maxWeightPct: number | null
+  reviewDate: string | null
+  status: 'active' | 'review' | 'broken' | 'closed'
+}
+
+export type Rule = { id: string; order: number; rule: string }
+
+export type Signal = {
+  id: string
+  date: string
+  agent: AgentKey
+  instrumentId: string | null
+  subject: string | null
+  title: string
+  summary: string
+  impact: 'positive' | 'negative' | 'neutral' | 'mixed'
+  action: 'buy' | 'hold' | 'sell' | 'watch' | 'none'
+  confidence: 'low' | 'medium' | 'high'
+  horizon: string | null
+  urls: string[]
+  isRead: boolean
+}
+
+export type Report = { id: string; date: string; agent: AgentKey; title: string; body: string }
+
+/** Posición actual: lo que tenemos hoy en cada instrumento y bróker. */
+export type Position = {
+  key: string
+  instrument: Instrument
+  broker: Broker
+  quantity: number | null
+  investedEur: number
+  valueEur: number | null
+  valueDate: string | null
+  pnlEur: number | null
+  pnlPct: number | null
+  /** Variación desde la valoración anterior (normalmente, la semana pasada) */
+  weekChangeEur: number | null
+  weekChangePct: number | null
+  dividendsEur: number
+  costsEur: number
+}
+
+export type InvestmentData = {
+  instruments: Instrument[]
+  operations: Operation[]
+  valuations: Valuation[]
+  theses: Thesis[]
+  rules: Rule[]
+  signals: Signal[]
+  reports: Report[]
+}

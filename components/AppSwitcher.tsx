@@ -9,6 +9,7 @@ import { goToSection } from './SectionTransition'
 export const APP_SECTIONS = [
   { key: 'finance', label: 'Finance', href: '/' },
   { key: 'relojes', label: 'Watches', href: '/mybrain/relojes' },
+  { key: 'inversiones', label: 'Inversiones', href: '/mybrain/inversiones' },
 ] as const
 
 export type AppSectionKey = (typeof APP_SECTIONS)[number]['key']
@@ -29,6 +30,15 @@ const THEMES: Record<AppSectionKey, Theme> = {
     sub: '#94A3B8',
     menuBg: '#FFFFFF',
     menuText: '#0F172A',
+    menuActive: '#E2E8F0',
+    menuHover: '#F1F5F9',
+    border: '#E2E8F0',
+  },
+  inversiones: {
+    text: '#FFFFFF',
+    sub: '#90EBD6',
+    menuBg: '#FFFFFF',
+    menuText: '#121418',
     menuActive: '#E2E8F0',
     menuHover: '#F1F5F9',
     border: '#E2E8F0',
