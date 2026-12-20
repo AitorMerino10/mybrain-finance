@@ -4,15 +4,19 @@ import { useEffect, useMemo, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { SECTION_THEME_COLOR, setThemeColor } from '@/components/SectionSplash'
 import type { InvestmentData, Operation, Signal } from '@/lib/investments/types'
-import { buildPositions } from '@/lib/investments/positions'
+import { buildEvolution, buildPeriods, buildPositions } from '@/lib/investments/positions'
 import { deleteOperation, setSignalState } from '@/lib/investments/mutations'
-import { SummaryTab } from './SummaryTab'
+import { BrokerSplit, SummaryTab } from './SummaryTab'
 import { OperationsTab } from './OperationsTab'
 import { DividendsTab } from './DividendsTab'
 import { AgentTab } from './AgentTab'
 import { ThesisTab } from './ThesisTab'
 import { CaptureSheet } from './CaptureSheet'
 import { DISPLAY, fmtEur, fmtPct, fmtSigned } from './ui'
+
+const GAIN = '#90EBD6'
+const LOSS = '#F2B8A8'
+const toneDark = (n: number | null) => (n == null || Math.abs(n) < 0.005 ? '#A6AAB2' : n > 0 ? GAIN : LOSS)
 
 const TABS = [
   { key: 'ahora', label: 'Ahora' },
@@ -44,10 +48,7 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
 
   const { open, closed } = useMemo(() => buildPositions(data), [data])
   const value = open.reduce((s, p) => s + (p.valueEur ?? p.investedEur), 0)
-  const invested = open.reduce((s, p) => s + p.investedEur, 0)
-  const pnl = value - invested
-  const week = open.reduce((s, p) => s + (p.weekChangeEur ?? 0), 0)
-  const hasWeek = open.some((p) => p.weekChangeEur != null)
+  const periods = useMemo(() => buildPeriods(data, buildEvolution(data)), [data])
   const unread = data.signals.filter((s) => !s.isRead).length
 
   const onDelete = async (op: Operation) => {
@@ -69,32 +70,30 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
   }
 
   return (
-    <div className="-mx-4 -my-6 min-h-[calc(100vh-4rem)] bg-[#F2F2F0] px-4 pb-32 pt-5 text-[#121418] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-      <div className="-mx-4 -mt-5 mb-5 bg-[#121418] px-4 pt-6 text-white sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <div className="mx-auto flex max-w-5xl flex-col gap-5">
-          <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h1 className="text-[36px] font-bold leading-none tracking-tight" style={{ fontFamily: DISPLAY }}>Inversiones</h1>
-              <p className="mt-1.5 text-[14px] text-[#A6AAB2]">Lo que tenemos, lo que hicimos y lo que nos cuesta</p>
-            </div>
-            <dl className="grid grid-cols-3 gap-4 sm:text-right" style={{ fontFamily: DISPLAY }}>
-              <div>
-                <dt className="text-[11px] uppercase tracking-[0.1em] text-[#A6AAB2]">Vale</dt>
-                <dd className="text-[22px] font-semibold">{fmtEur(value)}</dd>
-              </div>
-              <div>
-                <dt className="text-[11px] uppercase tracking-[0.1em] text-[#A6AAB2]">Ganancia</dt>
-                <dd className="text-[22px] font-semibold" style={{ color: pnl >= 0 ? '#90EBD6' : '#FF8A8A' }}>{fmtSigned(pnl)}</dd>
-                <dd className="text-[11px] text-[#A6AAB2]">{fmtPct(invested > 0 ? pnl / invested : null)}</dd>
-              </div>
-              <div>
-                <dt className="text-[11px] uppercase tracking-[0.1em] text-[#A6AAB2]">Semana</dt>
-                <dd className="text-[22px] font-semibold" style={{ color: !hasWeek ? '#A6AAB2' : week >= 0 ? '#90EBD6' : '#FF8A8A' }}>
-                  {hasWeek ? fmtSigned(week) : '—'}
-                </dd>
-              </div>
-            </dl>
+    <div className="min-h-[calc(100vh-4rem)] bg-[#F2F2F0] pb-32 text-[#121418]">
+      <div className="mb-5 bg-[#121418] px-4 pt-6 text-white sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-5xl flex-col gap-6">
+          <header className="flex flex-col gap-1">
+            <h1 className="text-[15px] font-semibold uppercase tracking-[0.14em] text-[#A6AAB2]">Inversiones</h1>
+            <p className="text-[40px] font-bold leading-none tracking-tight sm:text-[48px]" style={{ fontFamily: DISPLAY }}>
+              {fmtEur(value)}
+            </p>
+            <p className="text-[13px] text-[#A6AAB2]">Lo que vale hoy todo lo que tenemos</p>
           </header>
+
+          {periods.length > 0 && (
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {periods.map((p) => (
+                <div key={p.key} className="rounded-2xl bg-white/[0.06] px-4 py-3">
+                  <dt className="text-[11px] uppercase tracking-[0.1em] text-[#A6AAB2]">{p.label}</dt>
+                  <dd className="mt-1 text-[22px] font-semibold leading-tight" style={{ fontFamily: DISPLAY, color: toneDark(p.gainEur) }}>
+                    {p.gainEur == null ? '—' : fmtSigned(p.gainEur)}
+                  </dd>
+                  <dd className="text-[13px] font-medium" style={{ color: toneDark(p.pct) }}>{p.pct == null ? '' : fmtPct(p.pct)}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
 
           <nav aria-label="Secciones de inversiones" className="-mb-px flex gap-6 overflow-x-auto">
             {TABS.map((t) => (
@@ -117,14 +116,15 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
         </div>
       </div>
 
-      <div className="mx-auto flex max-w-5xl flex-col gap-4">
+      <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 sm:px-6 lg:px-8">
         {error && (
-          <p role="alert" className="rounded-xl bg-[rgba(217,58,58,0.1)] p-3 text-sm text-[#B42C2C]">
+          <p role="alert" className="rounded-xl bg-[rgba(196,85,63,0.08)] p-3 text-sm text-[#A3442F]">
             {error}
           </p>
         )}
         {tab === 'ahora' && <SummaryTab data={data} open={open} closed={closed} />}
         {tab === 'historico' && <OperationsTab data={data} onDelete={onDelete} />}
+        {tab === 'historico' && <BrokerSplit open={open} />}
         {tab === 'dividendos' && <DividendsTab data={data} open={open} />}
         {tab === 'agente' && <AgentTab data={data} onSignal={onSignal} />}
         {tab === 'tesis' && <ThesisTab data={data} />}

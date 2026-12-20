@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import type { Broker, OperationType } from '@/lib/investments/types'
 
-// Estilo mybrain: gris claro, tarjetas blancas, tinta y menta. Todo lo de Santander, en rojo.
+// Estilo mybrain: gris claro, tarjetas blancas, tinta y menta. El rojo solo para pérdidas, y suave.
 export const C = {
   bg: '#F2F2F0',
   card: '#FFFFFF',
@@ -13,15 +13,14 @@ export const C = {
   line: 'rgba(18,20,24,0.10)',
   mint: '#90EBD6',
   mintDark: '#1F7A66',
-  red: '#EC0000',
   up: '#1F9D6B',
-  down: '#D93A3A',
+  down: '#C4553F',
 }
 
 export const DISPLAY = "'Space Grotesk', system-ui, sans-serif"
 
 export const BROKER_LABEL: Record<Broker, string> = { santander: 'Santander', trade_republic: 'Trade Republic', other: 'Otro' }
-export const BROKER_COLOR: Record<Broker, string> = { santander: C.red, trade_republic: C.ink, other: '#8A8F99' }
+export const BROKER_COLOR: Record<Broker, string> = { santander: '#5E636E', trade_republic: C.ink, other: '#A6AAB2' }
 
 export const OP_LABEL: Record<OperationType, string> = {
   buy: 'Compra',
@@ -74,7 +73,7 @@ export function BrokerBadge({ broker }: { broker: Broker }) {
   return (
     <span
       className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium"
-      style={{ color, background: broker === 'santander' ? 'rgba(236,0,0,0.08)' : 'rgba(18,20,24,0.06)' }}
+      style={{ color, background: 'rgba(18,20,24,0.06)' }}
     >
       <span className="h-1.5 w-1.5 rounded-full" style={{ background: color }} />
       {BROKER_LABEL[broker]}
@@ -86,7 +85,7 @@ export function Pill({ children, tone = 'neutral' }: { children: ReactNode; tone
   const tones: Record<string, string> = {
     neutral: 'bg-[rgba(18,20,24,0.06)] text-[#3A3F48]',
     up: 'bg-[rgba(31,157,107,0.12)] text-[#16774F]',
-    down: 'bg-[rgba(217,58,58,0.10)] text-[#B42C2C]',
+    down: 'bg-[rgba(196,85,63,0.10)] text-[#A3442F]',
     mint: 'bg-[rgba(144,235,214,0.45)] text-[#0F5546]',
     warn: 'bg-[rgba(230,160,30,0.16)] text-[#8A5A00]',
     ink: 'bg-[#121418] text-white',

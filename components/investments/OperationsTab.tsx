@@ -103,7 +103,7 @@ function OperationRow({ op, name, onDelete }: { op: Operation; name: string; onD
               {op.isDateApprox ? ' (aprox.)' : ''}
             </span>
           </div>
-          <p className="mt-1 truncate text-[14px] font-medium" style={{ color: op.broker === 'santander' ? C.red : C.ink }}>{name}</p>
+          <p className="mt-1 truncate text-[14px] font-medium" style={{ color: C.ink }}>{name}</p>
           {op.quantity != null && (
             <p className="text-[12px] text-[#5E636E]">
               {fmtNum(op.quantity)} títulos{op.price != null ? ` a ${fmtNum(op.price)} ${op.priceCurrency ?? ''}` : ''}
@@ -131,7 +131,7 @@ function OperationRow({ op, name, onDelete }: { op: Operation; name: string; onD
           {op.taxEur > 0 && <p>Retenciones: {fmtEur(op.taxEur, true)}</p>}
           {op.note && <p>{op.note}</p>}
           {op.source && <p className="text-[#5E636E]">Fuente: {op.source}</p>}
-          <button type="button" onClick={onDelete} className="mt-1 self-start text-[12px] font-medium text-[#B42C2C] underline">
+          <button type="button" onClick={onDelete} className="mt-1 self-start text-[12px] font-medium text-[#A3442F] underline">
             Borrar operación
           </button>
         </div>

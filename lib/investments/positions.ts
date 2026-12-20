@@ -152,3 +152,62 @@ export function buildEvolution(data: InvestmentData, broker: Broker | 'all' = 'a
 }
 
 const round = (n: number) => Math.round(n * 100) / 100
+
+const FLOW_IN: OperationType[] = ['buy', 'subscription', 'transfer_in', 'deposit']
+const FLOW_OUT: OperationType[] = ['sell', 'redemption', 'transfer_out', 'withdrawal']
+
+/** Dinero neto que entra en la cartera entre dos fechas (from excluida, to incluida). */
+export function netFlows(data: InvestmentData, from: string | null, to: string) {
+  return data.operations.reduce((s, o) => {
+    if ((from && o.date <= from) || o.date > to) return s
+    if (FLOW_IN.includes(o.type)) return s + o.amountEur
+    if (FLOW_OUT.includes(o.type)) return s - o.amountEur
+    return s
+  }, 0)
+}
+
+export type PeriodResult = { key: string; label: string; from: string | null; gainEur: number | null; pct: number | null }
+
+/**
+ * Cuánto hemos ganado en cada periodo, descontando el dinero que metimos o sacamos:
+ * ganancia = valor final − valor inicial − aportaciones netas del periodo.
+ */
+export function buildPeriods(data: InvestmentData, series: { date: string; value: number }[]): PeriodResult[] {
+  if (series.length === 0) return []
+  const last = series[series.length - 1]
+  const before = (date: string) => [...series].reverse().find((p) => p.date <= date) ?? null
+  const year = last.date.slice(0, 4)
+  const month = last.date.slice(0, 7)
+  const prevYearEnd = `${Number(year) - 1}-12-31`
+  const [y, m] = month.split('-').map(Number)
+  const prevMonthEnd = new Date(Date.UTC(y, m - 1, 0)).toISOString().slice(0, 10)
+  const prev = series.length > 1 ? series[series.length - 2] : null
+
+  const period = (key: string, label: string, start: { date: string; value: number } | null, allTime = false): PeriodResult => {
+    if (allTime) {
+      const inflows = data.operations.filter((o) => FLOW_IN.includes(o.type) && o.date <= last.date).reduce((s, o) => s + o.amountEur, 0)
+      const gain = last.value - netFlows(data, null, last.date)
+      return { key, label, from: null, gainEur: round(gain), pct: inflows > 0 ? gain / inflows : null }
+    }
+    if (!start) return { key, label, from: null, gainEur: null, pct: null }
+    const flows = netFlows(data, start.date, last.date)
+    const gain = last.value - start.value - flows
+    const base = start.value + Math.max(0, flows)
+    return { key, label, from: start.date, gainEur: round(gain), pct: base > 0 ? gain / base : null }
+  }
+
+  return [
+    period('all', 'Desde el principio', null, true),
+    period('year', `En ${year}`, before(prevYearEnd) ?? series[0]),
+    period('month', 'Este mes', before(prevMonthEnd)),
+    period('week', 'Esta semana', prev),
+  ]
+}
+
+/** Serie de una sola posición. */
+export function positionSeries(data: InvestmentData, key: string) {
+  return data.valuations
+    .filter((v) => positionKey(v.instrumentId, v.broker) === key)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((v) => ({ date: v.date, value: v.valueEur, invested: v.investedEur ?? 0 }))
+}

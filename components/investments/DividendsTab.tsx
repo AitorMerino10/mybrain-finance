@@ -53,13 +53,13 @@ export function DividendsTab({ data, open }: { data: InvestmentData; open: Posit
             <h2 className="text-[20px] font-semibold" style={{ fontFamily: DISPLAY }}>{year}</h2>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <Stat label="Dividendos brutos" value={fmtEur(gross)} />
-              <Stat label="Comisiones de cobro" value={`−${fmtEur(divFees)}`} color={C.red} />
+              <Stat label="Comisiones de cobro" value={`−${fmtEur(divFees)}`} />
               <Stat label="Llegó a la cuenta" value={fmtEur(net)} />
               <Stat label="Intereses" value={fmtEur(interest)} />
             </div>
             {divs.length > 0 && (
               <Card>
-                <CardTitle right={gross > 0 ? <Pill tone="down">El banco se quedó el {Math.round((divFees / gross) * 100)} %</Pill> : null}>Cobros</CardTitle>
+                <CardTitle right={gross > 0 ? <Pill tone="warn">El banco se quedó el {Math.round((divFees / gross) * 100)} %</Pill> : null}>Cobros</CardTitle>
                 <ul className="divide-y divide-[rgba(18,20,24,0.08)]">
                   {divs.map((o) => (
                     <li key={o.id} className="flex items-center justify-between gap-3 py-2 text-[13.5px]">
@@ -72,7 +72,7 @@ export function DividendsTab({ data, open }: { data: InvestmentData; open: Posit
                       </div>
                       <div className="shrink-0 text-right" style={{ fontFamily: DISPLAY }}>
                         <p>{fmtEur(o.amountEur, true)}</p>
-                        <p className="text-[12px]" style={{ color: C.red }}>−{fmtEur(o.feesEur, true)} · neto {fmtEur(o.netEur, true)}</p>
+                        <p className="text-[12px]" style={{ color: C.muted }}>−{fmtEur(o.feesEur, true)} · neto {fmtEur(o.netEur, true)}</p>
                       </div>
                     </li>
                   ))}
@@ -81,7 +81,7 @@ export function DividendsTab({ data, open }: { data: InvestmentData; open: Posit
             )}
             {fee.length > 0 && (
               <Card>
-                <CardTitle right={<span className="text-sm font-semibold" style={{ fontFamily: DISPLAY, color: C.red }}>−{fmtEur(custody, true)}</span>}>
+                <CardTitle right={<span className="text-sm font-semibold" style={{ fontFamily: DISPLAY }}>−{fmtEur(custody, true)}</span>}>
                   Comisiones de custodia y otras
                 </CardTitle>
                 <ul className="divide-y divide-[rgba(18,20,24,0.08)]">

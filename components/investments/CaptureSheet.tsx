@@ -261,7 +261,7 @@ export function CaptureSheet({
           </Field>
         )}
 
-        {error && <p className="text-sm text-[#B42C2C]">{error}</p>}
+        {error && <p className="text-sm text-[#A3442F]">{error}</p>}
         <button type="button" className={primaryButton} disabled={saving} onClick={save}>
           {saving ? 'Guardando…' : 'Guardar'}
         </button>
