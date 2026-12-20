@@ -32,7 +32,7 @@ function daysInMonthOf(month: string): number {
   return new Date(Date.UTC(year, m, 0)).getUTCDate()
 }
 
-/** Resumen del mes actual (hora de Madrid) de una persona frente a su presupuesto. Solo lee. */
+/** Resumen del mes actual (hora de Madrid) de una persona frente a su presupuesto mensual (sin partidas anuales). Solo lee. */
 export async function loadWidgetSummary(admin: AdminClient, idFamily: string, idUser: string): Promise<WidgetSummary> {
   const { today } = nowInMadrid()
   const month = today.slice(0, 7)
@@ -77,7 +77,9 @@ export async function loadWidgetSummary(admin: AdminClient, idFamily: string, id
     if (rows.length < 1000) break
   }
 
-  const result = computeMonthBudget({ versions: (versionsResult.data || []) as BudgetVersion[], periodicity, defaults, shares, idUser, month })
+  // El widget solo cuenta las partidas mensuales (Fijo, Necesario, Vida...): las anuales tienen su propio ritmo y no se miran mes a mes
+  const monthlyVersions = ((versionsResult.data || []) as BudgetVersion[]).filter((version) => periodicity.get(version.id_budget_type) !== 'annual')
+  const result = computeMonthBudget({ versions: monthlyVersions, periodicity, defaults, shares, idUser, month })
   const typeById = new Map(types.map((type) => [type.id_budget_type, type]))
   const day = Number(today.slice(8, 10))
   const daysInMonth = daysInMonthOf(month)
