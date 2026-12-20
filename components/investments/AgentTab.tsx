@@ -37,6 +37,8 @@ export function AgentTab({
   }
   const latestPortfolio = data.reports.find((r) => r.agent === 'portfolio') ?? null
   const latestMarket = data.reports.find((r) => r.agent === 'market') ?? null
+  const olderReports = data.reports.filter((r) => r.id !== latestPortfolio?.id && r.id !== latestMarket?.id)
+  const thesisOf = (id: string | null) => (id ? data.theses.find((t) => t.instrumentId === id)?.thesis ?? null : null)
   const signals = data.signals.filter((s) => (agent === 'all' || s.agent === agent) && (!onlyUnread || !s.isRead))
   const unread = data.signals.filter((s) => !s.isRead).length
 
@@ -62,6 +64,7 @@ export function AgentTab({
 
       {latestPortfolio && <ReportCard report={latestPortfolio} />}
       {latestMarket && <ReportCard report={latestMarket} collapsed />}
+      {olderReports.length > 0 && <OlderReports reports={olderReports} />}
 
       <Card id="senales">
         <CardTitle right={unread > 0 ? <Pill tone="ink">{unread} sin leer</Pill> : null}>Señales</CardTitle>
@@ -77,7 +80,14 @@ export function AgentTab({
         ) : (
           <ul className="flex flex-col gap-2.5">
             {signals.map((s) => (
-              <SignalItem key={s.id} s={s} subject={s.instrumentId ? names.get(s.instrumentId) ?? s.subject : s.subject} onSignal={onSignal} />
+              <SignalItem
+                key={s.id}
+                s={s}
+                subject={s.instrumentId ? names.get(s.instrumentId) ?? s.subject : s.subject}
+                held={Boolean(s.instrumentId)}
+                thesis={thesisOf(s.instrumentId)}
+                onSignal={onSignal}
+              />
             ))}
           </ul>
         )}
@@ -89,10 +99,14 @@ export function AgentTab({
 function SignalItem({
   s,
   subject,
+  held,
+  thesis,
   onSignal,
 }: {
   s: Signal
   subject: string | null
+  held: boolean
+  thesis: string | null
   onSignal: (s: Signal, patch: { isRead?: boolean; isArchived?: boolean }) => void
 }) {
   return (
@@ -117,6 +131,7 @@ function SignalItem({
             </a>
           ))}
         <span className="ml-auto flex gap-3">
+          <ClaudeLink prompt={signalPrompt(s, subject, held, thesis)} />
           <button type="button" className="font-medium underline" onClick={() => onSignal(s, { isRead: !s.isRead })}>
             {s.isRead ? 'Marcar sin leer' : 'Leída'}
           </button>
@@ -129,6 +144,91 @@ function SignalItem({
   )
 }
 
+const CLAUDE_MAX = 6000
+
+/** Abre un chat nuevo en Claude con el contexto ya escrito, para seguir el análisis desde ahí. */
+function ClaudeLink({ prompt, label = 'Hablarlo con Claude ↗' }: { prompt: string; label?: string }) {
+  const q = prompt.length > CLAUDE_MAX ? `${prompt.slice(0, CLAUDE_MAX)}\n[…recortado]` : prompt
+  return (
+    <a
+      href={`https://claude.ai/new?q=${encodeURIComponent(q)}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="font-semibold text-[#0E1A2E] underline decoration-[#8EC5FF] decoration-2 underline-offset-2"
+    >
+      {label}
+    </a>
+  )
+}
+
+function signalPrompt(s: Signal, subject: string | null, held: boolean, thesis: string | null) {
+  const lines = [
+    'Quiero profundizar en esta señal que ha encontrado mi agente de inversiones. Ayúdame a entenderla, contrasta las fuentes y dime qué haría sentido hacer.',
+    '',
+    `Señal: ${s.title}`,
+    `Fecha: ${s.date.slice(0, 10)} · Agente: ${AGENTS[s.agent].label}`,
+    subject ? `Sobre: ${subject}${held ? ' (la tengo en cartera)' : ''}` : null,
+    `Impacto: ${IMPACT[s.impact].label.replace(/[▲▼]\s*/, '')} · Acción sugerida: ${ACTION[s.action].label} · ${CONF[s.confidence]}${s.horizon ? ` · horizonte: ${s.horizon}` : ''}`,
+    '',
+    'Resumen del agente:',
+    s.summary,
+    thesis ? `\nMi tesis para esta posición: ${thesis}` : null,
+    s.urls.length ? `\nFuentes:\n${s.urls.map((u) => `- ${u}`).join('\n')}` : null,
+  ]
+  return lines.filter((l) => l !== null).join('\n')
+}
+
+function reportPrompt(r: Report) {
+  return [
+    `Este es el informe «${r.title}» que ha escrito mi agente de inversiones (${AGENTS[r.agent].label}, ${r.date.slice(0, 10)}). Quiero comentarlo contigo y profundizar en lo que dice.`,
+    '',
+    r.body,
+  ].join('\n')
+}
+
+const PAGE = 5
+
+function OlderReports({ reports }: { reports: Report[] }) {
+  const [agent, setAgent] = useState<AgentKey | 'all'>('all')
+  const [page, setPage] = useState(0)
+  const list = reports.filter((r) => agent === 'all' || r.agent === agent)
+  const pages = Math.max(1, Math.ceil(list.length / PAGE))
+  const current = Math.min(page, pages - 1)
+  const shown = list.slice(current * PAGE, current * PAGE + PAGE)
+  const agentsWith = (Object.keys(AGENTS) as AgentKey[]).filter((k) => reports.some((r) => r.agent === k))
+  return (
+    <Card>
+      <CardTitle right={<span className="text-[12px] text-[#5E636E]">{list.length} informes</span>}>Informes anteriores</CardTitle>
+      {agentsWith.length > 1 && (
+        <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
+          <ToggleChip active={agent === 'all'} onClick={() => { setAgent('all'); setPage(0) }}>Todos</ToggleChip>
+          {agentsWith.map((k) => (
+            <ToggleChip key={k} active={agent === k} onClick={() => { setAgent(k); setPage(0) }}>{AGENTS[k].label}</ToggleChip>
+          ))}
+        </div>
+      )}
+      <ul className="flex flex-col gap-2">
+        {shown.map((r) => (
+          <li key={r.id}>
+            <ReportCard report={r} collapsed nested />
+          </li>
+        ))}
+      </ul>
+      {pages > 1 && (
+        <div className="mt-3 flex items-center justify-between text-[12.5px]">
+          <button type="button" className="rounded-full px-3 py-1.5 font-medium disabled:opacity-40" disabled={current === 0} onClick={() => setPage(current - 1)}>
+            ← Más recientes
+          </button>
+          <span className="text-[#5E636E]">Página {current + 1} de {pages}</span>
+          <button type="button" className="rounded-full px-3 py-1.5 font-medium disabled:opacity-40" disabled={current >= pages - 1} onClick={() => setPage(current + 1)}>
+            Más antiguos →
+          </button>
+        </div>
+      )}
+    </Card>
+  )
+}
+
 function hostOf(u: string) {
   try {
     return new URL(u).hostname.replace(/^www\./, '')
@@ -137,22 +237,34 @@ function hostOf(u: string) {
   }
 }
 
-function ReportCard({ report, collapsed = false }: { report: Report; collapsed?: boolean }) {
+function ReportCard({ report, collapsed = false, nested = false }: { report: Report; collapsed?: boolean; nested?: boolean }) {
   const [open, setOpen] = useState(!collapsed)
+  const Wrap = nested ? NestedBox : Card
   return (
-    <Card>
+    <Wrap>
       <button type="button" className="flex w-full items-center justify-between gap-3 text-left" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
         <div>
           <p className="text-[11.5px] text-[#5E636E]">
             {AGENTS[report.agent].label} · {fmtDate(report.date)}
           </p>
-          <h2 className="text-[17px] font-semibold" style={{ fontFamily: DISPLAY }}>{report.title}</h2>
+          <h2 className={nested ? 'text-[14.5px] font-semibold' : 'text-[17px] font-semibold'} style={{ fontFamily: DISPLAY }}>{report.title}</h2>
         </div>
         <span className="text-[#5E636E]">{open ? '−' : '+'}</span>
       </button>
-      {open && <Markdown text={report.body} />}
-    </Card>
+      {open && (
+        <>
+          <Markdown text={report.body} />
+          <p className="mt-3 text-[12px]">
+            <ClaudeLink prompt={reportPrompt(report)} label="Comentar este informe con Claude ↗" />
+          </p>
+        </>
+      )}
+    </Wrap>
   )
+}
+
+function NestedBox({ children }: { children: React.ReactNode }) {
+  return <div className="rounded-xl border border-[rgba(18,20,24,0.08)] bg-[#FAFAF8] p-3">{children}</div>
 }
 
 /** Markdown mínimo: títulos (#), listas (- ) y negritas (**). Se pinta como texto, nunca como HTML. */

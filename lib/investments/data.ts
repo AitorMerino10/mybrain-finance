@@ -44,7 +44,7 @@ export async function getInvestmentData(client: SupabaseClient<never> | Supabase
     supabase.from('pml_dim_inv_thesis').select('*').eq('id_user', userId),
     supabase.from('pml_cfg_inv_rule').select('*').eq('id_user', userId).order('nu_order'),
     supabase.from('gnp_fct_inv_signal').select('*').eq('id_user', userId).eq('is_archived', false).order('dt_signal', { ascending: false }).limit(300),
-    supabase.from('gnp_fct_inv_report').select('*').eq('id_user', userId).order('dt_report', { ascending: false }).limit(30),
+    supabase.from('gnp_fct_inv_report').select('*').eq('id_user', userId).order('dt_report', { ascending: false }).limit(200),
     supabase.from('gnp_fct_inv_private_event').select('*').eq('id_user', userId).order('dt_event'),
   ])
 
