@@ -559,6 +559,7 @@ function KindSplit({ open, kinds }: { open: Position[]; kinds: KindDef[] }) {
       value: open.filter((p) => p.instrument.kindId === k.id).reduce((s, p) => s + (p.valueEur ?? p.investedEur), 0),
     }))
     .filter((s) => s.value > 0)
+    .sort((a, b) => b.value - a.value)
   const total = slices.reduce((s, x) => s + x.value, 0)
   return (
     <Card id="reparto">
@@ -587,9 +588,7 @@ function KindSplit({ open, kinds }: { open: Position[]; kinds: KindDef[] }) {
             </div>
           </div>
           <ul className="mt-4 flex flex-col gap-2">
-            {slices
-              .sort((a, b) => b.value - a.value)
-              .map((s) => (
+            {slices.map((s) => (
                 <li key={s.key} className="flex items-center justify-between gap-2 text-[13px]">
                   <span className="flex min-w-0 items-center gap-2">
                     <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: s.color }} />

@@ -44,18 +44,14 @@ export function AgentTab({ data, actions }: { data: InvestmentData; actions: Sig
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {(Object.keys(AGENTS) as AgentKey[]).map((key) => {
           const last = lastByAgent(key)
           return (
-            <div key={key} className="rounded-2xl bg-white p-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[14px] font-semibold" style={{ fontFamily: DISPLAY }}>{AGENTS[key].label}</p>
-                <span className="text-[11px] text-[#5E636E]">{AGENTS[key].schedule}</span>
-              </div>
-              <p className="mt-1 text-[12.5px] leading-snug text-[#3A3F48]">{AGENTS[key].description}</p>
-              <p className="mt-1.5 text-[11.5px] text-[#5E636E]">
-                {last ? `Última vez: ${fmtDate(last, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Todavía no ha trabajado'}
+            <div key={key} className="rounded-xl bg-white px-3 py-2" title={AGENTS[key].description}>
+              <p className="truncate text-[13px] font-semibold" style={{ fontFamily: DISPLAY }}>{AGENTS[key].label}</p>
+              <p className="truncate text-[11px] text-[#5E636E]">
+                {AGENTS[key].schedule} · {last ? `última ${fmtDate(last, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'aún no ha trabajado'}
               </p>
             </div>
           )
@@ -64,7 +60,7 @@ export function AgentTab({ data, actions }: { data: InvestmentData; actions: Sig
 
       <TopicsSection data={data} actions={actions} />
 
-      {latestPortfolio && <ReportCard report={latestPortfolio} />}
+      {latestPortfolio && <ReportCard report={latestPortfolio} collapsed />}
       {latestMarket && <ReportCard report={latestMarket} collapsed />}
       {olderReports.length > 0 && <OlderReports reports={olderReports} />}
 
@@ -106,6 +102,20 @@ export function SignalItem({ s, data, actions, hideFollow = false }: { s: Signal
         <Pill tone={IMPACT[s.impact].tone}>{IMPACT[s.impact].label}</Pill>
         {subject && <span className="text-[12px] font-semibold">{subject}</span>}
         <span className="ml-auto text-[11px] text-[#5E636E]">{fmtDate(s.date, { day: 'numeric', month: 'short' })}</span>
+        {!hideFollow && (
+          <button
+            type="button"
+            onClick={() => (following && topic ? actions.onTopic(topic, { status: 'closed' }) : onFollow(s, subject))}
+            aria-pressed={following}
+            aria-label={following ? 'Dejar de seguir' : 'Seguir este tema'}
+            title={following ? 'Siguiendo · pulsa para dejar de seguir' : 'Seguir este tema'}
+            className={`-my-1 flex h-8 w-8 items-center justify-center rounded-full text-[20px] leading-none transition-colors ${
+              following ? 'text-[#E3A33B]' : 'text-[#A6AAB2] hover:text-[#E3A33B]'
+            }`}
+          >
+            {following ? '★' : '☆'}
+          </button>
+        )}
       </div>
       <p className="mt-1.5 text-[14px] font-semibold leading-snug">{s.title}</p>
       <p className="mt-1 whitespace-pre-line text-[13px] leading-snug text-[#3A3F48]">{s.summary}</p>
@@ -122,14 +132,6 @@ export function SignalItem({ s, data, actions, hideFollow = false }: { s: Signal
           ))}
         <span className="ml-auto flex flex-wrap gap-3">
           <ClaudeLink prompt={signalPrompt(s, subject, held, thesis)} />
-          {!hideFollow &&
-            (following ? (
-              <span className="font-semibold text-[#0E1A2E]">★ Siguiendo</span>
-            ) : (
-              <button type="button" className="font-semibold text-[#0E1A2E] underline" onClick={() => onFollow(s, subject)}>
-                ☆ Seguir
-              </button>
-            ))}
           <button type="button" className="font-medium underline" onClick={() => onSignal(s, { isRead: !s.isRead })}>
             {s.isRead ? 'Marcar sin leer' : 'Leída'}
           </button>
@@ -312,10 +314,12 @@ function TopicsSection({ data, actions }: { data: InvestmentData; actions: Signa
   const list = showClosed ? closed : following
   if (data.topics.length === 0) {
     return (
-      <Card id="seguidos">
-        <CardTitle>Seguidos</CardTitle>
-        <Empty>Aún no sigues ningún tema. Pulsa «☆ Seguir» en una señal y los agentes lo seguirán investigando.</Empty>
-      </Card>
+      <div id="seguidos" className="flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[12.5px] text-[#5E636E]">
+        <span className="text-[16px] text-[#E3A33B]">☆</span>
+        <span>
+          <strong className="text-[#121418]">Seguidos:</strong> pulsa la estrella de una señal para que los agentes sigan investigando ese tema.
+        </span>
+      </div>
     )
   }
   return (
@@ -330,7 +334,7 @@ function TopicsSection({ data, actions }: { data: InvestmentData; actions: Signa
       {list.length === 0 ? (
         <Empty>{showClosed ? 'No has dejado de seguir ningún tema.' : 'No sigues ningún tema ahora mismo.'}</Empty>
       ) : (
-        <ul className="flex flex-col gap-2.5">
+        <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
           {list.map((t) => (
             <TopicItem key={t.id} t={t} data={data} actions={actions} />
           ))}
@@ -361,11 +365,11 @@ function TopicItem({ t, data, actions }: { t: Topic; data: InvestmentData; actio
     .filter((l) => l !== null)
     .join('\n')
   return (
-    <li className="rounded-xl border border-[rgba(18,20,24,0.1)] bg-white p-3">
+    <li className="rounded-xl border border-[rgba(18,20,24,0.1)] bg-white px-3 py-2">
       <button type="button" className="flex w-full items-start justify-between gap-3 text-left" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
         <div className="min-w-0">
-          <p className="text-[14px] font-semibold leading-snug">
-            {t.status === 'following' ? '★ ' : ''}
+          <p className="text-[13.5px] font-semibold leading-snug">
+            {t.status === 'following' ? <span className="text-[#E3A33B]">★ </span> : ''}
             {t.title}
           </p>
           <p className="mt-0.5 text-[11.5px] text-[#5E636E]">
@@ -373,7 +377,7 @@ function TopicItem({ t, data, actions }: { t: Topic; data: InvestmentData; actio
             {signals.length} {signals.length === 1 ? 'señal' : 'señales'} · desde {fmtDate(t.created, { day: 'numeric', month: 'short' })}
             {t.lastChecked ? ` · revisado ${fmtDate(t.lastChecked, { day: 'numeric', month: 'short' })}` : ''}
           </p>
-          {t.lastUpdate && <p className="mt-1 text-[12.5px] leading-snug text-[#3A3F48]">Última novedad: {t.lastUpdate}</p>}
+          {t.lastUpdate && <p className="mt-0.5 line-clamp-1 text-[12px] leading-snug text-[#3A3F48]">Última novedad: {t.lastUpdate}</p>}
         </div>
         <span className="text-[#5E636E]">{open ? '−' : '+'}</span>
       </button>
