@@ -1,0 +1,249 @@
+'use client'
+
+import { useEffect, useMemo, useState } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { SECTION_THEME_COLOR, setThemeColor } from '@/components/SectionSplash'
+import type { Instrument, InvestmentData, Operation, Position, Signal } from '@/lib/investments/types'
+import { buildEvolution, buildPeriods, buildPositions } from '@/lib/investments/positions'
+import { deleteOperation, followSignal, setSignalState, updateTopic } from '@/lib/investments/mutations'
+import { BrokerSplit, SummaryTab } from './SummaryTab'
+import { OperationsTab } from './OperationsTab'
+import { DividendsTab } from './DividendsTab'
+import { AgentTab, InstrumentSignals, type SignalActions } from './AgentTab'
+import { ThesisTab } from './ThesisTab'
+import { CaptureSheet, type ValuationEdit } from './CaptureSheet'
+import { InstrumentSheet } from './InstrumentSheet'
+import { PrivateTab } from './PrivateTab'
+import { SettingsTab } from './SettingsTab'
+import { DEFAULT_FILTERS, filterData, type Filters } from '@/lib/investments/analytics'
+import { DISPLAY, Sheet, ToggleChip, fmtEur, fmtPct, fmtSigned, inputClass } from './ui'
+
+const GAIN = '#90EBD6'
+const LOSS = '#F2B8A8'
+const toneDark = (n: number | null) => (n == null || Math.abs(n) < 0.005 ? '#A6AAB2' : n > 0 ? GAIN : LOSS)
+
+const TABS = [
+  { key: 'ahora', label: 'Mi cartera' },
+  { key: 'historico', label: 'Movimientos' },
+  { key: 'dividendos', label: 'Dividendos y costes' },
+  { key: 'fever', label: 'Fever' },
+  { key: 'agente', label: 'Noticias y señales' },
+  { key: 'tesis', label: 'Tesis y reglas' },
+  { key: 'ajustes', label: 'Configuración' },
+] as const
+type TabKey = (typeof TABS)[number]['key']
+
+export default function InvestmentsClient({ data, userId }: { data: InvestmentData; userId: string }) {
+  const router = useRouter()
+  const pathname = usePathname()
+  const params = useSearchParams()
+  const raw = params.get('tab')
+  const [tab, setTabState] = useState<TabKey>(TABS.some((t) => t.key === raw) ? (raw as TabKey) : 'ahora')
+  const [capture, setCapture] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS)
+  const [editOperation, setEditOperation] = useState<Operation | null>(null)
+  const [editValuation, setEditValuation] = useState<ValuationEdit | null>(null)
+  const [editInstrument, setEditInstrument] = useState<Instrument | null>(null)
+  const [signalsFor, setSignalsFor] = useState<string | null>(null)
+
+  const setTab = (key: TabKey) => {
+    setTabState(key)
+    window.history.replaceState(null, '', key === 'ahora' ? pathname : `${pathname}?tab=${key}`)
+  }
+
+  useEffect(() => {
+    setThemeColor(SECTION_THEME_COLOR.inversiones)
+    return () => setThemeColor(SECTION_THEME_COLOR.finance)
+  }, [])
+
+  const all = useMemo(() => buildPositions(data), [data])
+  const openKeys = useMemo(() => new Set(all.open.map((p) => p.key)), [all])
+  const view = useMemo(() => filterData(data, filters, openKeys), [data, filters, openKeys])
+  const { open, closed } = useMemo(() => buildPositions(view), [view])
+  const value = open.reduce((s, p) => s + (p.valueEur ?? p.investedEur), 0)
+  const periods = useMemo(() => buildPeriods(view, buildEvolution(view)), [view])
+  const groups = data.kinds.filter((k) => data.instruments.some((i) => !i.isWatchlist && i.kindId === k.id))
+  const unlisted = data.instruments.filter((i) => i.kind === 'unlisted' && !i.isWatchlist)
+  const privateLabel = unlisted.length === 1 ? unlisted[0].name : 'No cotizadas'
+  const setFilter = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }))
+  const showFilters = tab === 'ahora' || tab === 'historico' || tab === 'dividendos'
+  const onEditValue = (p: Position) =>
+    setEditValuation({
+      instrumentId: p.instrument.id,
+      broker: p.broker,
+      date: p.valueDate ?? new Date().toISOString().slice(0, 10),
+      valueEur: p.valueEur ?? p.investedEur,
+      quantity: p.quantity,
+    })
+  const unread = data.signals.filter((s) => !s.isRead).length
+
+  const onDelete = async (op: Operation) => {
+    if (!window.confirm('¿Borrar esta operación?')) return
+    try {
+      await deleteOperation(op.id)
+      router.refresh()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se ha podido borrar.')
+    }
+  }
+  const onSignal = async (s: Signal, patch: { isRead?: boolean; isArchived?: boolean }) => {
+    try {
+      await setSignalState(s.id, patch)
+      router.refresh()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se ha podido guardar.')
+    }
+  }
+
+  const run = async (fn: () => Promise<void>) => {
+    try {
+      await fn()
+      router.refresh()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se ha podido guardar.')
+    }
+  }
+  const actions: SignalActions = {
+    onSignal,
+    onFollow: (s, subject) => run(() => followSignal(userId, { id: s.id, title: s.title, subject, instrumentId: s.instrumentId })),
+    onTopic: (t, patch) => run(() => updateTopic(t.id, patch)),
+  }
+  const signalsInstrument = signalsFor ? data.instruments.find((i) => i.id === signalsFor) : undefined
+
+  return (
+    <div className="min-h-[calc(100vh-4rem)] bg-[#EEF1F5] pb-32 text-[#121418]">
+      <div className="mb-5 bg-[#0E1A2E] px-4 pt-6 text-white sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-6">
+          <header className="flex flex-col gap-1">
+            <h1 className="text-[15px] font-semibold uppercase tracking-[0.14em] text-[#A6AAB2]">Inversiones</h1>
+            <p className="text-[40px] font-bold leading-none tracking-tight sm:text-[48px]" style={{ fontFamily: DISPLAY }}>
+              {fmtEur(value)}
+            </p>
+            <p className="text-[13px] text-[#A6AAB2]">
+              {filters.group === 'all' && filters.scope === 'current' ? 'Lo que vale hoy todo lo que tenemos' : `Lo que vale hoy · ${filters.group === 'all' ? 'todo' : data.kinds.find((k) => k.id === filters.group)?.name}`}
+            </p>
+          </header>
+
+          {periods.length > 0 && <p className="-mb-3 text-[12px] text-[#A6AAB2]">Lo que hemos ganado o perdido, sin contar el dinero que metemos o sacamos</p>}
+          {periods.length > 0 && (
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {periods.map((p) => (
+                <div key={p.key} className="rounded-2xl bg-white/[0.07] px-4 py-3">
+                  <dt className="text-[11px] uppercase tracking-[0.1em] text-[#A6AAB2]">{p.label}</dt>
+                  <dd className="mt-1 text-[22px] font-semibold leading-tight" style={{ fontFamily: DISPLAY, color: toneDark(p.gainEur) }}>
+                    {p.gainEur == null ? '—' : fmtSigned(p.gainEur)}
+                  </dd>
+                  <dd className="text-[13px] font-medium" style={{ color: toneDark(p.pct) }}>{p.pct == null ? '' : fmtPct(p.pct)}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+
+          <nav aria-label="Secciones de inversiones" className="-mb-px flex gap-6 overflow-x-auto">
+            {TABS.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => setTab(t.key)}
+                aria-current={tab === t.key ? 'page' : undefined}
+                className={`shrink-0 border-b-2 pb-3 pt-1 text-[13px] ${
+                  tab === t.key ? 'border-[#8EC5FF] font-semibold text-[#8EC5FF]' : 'border-transparent text-[#A6AAB2] hover:text-white'
+                }`}
+              >
+                {t.key === 'fever' ? privateLabel : t.label}
+                {t.key === 'agente' && unread > 0 && (
+                  <span className="ml-1.5 rounded-full bg-[#8EC5FF] px-1.5 py-0.5 text-[10px] font-bold text-[#121418]">{unread}</span>
+                )}
+              </button>
+            ))}
+          </nav>
+        </div>
+      </div>
+
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-4 sm:px-6 lg:px-8">
+        {error && (
+          <p role="alert" className="rounded-xl bg-[rgba(196,85,63,0.08)] p-3 text-sm text-[#A3442F]">
+            {error}
+          </p>
+        )}
+        {showFilters && (
+          <div className="flex flex-col gap-2 rounded-2xl bg-white p-3">
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              <ToggleChip active={filters.scope === 'current'} onClick={() => setFilter({ scope: 'current' })}>Solo lo que tengo hoy</ToggleChip>
+              <ToggleChip active={filters.scope === 'all'} onClick={() => setFilter({ scope: 'all' })}>Incluir lo ya vendido</ToggleChip>
+              <span className="mx-1 w-px shrink-0 bg-[rgba(18,20,24,0.12)]" />
+              <ToggleChip active={filters.group === 'all'} onClick={() => setFilter({ group: 'all' })}>Todos los tipos</ToggleChip>
+              {groups.map((g) => (
+                <ToggleChip key={g.id} active={filters.group === g.id} onClick={() => setFilter({ group: g.id })}>{g.name}</ToggleChip>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-[#5E636E]">
+              <label className="flex items-center gap-2">
+                Desde
+                <input type="date" className={`${inputClass} h-9 w-[150px] text-[13px]`} value={filters.from} onChange={(e) => setFilter({ from: e.target.value })} />
+              </label>
+              <label className="flex items-center gap-2">
+                Hasta
+                <input type="date" className={`${inputClass} h-9 w-[150px] text-[13px]`} value={filters.to} onChange={(e) => setFilter({ to: e.target.value })} />
+              </label>
+              {(filters.from || filters.to) && (
+                <button type="button" className="underline" onClick={() => setFilter({ from: '', to: '' })}>Quitar fechas</button>
+              )}
+            </div>
+          </div>
+        )}
+        {tab === 'ahora' && (
+          <SummaryTab
+            data={view}
+            open={open}
+            closed={closed}
+            showClosed={filters.scope === 'all'}
+            from={filters.from}
+            to={filters.to}
+            onEditValue={onEditValue}
+            onEditInstrument={setEditInstrument}
+            onShowSignals={setSignalsFor}
+          />
+        )}
+        {tab === 'historico' && <OperationsTab data={view} onDelete={onDelete} onEdit={setEditOperation} onShowSignals={setSignalsFor} from={filters.from} to={filters.to} />}
+        {tab === 'historico' && <BrokerSplit open={open} brokers={data.brokers} />}
+        {tab === 'dividendos' && <DividendsTab data={view} open={open} />}
+        {tab === 'ajustes' && <SettingsTab data={data} userId={userId} />}
+        {tab === 'fever' && <PrivateTab data={data} userId={userId} onEditOperation={setEditOperation} />}
+        {tab === 'agente' && <AgentTab data={data} actions={actions} />}
+        {tab === 'tesis' && <ThesisTab data={data} />}
+      </div>
+
+      <button
+        type="button"
+        onClick={() => setCapture(true)}
+        style={{ bottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
+        className="fixed right-5 z-50 flex h-14 items-center gap-2 rounded-full bg-[#0E1A2E] px-6 text-[14px] font-semibold text-white shadow-[0_8px_24px_rgba(0,0,0,0.25)] ring-2 ring-[#8EC5FF] lg:right-8"
+      >
+        <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} aria-hidden>
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        Apuntar
+      </button>
+
+      <CaptureSheet
+        open={capture || editOperation != null || editValuation != null}
+        onClose={() => {
+          setCapture(false)
+          setEditOperation(null)
+          setEditValuation(null)
+        }}
+        data={data}
+        positions={all.open}
+        userId={userId}
+        editOperation={editOperation}
+        editValuation={editValuation}
+      />
+      <InstrumentSheet instrument={editInstrument} kinds={data.kinds} onClose={() => setEditInstrument(null)} />
+      <Sheet open={signalsFor != null} onClose={() => setSignalsFor(null)} title={`Señales · ${signalsInstrument?.name ?? ''}`}>
+        {signalsFor && <InstrumentSignals instrumentId={signalsFor} data={data} actions={actions} />}
+      </Sheet>
+    </div>
+  )
+}

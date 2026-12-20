@@ -46,3 +46,23 @@ export function getWatchesSystemSection(brandCount: number): MyBrainSectionCard 
     metadata: `${brandCount} ${brandCount === 1 ? 'marca' : 'marcas'}`,
   }
 }
+
+export const INVESTMENTS_SYSTEM_SECTION_ID = 'system-investments'
+
+export function getInvestmentsSystemSection(instrumentCount: number): MyBrainSectionCard {
+  return {
+    id: INVESTMENTS_SYSTEM_SECTION_ID,
+    name: 'Inversiones',
+    description: 'Histórico de compras y ventas, lo que vale hoy, dividendos, costes y las señales del agente.',
+    href: '/mybrain/inversiones',
+    isSystemSection: true,
+    systemKey: 'investments',
+    logo: '📈',
+    color: null,
+    brainRegion: 'frontal_left',
+    brainPositionX: null,
+    brainPositionY: null,
+    entryCount: instrumentCount,
+    metadata: `${instrumentCount} ${instrumentCount === 1 ? 'inversión' : 'inversiones'}`,
+  }
+}
