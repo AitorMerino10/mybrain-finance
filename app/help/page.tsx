@@ -4,6 +4,7 @@ import Navigation from '@/components/Navigation'
 import { getUserFamilies } from '@/lib/family'
 import Link from 'next/link'
 import { isMyBrainFamilyAllowed } from '@/lib/mybrain/access'
+import OnboardingGuide from '@/components/onboarding/OnboardingGuide'
 
 export default async function HelpPage({
   searchParams,
@@ -58,39 +59,12 @@ export default async function HelpPage({
               <div>
                 <h1 className="text-2xl sm:text-3xl font-bold italic text-gray-900 mb-1.5">MyBrain</h1>
                 <p className="text-sm sm:text-base text-gray-500">
-                  Entiende el proyecto y sácale partido.
+                  Guía paso a paso para dejarlo todo listo y sacarle partido.
                 </p>
               </div>
             </div>
 
-            <section className="bg-slate-900 rounded-2xl shadow-sm border border-slate-700 p-5 sm:p-8 text-white space-y-3">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide">
-                  MyBrain Finance · v0
-                </span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-bold">
-                Tu vida financiera, ordenada y siempre a mano.
-              </h2>
-              <p className="text-sm sm:text-base text-white/80">
-                MyBrain Finance te muestra el pasado y el presente de tus ingresos y gastos dándote la oportunidad de identificar patrones 
-                y mejorar tus finanzas.
-              </p>
-              <div className="flex flex-col sm:flex-row gap-3 pt-2">
-                <Link
-                  href="/?action=new-transaction"
-                  className="inline-flex items-center justify-center rounded-xl bg-[#90EBD6] text-[#0d9488] px-4 py-2 text-sm font-semibold shadow-sm hover:bg-[#7DD3C1] transition-colors"
-                >
-                  Ir a Nueva Transacción
-                </Link>
-                <Link
-                  href="/analytics"
-                  className="inline-flex items-center justify-center rounded-xl border border-white/30 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 transition-colors"
-                >
-                  Explorar Analítica
-                </Link>
-              </div>
-            </section>
+            <OnboardingGuide idFamily={selectedFamilyId} />
 
             <section className="bg-gradient-to-r from-[#90EBD6]/15 to-[#7DD3C1]/15 rounded-2xl shadow-sm border border-[#90EBD6]/30 p-4 sm:p-6 space-y-3">
               <div className="flex items-center gap-2">
@@ -112,46 +86,6 @@ export default async function HelpPage({
 
             <section className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6 space-y-3">
               <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-                <span>Presentación de MyBrain Finance</span>
-                <span className="text-lg">🚀</span>
-              </h2>
-              <p className="text-sm sm:text-base text-gray-700 leading-relaxed">
-                Crea tantas familias como necesites: personal, empresa, conjunta o una única para todo.
-                Da acceso a quienes forman parte de este proyecto para que todos podáis registrar movimientos y
-                comprender los gastos conjuntos: parejas, padres, hijos, equipos...
-              </p>
-            </section>
-
-            <section className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6 space-y-4">
-              <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-                <span>Cómo empiezo a usarlo</span>
-                <span className="text-lg">🧭</span>
-              </h2>
-              <div className="grid gap-3 sm:grid-cols-3 text-sm sm:text-base text-gray-700 leading-relaxed">
-                <div className="rounded-xl border border-gray-100 bg-gray-50 p-4">
-                  <p className="text-xs font-semibold text-[#0d9488] mb-2">Paso 1</p>
-                  Configura categorías y subcategorías de ingresos y gastos según tus necesidades. Ordénalas en
-                  Configuración para encontrarlas antes.
-                </div>
-                <div className="rounded-xl border border-gray-100 bg-gray-50 p-4">
-                  <p className="text-xs font-semibold text-[#0d9488] mb-2">Paso 2</p>
-                  Utiliza tags para agrupar momentos concretos: viajes, eventos, bodas, proyectos. Añade tantas
-                  tags como quieras y obtén métricas específicas de cada grupo.
-                </div>
-                <div className="rounded-xl border border-gray-100 bg-gray-50 p-4">
-                  <p className="text-xs font-semibold text-[#0d9488] mb-2">Paso 3</p>
-                  Registra transacciones en segundos con Nueva Transacción o el botón &quot;+&quot; en móvil.
-                </div>
-              </div>
-              <div className="rounded-xl border border-[#90EBD6]/40 bg-[#90EBD6]/10 p-4 text-sm sm:text-base text-gray-700">
-                <span className="font-semibold text-[#0d9488]">Tip pro:</span> crea un atajo en tu móvil y añádelo a la
-                pantalla de bloqueo con el link de nueva transacción. Registrarás cada gasto al momento y evitarás
-                dolores de cabeza al final del mes.
-              </div>
-            </section>
-
-            <section className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6 space-y-3">
-              <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
                 <span>Exprímelo al máximo</span>
                 <span className="text-lg">📊</span>
               </h2>
@@ -159,6 +93,12 @@ export default async function HelpPage({
                 La analítica es donde MyBrain Finance brilla: identifica beneficios mensuales, categorías habituales,
                 picos de gasto y oportunidades reales de ahorro. Entender tu dinero es el primer paso para optimizarlo.
               </p>
+              <Link
+                href={`/analytics?family=${selectedFamilyId}`}
+                className="inline-flex min-h-[44px] items-center rounded-xl border border-[#0d9488] px-4 text-sm font-semibold text-[#0d9488] hover:bg-[#90EBD6]/15"
+              >
+                Explorar Analítica →
+              </Link>
             </section>
 
             <section className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6 space-y-3">
