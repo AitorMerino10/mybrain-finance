@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import type { AgentKey, InvestmentData, Report, Signal, Topic } from '@/lib/investments/types'
-import { AGENTS } from '@/lib/investments/agents'
+import { AGENTS, taskUrl } from '@/lib/investments/agents'
 import { Card, CardTitle, DISPLAY, Empty, Pill, ToggleChip, fmtDate } from './ui'
 
 const ACTION: Record<Signal['action'], { label: string; tone: 'up' | 'down' | 'mint' | 'warn' | 'neutral' | 'ink' }> = {
@@ -60,9 +60,20 @@ export function AgentTab({ data, actions }: { data: InvestmentData; actions: Sig
           const last = lastByAgent(key)
           return (
             <div key={key} className="rounded-xl bg-white px-3 py-2" title={AGENTS[key].description}>
-              <p className="truncate text-[13px] font-semibold" style={{ fontFamily: DISPLAY }}>
-                {AGENTS[key].label}
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="truncate text-[13px] font-semibold" style={{ fontFamily: DISPLAY }}>
+                  {AGENTS[key].label}
+                </p>
+                <a
+                  href={taskUrl(AGENTS[key].taskId)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Abre la tarea en Claude: pulsa «Run now» para lanzarla"
+                  className="shrink-0 rounded-full bg-[#0E1A2E] px-2.5 py-1 text-[11px] font-semibold text-white"
+                >
+                  ▶ Lanzar
+                </a>
+              </div>
               <p className="truncate text-[11px] text-[#5E636E]">
                 {AGENTS[key].schedule} ·{' '}
                 {last ? `última ${fmtDate(last, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'aún no ha trabajado'}
