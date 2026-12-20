@@ -1,10 +1,10 @@
 'use client'
 
 import { Fragment, useMemo, useState } from 'react'
-import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { Broker, Instrument, InvestmentData, Position } from '@/lib/investments/types'
 import { buildEvolution, netFlows, positionSeries } from '@/lib/investments/positions'
-import { buildMetrics, inDates, pointBreakdown, worstFirst, type PositionMetrics } from '@/lib/investments/analytics'
+import { KIND_GROUPS, buildMetrics, inDates, pointBreakdown, worstFirst, type PositionMetrics } from '@/lib/investments/analytics'
 import { BROKER_COLOR, BrokerBadge, C, Card, CardTitle, DISPLAY, Empty, OP_LABEL, Pill, ToggleChip, fmtDate, fmtEur, fmtNum, fmtPct, fmtSigned, toneOf } from './ui'
 
 export const KIND_LABEL: Record<string, string> = {
@@ -105,7 +105,8 @@ export function SummaryTab({
 
   return (
     <div className="flex flex-col gap-4">
-      <Card id="evolucion">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <Card id="evolucion" className="lg:col-span-2">
         <CardTitle
           right={
             rangeGain != null ? (
@@ -146,6 +147,8 @@ export function SummaryTab({
         </p>
         {breakdown && <Breakdown b={breakdown} onClose={() => setSelected(null)} />}
       </Card>
+      <KindSplit open={open} />
+      </div>
 
       {metrics.length > 0 && <Movers metrics={metrics} />}
 
@@ -543,6 +546,64 @@ export function BrokerSplit({ open }: { open: Position[] }) {
           </li>
         ))}
       </ul>
+    </Card>
+  )
+}
+
+const KIND_COLORS = ['#0E1A2E', '#4C8DF6', '#2BB3A3', '#E3A33B', '#8B6FD6', '#A6AAB2']
+
+/** Reparto del dinero por tipo de inversión. */
+function KindSplit({ open }: { open: Position[] }) {
+  const slices = KIND_GROUPS.map((g, i) => ({
+    key: g.key,
+    label: g.label,
+    color: KIND_COLORS[i % KIND_COLORS.length],
+    value: open.filter((p) => g.kinds.includes(p.instrument.kind)).reduce((s, p) => s + (p.valueEur ?? p.investedEur), 0),
+  })).filter((s) => s.value > 0)
+  const total = slices.reduce((s, x) => s + x.value, 0)
+  return (
+    <Card id="reparto">
+      <CardTitle>Reparto por tipo</CardTitle>
+      {total <= 0 ? (
+        <Empty>No hay nada que repartir con estos filtros.</Empty>
+      ) : (
+        <>
+          <div className="relative mx-auto h-48 w-48">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={slices} dataKey="value" nameKey="label" innerRadius="62%" outerRadius="100%" paddingAngle={1.5} stroke="none" isAnimationActive={false}>
+                  {slices.map((s) => (
+                    <Cell key={s.key} fill={s.color} />
+                  ))}
+                </Pie>
+                <Tooltip
+                  formatter={(v, name) => [`${fmtEur(Number(v))} · ${fmtPct(Number(v) / total).replace('+', '')}`, String(name)]}
+                  contentStyle={{ borderRadius: 12, border: '1px solid rgba(18,20,24,0.1)', fontSize: 12 }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+              <span className="text-[11px] text-[#5E636E]">Total</span>
+              <span className="text-[16px] font-semibold" style={{ fontFamily: DISPLAY }}>{fmtEur(total)}</span>
+            </div>
+          </div>
+          <ul className="mt-4 flex flex-col gap-2">
+            {slices
+              .sort((a, b) => b.value - a.value)
+              .map((s) => (
+                <li key={s.key} className="flex items-center justify-between gap-2 text-[13px]">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: s.color }} />
+                    <span className="truncate">{s.label}</span>
+                  </span>
+                  <span className="shrink-0" style={{ fontFamily: DISPLAY }}>
+                    {fmtEur(s.value)} <span className="text-[#5E636E]">· {fmtPct(s.value / total).replace('+', '')}</span>
+                  </span>
+                </li>
+              ))}
+          </ul>
+        </>
+      )}
     </Card>
   )
 }
