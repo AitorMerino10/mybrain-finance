@@ -2,6 +2,7 @@ import { formatCurrency } from '@/lib/format'
 import { sendPushToUser, type AdminClient, type PushPayload } from '@/lib/push'
 import { projectMonth } from '@/lib/forecast-math'
 import { upcomingOccurrences, type RecurringExpense } from '@/lib/recurring'
+import { computeMonthBudget } from '@/lib/month-budget'
 
 const TIME_ZONE = 'Europe/Madrid'
 const DEFAULT_WARN_PERCENT = 80
@@ -80,12 +81,6 @@ function dayOfMonth(date: string): number {
 function daysInMonthOf(month: string): number {
   const [year, m] = month.split('-').map(Number)
   return new Date(Date.UTC(year, m, 0)).getUTCDate()
-}
-
-function monthsBetween(startMonth: string, endMonthExclusive: string): number {
-  const [y1, m1] = startMonth.split('-').map(Number)
-  const [y2, m2] = endMonthExclusive.split('-').map(Number)
-  return Math.max(1, (y2 - y1) * 12 + (m2 - m1))
 }
 
 function monthLabel(month: string): string {
@@ -263,23 +258,7 @@ async function loadAlerts(admin: AdminClient, scope: AlertScope): Promise<Alert[
 
   /** Presupuesto del mes (suma de partidas vigentes, en equivalente mensual) y lo gastado en esas partidas. */
   const monthTotals = (idUser: string, month: string) => {
-    const inForce = versions.filter(
-      (version) => version.id_user === idUser && version.dt_start_month.slice(0, 7) <= month && (!version.dt_end_month || version.dt_end_month.slice(0, 7) > month)
-    )
-    const budget = inForce.reduce((sum, version) => {
-      const annual = typePeriodicity.get(version.id_budget_type) === 'annual'
-      if (!annual) return sum + version.ft_budget_amount
-      const months = version.is_period_amount && version.dt_end_month ? monthsBetween(version.dt_start_month.slice(0, 7), version.dt_end_month.slice(0, 7)) : 12
-      return sum + version.ft_budget_amount / months
-    }, 0)
-    const covered = new Set(inForce.map((version) => version.id_budget_type))
-    const spent = (shares.get(idUser) || [])
-      .filter((row) => {
-        if (row.month !== month) return false
-        const type = row.idBudgetType || (row.idSubcategory ? defaults.get(row.idSubcategory) : null)
-        return Boolean(type && covered.has(type))
-      })
-      .reduce((sum, row) => sum + row.amount, 0)
+    const { budget, spent } = computeMonthBudget({ versions, periodicity: typePeriodicity, defaults, shares: shares.get(idUser) || [], idUser, month })
     return { budget, spent }
   }
 
