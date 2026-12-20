@@ -300,7 +300,11 @@ function PrivateForm({
     setNote(editing?.note ?? '')
   }, [kind, editing])
 
+  // Bróker donde están estas acciones: el de sus movimientos o, si no hay, el primero de la lista.
+  const brokerId = data.operations.find((o) => o.instrumentId === company.id)?.broker ?? data.brokers[0]?.id ?? ''
+
   const save = async () => {
+    if (!brokerId) return setError('Crea primero un bróker en Configuración.')
     const n = parseNum(shares)
     const p = parseNum(price)
     const v = parseNum(companyValue)
@@ -314,7 +318,7 @@ function PrivateForm({
       if (kind === 'buy' || kind === 'sell') {
         await addOperation(userId, {
           instrumentId: company.id,
-          broker: 'other',
+          broker: brokerId,
           date,
           type: kind,
           quantity: n,
@@ -347,7 +351,7 @@ function PrivateForm({
         if (kind === 'exercise' && !editing && p != null) {
           await addOperation(userId, {
             instrumentId: company.id,
-            broker: 'other',
+            broker: brokerId,
             date,
             type: 'buy',
             quantity: n,
@@ -370,7 +374,7 @@ function PrivateForm({
       if (lastPrice != null && held > 0 && !s.missingQty) {
         await upsertValuation(userId, {
           instrumentId: company.id,
-          broker: 'other',
+          broker: brokerId,
           date,
           valueEur: Math.round(held * lastPrice * 100) / 100,
           quantity: held,

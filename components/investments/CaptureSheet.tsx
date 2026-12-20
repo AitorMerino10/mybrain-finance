@@ -2,21 +2,11 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import type { Broker, InstrumentKind, InvestmentData, Operation, OperationType, Position } from '@/lib/investments/types'
+import type { Broker, InvestmentData, Operation, OperationType, Position } from '@/lib/investments/types'
 import { addInstrument, addOperation, updateOperation, upsertValuation } from '@/lib/investments/mutations'
-import { BROKER_LABEL, Field, OP_LABEL, Sheet, ToggleChip, inputClass, primaryButton } from './ui'
+import { Field, OP_LABEL, Sheet, ToggleChip, inputClass, primaryButton } from './ui'
 
 const TYPES: OperationType[] = ['buy', 'sell', 'subscription', 'redemption', 'transfer_in', 'transfer_out', 'dividend', 'interest', 'fee', 'deposit', 'withdrawal']
-export const KINDS: { value: InstrumentKind; label: string }[] = [
-  { value: 'stock', label: 'Acción' },
-  { value: 'etf', label: 'ETF' },
-  { value: 'index_fund', label: 'Fondo indexado' },
-  { value: 'fund', label: 'Fondo de gestión activa' },
-  { value: 'money_market', label: 'Monetario' },
-  { value: 'fixed_income', label: 'Renta fija' },
-  { value: 'cash_account', label: 'Cuenta remunerada' },
-  { value: 'unlisted', label: 'Empresa no cotizada' },
-]
 const NEW = '__new__'
 
 const today = () => new Date().toISOString().slice(0, 10)
@@ -52,7 +42,8 @@ export function CaptureSheet({
   const router = useRouter()
   const [mode, setMode] = useState<'operation' | 'valuation'>('operation')
   const [instrumentId, setInstrumentId] = useState('')
-  const [broker, setBroker] = useState<Broker>('trade_republic')
+  const firstBroker = data.brokers[0]?.id ?? ''
+  const [broker, setBroker] = useState<Broker>(firstBroker)
   const [type, setType] = useState<OperationType>('buy')
   const [date, setDate] = useState(today())
   const [quantity, setQuantity] = useState('')
@@ -66,7 +57,7 @@ export function CaptureSheet({
   const [newName, setNewName] = useState('')
   const [newIsin, setNewIsin] = useState('')
   const [newTicker, setNewTicker] = useState('')
-  const [newKind, setNewKind] = useState<InstrumentKind>('stock')
+  const [newKind, setNewKind] = useState<string>(data.kinds[0]?.id ?? '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -135,6 +126,7 @@ export function CaptureSheet({
     const n = parseNum(net)
     const r = parseNum(pnl)
     if ([q, p, a, f, n, r].some((v) => Number.isNaN(v))) return setError('Hay algún número mal escrito.')
+    if (!broker) return setError('Elige el bróker. Puedes crear uno en Configuración.')
     if (!instrumentId) return setError('Elige el valor, fondo o cuenta.')
     if (instrumentId === NEW && !newName.trim()) return setError('Ponle nombre al valor nuevo.')
     if (a == null || a < 0) return setError(mode === 'valuation' ? 'Indica cuánto vale hoy.' : 'Indica el importe en euros.')
@@ -148,7 +140,7 @@ export function CaptureSheet({
           name: newName.trim(),
           isin: newIsin.trim().toUpperCase() || null,
           ticker: newTicker.trim().toUpperCase() || null,
-          kind: newKind,
+          kindId: newKind,
           currency: currency,
         })
       }
@@ -192,9 +184,9 @@ export function CaptureSheet({
           <ToggleChip active={mode === 'valuation'} onClick={() => setMode('valuation')}>Valor de hoy</ToggleChip>
         </div>}
 
-        <div className="flex gap-2">
-          {(['trade_republic', 'santander', 'other'] as Broker[]).map((b) => (
-            <ToggleChip key={b} active={broker === b} onClick={() => setBroker(b)}>{BROKER_LABEL[b]}</ToggleChip>
+        <div className="flex flex-wrap gap-2">
+          {data.brokers.map((b) => (
+            <ToggleChip key={b.id} active={broker === b.id} onClick={() => setBroker(b.id)}>{b.name}</ToggleChip>
           ))}
         </div>
 
@@ -223,9 +215,9 @@ export function CaptureSheet({
             </Field>
             <div className="col-span-2">
               <Field label="Tipo de inversión">
-                <select className={inputClass} value={newKind} onChange={(e) => setNewKind(e.target.value as InstrumentKind)}>
-                  {KINDS.map((k) => (
-                    <option key={k.value} value={k.value}>{k.label}</option>
+                <select className={inputClass} value={newKind} onChange={(e) => setNewKind(e.target.value)}>
+                  {data.kinds.map((k) => (
+                    <option key={k.id} value={k.id}>{k.name}</option>
                   ))}
                 </select>
               </Field>

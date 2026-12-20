@@ -1,8 +1,8 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import type { Broker, InvestmentData, Operation, OperationType } from '@/lib/investments/types'
-import { BROKER_LABEL, BrokerBadge, C, Card, DISPLAY, Empty, OP_LABEL, Pill, ToggleChip, fmtDate, fmtEur, fmtNum, fmtSigned, inputClass, toneOf } from './ui'
+import type { Broker, BrokerDef, InvestmentData, Operation, OperationType } from '@/lib/investments/types'
+import { BrokerBadge, brokerOf, C, Card, DISPLAY, Empty, OP_LABEL, Pill, ToggleChip, fmtDate, fmtEur, fmtNum, fmtSigned, inputClass, toneOf } from './ui'
 
 const GROUPS: { key: string; label: string; types: OperationType[] }[] = [
   { key: 'trades', label: 'Compras y ventas', types: ['buy', 'sell', 'subscription', 'redemption', 'transfer_in', 'transfer_out'] },
@@ -62,7 +62,7 @@ export function OperationsTab({
         <div className="flex gap-2 overflow-x-auto">
           <ToggleChip active={broker === 'all'} onClick={() => setBroker('all')}>Todos</ToggleChip>
           {brokers.map((b) => (
-            <ToggleChip key={b} active={broker === b} onClick={() => setBroker(b)}>{BROKER_LABEL[b]}</ToggleChip>
+            <ToggleChip key={b} active={broker === b} onClick={() => setBroker(b)}>{brokerOf(data.brokers, b).name}</ToggleChip>
           ))}
         </div>
       </div>
@@ -83,7 +83,7 @@ export function OperationsTab({
             <h2 className="mb-1 text-[15px] font-semibold text-[#5E636E]" style={{ fontFamily: DISPLAY }}>{year}</h2>
             <ul className="divide-y divide-[rgba(18,20,24,0.08)]">
               {ops.map((o) => (
-                <OperationRow key={o.id} op={o} name={names.get(o.instrumentId) ?? '—'} onDelete={() => onDelete(o)} onEdit={() => onEdit(o)} />
+                <OperationRow key={o.id} op={o} brokerDef={brokerOf(data.brokers, o.broker)} name={names.get(o.instrumentId) ?? '—'} onDelete={() => onDelete(o)} onEdit={() => onEdit(o)} />
               ))}
             </ul>
           </Card>
@@ -102,7 +102,7 @@ function Stat({ label, value, color }: { label: string; value: string; color?: s
   )
 }
 
-function OperationRow({ op, name, onDelete, onEdit }: { op: Operation; name: string; onDelete: () => void; onEdit: () => void }) {
+function OperationRow({ op, brokerDef, name, onDelete, onEdit }: { op: Operation; brokerDef: BrokerDef; name: string; onDelete: () => void; onEdit: () => void }) {
   const [open, setOpen] = useState(false)
   const sign = IN.includes(op.type) ? 'in' : OUT.includes(op.type) ? 'out' : 'other'
   const tone = op.type === 'buy' || op.type === 'subscription' ? 'mint' : op.type === 'sell' || op.type === 'redemption' ? 'ink' : 'neutral'
@@ -138,7 +138,7 @@ function OperationRow({ op, name, onDelete, onEdit }: { op: Operation; name: str
       {open && (
         <div className="mt-2 flex flex-col gap-1 rounded-xl bg-[#F7F7F5] p-3 text-[12.5px] text-[#3A3F48]">
           <div className="flex flex-wrap gap-2">
-            <BrokerBadge broker={op.broker} />
+            <BrokerBadge broker={brokerDef} />
           </div>
           {op.feesEur > 0 && <p>Comisiones: {fmtEur(op.feesEur, true)}</p>}
           {op.fxCostEur > 0 && <p>Margen de cambio: {fmtEur(op.fxCostEur, true)}</p>}

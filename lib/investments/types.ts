@@ -1,4 +1,10 @@
-export type Broker = 'santander' | 'trade_republic' | 'other'
+/** Id del bróker (pml_dim_inv_broker). Cada usuario tiene su lista. */
+export type Broker = string
+
+export type BrokerDef = { id: string; name: string; color: string; order: number }
+
+/** Tipo de inversión del usuario. base dice cómo se comporta en los cálculos. */
+export type KindDef = { id: string; name: string; base: InstrumentKind; color: string; order: number }
 
 export type InstrumentKind =
   | 'stock'
@@ -30,7 +36,10 @@ export type Instrument = {
   name: string
   isin: string | null
   ticker: string | null
+  /** Comportamiento (base del tipo) */
   kind: InstrumentKind
+  kindId: string
+  kindName: string
   currency: string
   terPct: number | null
   incentivePct: number | null
@@ -134,6 +143,8 @@ export type PrivateEvent = {
 }
 
 export type InvestmentData = {
+  brokers: BrokerDef[]
+  kinds: KindDef[]
   instruments: Instrument[]
   operations: Operation[]
   valuations: Valuation[]

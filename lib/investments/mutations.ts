@@ -49,7 +49,7 @@ export async function addOperation(userId: string, input: OperationInput) {
       supabase.from('gnp_fct_inv_operation').insert({
         id_user: userId,
         id_instrument: input.instrumentId,
-        ds_broker: input.broker,
+        id_broker: input.broker,
         dt_operation: input.date,
         ds_type: input.type,
         nu_quantity: input.quantity,
@@ -70,7 +70,7 @@ export async function addOperation(userId: string, input: OperationInput) {
 
 const operationRow = (input: OperationInput) => ({
   id_instrument: input.instrumentId,
-  ds_broker: input.broker,
+  id_broker: input.broker,
   dt_operation: input.date,
   ds_type: input.type,
   nu_quantity: input.quantity,
@@ -91,13 +91,13 @@ export async function updateOperation(id: string, input: OperationInput) {
 
 export async function updateInstrument(
   id: string,
-  input: { name: string; kind: string; isin: string | null; ticker: string | null; terPct: number | null; plan: string | null },
+  input: { name: string; kindId: string; isin: string | null; ticker: string | null; terPct: number | null; plan: string | null },
 ) {
   check(
     await withTimeout(
       supabase
         .from('pml_dim_inv_instrument')
-        .update({ ds_name: input.name, ds_kind: input.kind, ds_isin: input.isin, ds_ticker: input.ticker, nu_ter_pct: input.terPct, ds_plan: input.plan })
+        .update({ ds_name: input.name, id_kind: input.kindId, ds_isin: input.isin, ds_ticker: input.ticker, nu_ter_pct: input.terPct, ds_plan: input.plan })
         .eq('id_instrument', id),
     ),
   )
@@ -111,7 +111,7 @@ export type InstrumentInput = {
   name: string
   isin: string | null
   ticker: string | null
-  kind: string
+  kindId: string
   currency: string
   isWatchlist?: boolean
   note?: string | null
@@ -127,7 +127,7 @@ export async function addInstrument(userId: string, input: InstrumentInput): Pro
           ds_name: input.name,
           ds_isin: input.isin,
           ds_ticker: input.ticker,
-          ds_kind: input.kind,
+          id_kind: input.kindId,
           ds_currency: input.currency,
           is_watchlist: input.isWatchlist ?? false,
           ds_note: input.note ?? null,
@@ -149,7 +149,7 @@ export async function upsertValuation(
         {
           id_user: userId,
           id_instrument: input.instrumentId,
-          ds_broker: input.broker,
+          id_broker: input.broker,
           dt_valuation: input.date,
           nu_value_eur: input.valueEur,
           nu_quantity: input.quantity,
@@ -158,7 +158,7 @@ export async function upsertValuation(
           nu_invested_eur: input.investedEur,
           ds_source: 'Manual (mybrain)',
         },
-        { onConflict: 'id_user,id_instrument,ds_broker,dt_valuation' },
+        { onConflict: 'id_user,id_instrument,id_broker,dt_valuation' },
       ),
     ),
   )
@@ -205,4 +205,34 @@ export async function updatePrivateEvent(id: string, input: PrivateEventInput) {
 
 export async function deletePrivateEvent(id: string) {
   check(await withTimeout(supabase.from('gnp_fct_inv_private_event').delete().eq('id_event', id)))
+}
+
+// Listas configurables: brókers y tipos de inversión
+export type ListItemInput = { name: string; color: string; order: number }
+
+export async function addBroker(userId: string, input: ListItemInput) {
+  check(await withTimeout(supabase.from('pml_dim_inv_broker').insert({ id_user: userId, ds_name: input.name, ds_color: input.color, nu_order: input.order })))
+}
+export async function updateBroker(id: string, input: ListItemInput) {
+  check(await withTimeout(supabase.from('pml_dim_inv_broker').update({ ds_name: input.name, ds_color: input.color, nu_order: input.order }).eq('id_broker', id)))
+}
+export async function deleteBroker(id: string) {
+  check(await withTimeout(supabase.from('pml_dim_inv_broker').delete().eq('id_broker', id)))
+}
+export async function addKind(userId: string, input: ListItemInput & { base: string }) {
+  check(
+    await withTimeout(
+      supabase.from('pml_dim_inv_kind').insert({ id_user: userId, ds_name: input.name, ds_base: input.base, ds_color: input.color, nu_order: input.order }),
+    ),
+  )
+}
+export async function updateKind(id: string, input: ListItemInput & { base: string }) {
+  check(
+    await withTimeout(
+      supabase.from('pml_dim_inv_kind').update({ ds_name: input.name, ds_base: input.base, ds_color: input.color, nu_order: input.order }).eq('id_kind', id),
+    ),
+  )
+}
+export async function deleteKind(id: string) {
+  check(await withTimeout(supabase.from('pml_dim_inv_kind').delete().eq('id_kind', id)))
 }

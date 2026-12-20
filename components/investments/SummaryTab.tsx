@@ -2,21 +2,10 @@
 
 import { Fragment, useMemo, useState } from 'react'
 import { Area, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import type { Broker, Instrument, InvestmentData, Position } from '@/lib/investments/types'
+import type { BrokerDef, Instrument, InvestmentData, KindDef, Position } from '@/lib/investments/types'
 import { buildEvolution, netFlows, positionSeries } from '@/lib/investments/positions'
-import { KIND_GROUPS, buildMetrics, inDates, pointBreakdown, worstFirst, type PositionMetrics } from '@/lib/investments/analytics'
-import { BROKER_COLOR, BrokerBadge, C, Card, CardTitle, DISPLAY, Empty, OP_LABEL, Pill, ToggleChip, fmtDate, fmtEur, fmtNum, fmtPct, fmtSigned, toneOf } from './ui'
-
-export const KIND_LABEL: Record<string, string> = {
-  stock: 'Acción',
-  fund: 'Fondo',
-  index_fund: 'Fondo indexado',
-  etf: 'ETF',
-  money_market: 'Monetario',
-  fixed_income: 'Renta fija',
-  cash_account: 'Cuenta remunerada',
-  unlisted: 'No cotiza',
-}
+import { buildMetrics, inDates, pointBreakdown, worstFirst, type PositionMetrics } from '@/lib/investments/analytics'
+import { BrokerBadge, brokerOf, C, Card, CardTitle, DISPLAY, Empty, OP_LABEL, Pill, ToggleChip, fmtDate, fmtEur, fmtNum, fmtPct, fmtSigned, toneOf } from './ui'
 
 const RANGES = [
   { key: '1m', label: '1 mes', days: 31 },
@@ -147,7 +136,7 @@ export function SummaryTab({
         </p>
         {breakdown && <Breakdown b={breakdown} onClose={() => setSelected(null)} />}
       </Card>
-      <KindSplit open={open} />
+      <KindSplit open={open} kinds={data.kinds} />
       </div>
 
       {metrics.length > 0 && <Movers metrics={metrics} />}
@@ -260,7 +249,7 @@ function PositionsTable({
                   <td className="sticky left-0 max-w-[220px] bg-white px-4 py-2.5 sm:px-5">
                     <p className="truncate text-[14px] font-semibold">{p.instrument.name}</p>
                     <p className="text-[11.5px] text-[#5E636E]">
-                      {KIND_LABEL[p.instrument.kind] ?? p.instrument.kind} · {fmtPct(weight).replace('+', '')}
+                      {p.instrument.kindName} · {fmtPct(weight).replace('+', '')}
                     </p>
                   </td>
                   <td className="px-2 py-2.5 text-right text-[14px] font-semibold" style={{ fontFamily: DISPLAY }}>
@@ -307,7 +296,7 @@ function PositionDetail({
     <div className="rounded-xl bg-[#F7F7F5] p-3">
       {series.length >= 2 ? <EvolutionChart points={series} height="h-40" /> : <p className="text-[12.5px] text-[#5E636E]">Aún no hay suficientes fotos de esta posición.</p>}
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[#3A3F48]">
-        <BrokerBadge broker={p.broker} />
+        <BrokerBadge broker={brokerOf(data.brokers, p.broker)} />
         {p.quantity != null && p.quantity > 0 && <span>{fmtNum(p.quantity)} títulos</span>}
         {p.valueDate && <span>Valor a {fmtDate(p.valueDate)}</span>}
         {p.dividendsEur > 0 && <span>Dividendos {fmtEur(p.dividendsEur)}</span>}
@@ -516,10 +505,10 @@ export function EvolutionChart({
 }
 
 /** Reparto por bróker (va en el histórico, no en la principal). */
-export function BrokerSplit({ open }: { open: Position[] }) {
-  const byBroker = (['santander', 'trade_republic', 'other'] as Broker[])
+export function BrokerSplit({ open, brokers }: { open: Position[]; brokers: BrokerDef[] }) {
+  const byBroker = brokers
     .map((b) => {
-      const list = open.filter((p) => p.broker === b)
+      const list = open.filter((p) => p.broker === b.id)
       return { broker: b, value: list.reduce((s, p) => s + (p.valueEur ?? p.investedEur), 0), count: list.length }
     })
     .filter((b) => b.count > 0)
@@ -530,12 +519,12 @@ export function BrokerSplit({ open }: { open: Position[] }) {
       <CardTitle>Dónde está el dinero</CardTitle>
       <div className="flex h-2.5 w-full overflow-hidden rounded-full">
         {byBroker.map((b) => (
-          <div key={b.broker} style={{ width: `${(b.value / total) * 100}%`, background: BROKER_COLOR[b.broker] }} />
+          <div key={b.broker.id} style={{ width: `${(b.value / total) * 100}%`, background: b.broker.color }} />
         ))}
       </div>
       <ul className="mt-3 flex flex-col gap-1.5">
         {byBroker.map((b) => (
-          <li key={b.broker} className="flex items-center justify-between gap-2 text-sm">
+          <li key={b.broker.id} className="flex items-center justify-between gap-2 text-sm">
             <span className="flex items-center gap-2">
               <BrokerBadge broker={b.broker} />
               <Pill>{b.count} posiciones</Pill>
@@ -550,16 +539,16 @@ export function BrokerSplit({ open }: { open: Position[] }) {
   )
 }
 
-const KIND_COLORS = ['#0E1A2E', '#4C8DF6', '#2BB3A3', '#E3A33B', '#8B6FD6', '#A6AAB2']
-
 /** Reparto del dinero por tipo de inversión. */
-function KindSplit({ open }: { open: Position[] }) {
-  const slices = KIND_GROUPS.map((g, i) => ({
-    key: g.key,
-    label: g.label,
-    color: KIND_COLORS[i % KIND_COLORS.length],
-    value: open.filter((p) => g.kinds.includes(p.instrument.kind)).reduce((s, p) => s + (p.valueEur ?? p.investedEur), 0),
-  })).filter((s) => s.value > 0)
+function KindSplit({ open, kinds }: { open: Position[]; kinds: KindDef[] }) {
+  const slices = kinds
+    .map((k) => ({
+      key: k.id,
+      label: k.name,
+      color: k.color,
+      value: open.filter((p) => p.instrument.kindId === k.id).reduce((s, p) => s + (p.valueEur ?? p.investedEur), 0),
+    }))
+    .filter((s) => s.value > 0)
   const total = slices.reduce((s, x) => s + x.value, 0)
   return (
     <Card id="reparto">

@@ -14,7 +14,8 @@ import { ThesisTab } from './ThesisTab'
 import { CaptureSheet, type ValuationEdit } from './CaptureSheet'
 import { InstrumentSheet } from './InstrumentSheet'
 import { PrivateTab } from './PrivateTab'
-import { DEFAULT_FILTERS, KIND_GROUPS, filterData, type Filters } from '@/lib/investments/analytics'
+import { SettingsTab } from './SettingsTab'
+import { DEFAULT_FILTERS, filterData, type Filters } from '@/lib/investments/analytics'
 import { DISPLAY, ToggleChip, fmtEur, fmtPct, fmtSigned, inputClass } from './ui'
 
 const GAIN = '#90EBD6'
@@ -28,6 +29,7 @@ const TABS = [
   { key: 'fever', label: 'Fever' },
   { key: 'agente', label: 'Noticias y señales' },
   { key: 'tesis', label: 'Tesis y reglas' },
+  { key: 'ajustes', label: 'Configuración' },
 ] as const
 type TabKey = (typeof TABS)[number]['key']
 
@@ -60,7 +62,9 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
   const { open, closed } = useMemo(() => buildPositions(view), [view])
   const value = open.reduce((s, p) => s + (p.valueEur ?? p.investedEur), 0)
   const periods = useMemo(() => buildPeriods(view, buildEvolution(view)), [view])
-  const groups = KIND_GROUPS.filter((g) => data.instruments.some((i) => !i.isWatchlist && g.kinds.includes(i.kind)))
+  const groups = data.kinds.filter((k) => data.instruments.some((i) => !i.isWatchlist && i.kindId === k.id))
+  const unlisted = data.instruments.filter((i) => i.kind === 'unlisted' && !i.isWatchlist)
+  const privateLabel = unlisted.length === 1 ? unlisted[0].name : 'No cotizadas'
   const setFilter = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }))
   const showFilters = tab === 'ahora' || tab === 'historico' || tab === 'dividendos'
   const onEditValue = (p: Position) =>
@@ -101,7 +105,7 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
               {fmtEur(value)}
             </p>
             <p className="text-[13px] text-[#A6AAB2]">
-              {filters.group === 'all' && filters.scope === 'current' ? 'Lo que vale hoy todo lo que tenemos' : `Lo que vale hoy · ${filters.group === 'all' ? 'todo' : KIND_GROUPS.find((g) => g.key === filters.group)?.label}`}
+              {filters.group === 'all' && filters.scope === 'current' ? 'Lo que vale hoy todo lo que tenemos' : `Lo que vale hoy · ${filters.group === 'all' ? 'todo' : data.kinds.find((k) => k.id === filters.group)?.name}`}
             </p>
           </header>
 
@@ -131,7 +135,7 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
                   tab === t.key ? 'border-[#8EC5FF] font-semibold text-[#8EC5FF]' : 'border-transparent text-[#A6AAB2] hover:text-white'
                 }`}
               >
-                {t.label}
+                {t.key === 'fever' ? privateLabel : t.label}
                 {t.key === 'agente' && unread > 0 && (
                   <span className="ml-1.5 rounded-full bg-[#8EC5FF] px-1.5 py-0.5 text-[10px] font-bold text-[#121418]">{unread}</span>
                 )}
@@ -155,7 +159,7 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
               <span className="mx-1 w-px shrink-0 bg-[rgba(18,20,24,0.12)]" />
               <ToggleChip active={filters.group === 'all'} onClick={() => setFilter({ group: 'all' })}>Todos los tipos</ToggleChip>
               {groups.map((g) => (
-                <ToggleChip key={g.key} active={filters.group === g.key} onClick={() => setFilter({ group: g.key })}>{g.label}</ToggleChip>
+                <ToggleChip key={g.id} active={filters.group === g.id} onClick={() => setFilter({ group: g.id })}>{g.name}</ToggleChip>
               ))}
             </div>
             <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-[#5E636E]">
@@ -186,8 +190,9 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
           />
         )}
         {tab === 'historico' && <OperationsTab data={view} onDelete={onDelete} onEdit={setEditOperation} from={filters.from} to={filters.to} />}
-        {tab === 'historico' && <BrokerSplit open={open} />}
+        {tab === 'historico' && <BrokerSplit open={open} brokers={data.brokers} />}
         {tab === 'dividendos' && <DividendsTab data={view} open={open} />}
+        {tab === 'ajustes' && <SettingsTab data={data} userId={userId} />}
         {tab === 'fever' && <PrivateTab data={data} userId={userId} onEditOperation={setEditOperation} />}
         {tab === 'agente' && <AgentTab data={data} onSignal={onSignal} />}
         {tab === 'tesis' && <ThesisTab data={data} />}
@@ -218,7 +223,7 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
         editOperation={editOperation}
         editValuation={editValuation}
       />
-      <InstrumentSheet instrument={editInstrument} onClose={() => setEditInstrument(null)} />
+      <InstrumentSheet instrument={editInstrument} kinds={data.kinds} onClose={() => setEditInstrument(null)} />
     </div>
   )
 }

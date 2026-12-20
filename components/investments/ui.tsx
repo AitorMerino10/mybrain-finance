@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import type { ReactNode } from 'react'
-import type { Broker, OperationType } from '@/lib/investments/types'
+import type { BrokerDef, OperationType } from '@/lib/investments/types'
 
 // Estilo mybrain: gris claro, tarjetas blancas, tinta y menta. El rojo solo para pérdidas, y suave.
 export const C = {
@@ -19,8 +19,8 @@ export const C = {
 
 export const DISPLAY = "'Space Grotesk', system-ui, sans-serif"
 
-export const BROKER_LABEL: Record<Broker, string> = { santander: 'Santander', trade_republic: 'Trade Republic', other: 'Otro' }
-export const BROKER_COLOR: Record<Broker, string> = { santander: '#5E636E', trade_republic: C.ink, other: '#A6AAB2' }
+/** Nombre y color del bróker a partir de su id. */
+export const brokerOf = (brokers: BrokerDef[], id: string): BrokerDef => brokers.find((b) => b.id === id) ?? { id, name: '—', color: '#A6AAB2', order: 99 }
 
 export const OP_LABEL: Record<OperationType, string> = {
   buy: 'Compra',
@@ -68,15 +68,15 @@ export function CardTitle({ children, right }: { children: ReactNode; right?: Re
   )
 }
 
-export function BrokerBadge({ broker }: { broker: Broker }) {
-  const color = BROKER_COLOR[broker]
+export function BrokerBadge({ broker }: { broker: BrokerDef }) {
+  const color = broker.color
   return (
     <span
       className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium"
       style={{ color, background: 'rgba(18,20,24,0.06)' }}
     >
       <span className="h-1.5 w-1.5 rounded-full" style={{ background: color }} />
-      {BROKER_LABEL[broker]}
+      {broker.name}
     </span>
   )
 }

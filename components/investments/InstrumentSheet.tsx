@@ -2,16 +2,15 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import type { Instrument, InstrumentKind } from '@/lib/investments/types'
+import type { Instrument, KindDef } from '@/lib/investments/types'
 import { updateInstrument } from '@/lib/investments/mutations'
-import { KINDS } from './CaptureSheet'
 import { Field, Sheet, inputClass, primaryButton } from './ui'
 
 /** Editar los datos de una inversión: nombre, tipo, ISIN, ticker, coste anual y plan. */
-export function InstrumentSheet({ instrument, onClose }: { instrument: Instrument | null; onClose: () => void }) {
+export function InstrumentSheet({ instrument, kinds, onClose }: { instrument: Instrument | null; kinds: KindDef[]; onClose: () => void }) {
   const router = useRouter()
   const [name, setName] = useState('')
-  const [kind, setKind] = useState<InstrumentKind>('stock')
+  const [kind, setKind] = useState<string>('')
   const [isin, setIsin] = useState('')
   const [ticker, setTicker] = useState('')
   const [ter, setTer] = useState('')
@@ -22,7 +21,7 @@ export function InstrumentSheet({ instrument, onClose }: { instrument: Instrumen
   useEffect(() => {
     if (!instrument) return
     setName(instrument.name)
-    setKind(instrument.kind)
+    setKind(instrument.kindId)
     setIsin(instrument.isin ?? '')
     setTicker(instrument.ticker ?? '')
     setTer(instrument.terPct != null ? String(instrument.terPct).replace('.', ',') : '')
@@ -40,7 +39,7 @@ export function InstrumentSheet({ instrument, onClose }: { instrument: Instrumen
     try {
       await updateInstrument(instrument.id, {
         name: name.trim(),
-        kind,
+        kindId: kind,
         isin: isin.trim().toUpperCase() || null,
         ticker: ticker.trim().toUpperCase() || null,
         terPct: terNum,
@@ -62,9 +61,9 @@ export function InstrumentSheet({ instrument, onClose }: { instrument: Instrumen
           <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
         <Field label="Tipo de inversión">
-          <select className={inputClass} value={kind} onChange={(e) => setKind(e.target.value as InstrumentKind)}>
-            {KINDS.map((k) => (
-              <option key={k.value} value={k.value}>{k.label}</option>
+          <select className={inputClass} value={kind} onChange={(e) => setKind(e.target.value)}>
+            {kinds.map((k) => (
+              <option key={k.id} value={k.id}>{k.name}</option>
             ))}
           </select>
         </Field>

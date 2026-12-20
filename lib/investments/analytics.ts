@@ -1,15 +1,5 @@
-import type { InstrumentKind, InvestmentData, OperationType, Position } from './types'
+import type { InvestmentData, OperationType, Position } from './types'
 import { buildLedgers, positionKey } from './positions'
-
-/** Tipos de inversión agrupados para filtrar. */
-export const KIND_GROUPS: { key: string; label: string; kinds: InstrumentKind[] }[] = [
-  { key: 'stock', label: 'Acciones', kinds: ['stock'] },
-  { key: 'fund', label: 'Fondos', kinds: ['fund', 'index_fund'] },
-  { key: 'etf', label: 'ETF', kinds: ['etf'] },
-  { key: 'fixed', label: 'Monetarios y renta fija', kinds: ['money_market', 'fixed_income'] },
-  { key: 'cash', label: 'Cuenta remunerada', kinds: ['cash_account'] },
-  { key: 'unlisted', label: 'No cotizadas', kinds: ['unlisted'] },
-]
 
 export type Scope = 'current' | 'all'
 export type Filters = { group: string; scope: Scope; from: string; to: string }
@@ -20,15 +10,16 @@ export const DEFAULT_FILTERS: Filters = { group: 'all', scope: 'current', from: 
  * Las fechas se aplican después, sobre la serie y el histórico.
  */
 export function filterData(data: InvestmentData, filters: Filters, openKeys: Set<string>): InvestmentData {
-  const kinds = filters.group === 'all' ? null : KIND_GROUPS.find((g) => g.key === filters.group)?.kinds ?? null
+  // filters.group es el id del tipo de inversión del usuario, o 'all'
+  const kindId = filters.group === 'all' ? null : filters.group
   const keep = (instrumentId: string, broker: string) => {
     const inst = data.instruments.find((i) => i.id === instrumentId)
     if (!inst) return false
-    if (kinds && !kinds.includes(inst.kind)) return false
+    if (kindId && inst.kindId !== kindId) return false
     if (filters.scope === 'current' && !openKeys.has(`${instrumentId}|${broker}`)) return false
     return true
   }
-  const instruments = data.instruments.filter((i) => !kinds || kinds.includes(i.kind))
+  const instruments = data.instruments.filter((i) => !kindId || i.kindId === kindId)
   return {
     ...data,
     instruments,

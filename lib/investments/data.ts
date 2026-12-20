@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { AgentKey, Broker, InvestmentData, InstrumentKind, OperationType, PrivateEventType } from './types'
+import type { AgentKey, Broker, BrokerDef, InvestmentData, InstrumentKind, KindDef, OperationType, PrivateEventType } from './types'
 
 // Las tablas de inversiones aún no están en los tipos generados de Supabase.
 type Loose = SupabaseClient
@@ -10,6 +10,33 @@ const str = (v: unknown) => (v === null || v === undefined ? null : String(v))
 
 export async function getInvestmentData(client: SupabaseClient<never> | SupabaseClient, userId: string): Promise<InvestmentData> {
   const supabase = client as unknown as Loose
+  const loadLists = () =>
+    Promise.all([
+      supabase.from('pml_dim_inv_broker').select('*').eq('id_user', userId).order('nu_order').order('ds_name'),
+      supabase.from('pml_dim_inv_kind').select('*').eq('id_user', userId).order('nu_order').order('ds_name'),
+    ])
+  let [brokerRows, kindRows] = await loadLists()
+  if (brokerRows.error) throw brokerRows.error
+  if (kindRows.error) throw kindRows.error
+  // Usuario nuevo: listas por defecto
+  if ((brokerRows.data ?? []).length === 0 || (kindRows.data ?? []).length === 0) {
+    await supabase.rpc('inv_seed_defaults')
+    ;[brokerRows, kindRows] = await loadLists()
+  }
+  const brokers: BrokerDef[] = ((brokerRows.data ?? []) as Row[]).map((b) => ({
+    id: String(b.id_broker),
+    name: String(b.ds_name),
+    color: String(b.ds_color ?? '#5E636E'),
+    order: Number(b.nu_order ?? 0),
+  }))
+  const kinds: KindDef[] = ((kindRows.data ?? []) as Row[]).map((k) => ({
+    id: String(k.id_kind),
+    name: String(k.ds_name),
+    base: k.ds_base as InstrumentKind,
+    color: String(k.ds_color ?? '#5E636E'),
+    order: Number(k.nu_order ?? 0),
+  }))
+  const kindById = new Map(kinds.map((k) => [k.id, k]))
   const [instruments, operations, valuations, theses, rules, signals, reports, privateEvents] = await Promise.all([
     supabase.from('pml_dim_inv_instrument').select('*').eq('id_user', userId).order('ds_name'),
     supabase.from('gnp_fct_inv_operation').select('*').eq('id_user', userId).order('dt_operation', { ascending: false }).order('dt_created', { ascending: false }),
@@ -28,12 +55,16 @@ export async function getInvestmentData(client: SupabaseClient<never> | Supabase
   const rows = (r: { data: unknown }) => (r.data ?? []) as Row[]
 
   return {
+    brokers,
+    kinds,
     instruments: rows(instruments).map((i) => ({
       id: String(i.id_instrument),
       name: String(i.ds_name),
       isin: str(i.ds_isin),
       ticker: str(i.ds_ticker),
-      kind: i.ds_kind as InstrumentKind,
+      kind: kindById.get(String(i.id_kind))?.base ?? 'stock',
+      kindId: String(i.id_kind),
+      kindName: kindById.get(String(i.id_kind))?.name ?? '—',
       currency: String(i.ds_currency ?? 'EUR'),
       terPct: num(i.nu_ter_pct),
       incentivePct: num(i.nu_incentive_pct),
@@ -44,7 +75,7 @@ export async function getInvestmentData(client: SupabaseClient<never> | Supabase
     operations: rows(operations).map((o) => ({
       id: String(o.id_operation),
       instrumentId: String(o.id_instrument),
-      broker: o.ds_broker as Broker,
+      broker: String(o.id_broker) as Broker,
       date: String(o.dt_operation),
       isDateApprox: Boolean(o.is_date_approx),
       type: o.ds_type as OperationType,
@@ -62,7 +93,7 @@ export async function getInvestmentData(client: SupabaseClient<never> | Supabase
     })),
     valuations: rows(valuations).map((v) => ({
       instrumentId: String(v.id_instrument),
-      broker: v.ds_broker as Broker,
+      broker: String(v.id_broker) as Broker,
       date: String(v.dt_valuation),
       quantity: num(v.nu_quantity),
       price: num(v.nu_price),
