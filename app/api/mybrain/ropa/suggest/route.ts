@@ -74,8 +74,8 @@ export async function POST(request: Request) {
   const { ownerId } = await getSectionSharing(supabase, user.id, 'ropa', requested)
   if (requested && ownerId !== requested) return NextResponse.json({ error: 'Ya no puedes ver esas marcas. Recarga la página.' }, { status: 403 })
   const [data, previous] = await Promise.all([
-    getFashionData(supabase, ownerId, user.id),
-    db.from('pml_dim_fashion_suggestion').select('ds_name').eq('id_user', user.id),
+    getFashionData(supabase, ownerId),
+    db.from('pml_dim_fashion_suggestion').select('ds_name').eq('id_user', ownerId),
   ])
   if (previous.error) return NextResponse.json({ error: 'No he podido leer tus marcas' }, { status: 500 })
 
@@ -125,7 +125,7 @@ export async function POST(request: Request) {
   const rows = checked
     .filter((b): b is RawBrand => b !== null)
     .map((b) => ({
-      id_user: user.id,
+      id_user: ownerId,
       ds_name: b.name.trim().slice(0, 80),
       ds_reason: b.reason.trim().slice(0, 300) || null,
       ds_url: b.url,
@@ -134,7 +134,7 @@ export async function POST(request: Request) {
       ds_city: b.city?.trim().slice(0, 80) || null,
       ds_address: b.address?.trim().slice(0, 200) || null,
     }))
-  // Quedan en el histórico de quien busca, aunque se parta de la ropa de otra persona.
+  // Quedan en el histórico de la persona cuyas marcas se miran, busque quien busque.
   if (rows.length) {
     const { error } = await db.from('pml_dim_fashion_suggestion').insert(rows)
     if (error) return NextResponse.json({ error: 'No he podido guardar las recomendaciones' }, { status: 500 })

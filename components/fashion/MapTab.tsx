@@ -5,8 +5,8 @@ import { normalizeText } from '@/lib/fashion/constants'
 import { saveStorePoint } from '@/lib/fashion/mutations'
 import type { FashionBrand, FashionData, FashionStore } from '@/lib/fashion/types'
 import { isGoogleMapsConfigured, loadGoogleMaps } from '@/lib/google-maps'
-import { type Filters } from './filters'
-import { BODY, Pill } from './ui'
+import { matchingStores, type Filters } from './filters'
+import { BODY } from './ui'
 import { useReload } from './useFashionData'
 
 type Point = { latitude: number; longitude: number }
@@ -37,7 +37,7 @@ function writeCache(cache: Cache) {
   }
 }
 
-/** `brands` ya viene filtrado; aquí se pinta cada tienda con el color de la categoría de su marca. */
+/** `brands` ya viene filtrado; de cada marca se pintan solo las tiendas que cumplen los filtros. */
 export function MapTab({
   data,
   brands,
@@ -49,10 +49,9 @@ export function MapTab({
   brands: FashionBrand[]
   filters: Filters
   readOnly?: boolean
-  onOpen: (brandId: string) => void
+  onOpen: (brandId: string, storeId: string) => void
 }) {
   const reload = useReload()
-  const [city, setCity] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
   const [mapError, setMapError] = useState<string | null>(isGoogleMapsConfigured ? null : 'Falta configurar la clave de Google Maps.')
   // Puntos encontrados en esta visita (los guardados ya vienen en la tienda)
@@ -69,15 +68,13 @@ export function MapTab({
   const rows = useMemo<Row[]>(
     () =>
       brands.flatMap((brand) =>
-        brand.stores
-          .filter((s) => (!filters.onlySpain || s.countryCode === 'ES') && (!filters.cities.length || filters.cities.includes(s.city)))
-          .map((store) => ({
-            brand,
-            store,
-            point: store.latitude != null && store.longitude != null ? { latitude: store.latitude, longitude: store.longitude } : found[store.id] ?? null,
-          })),
+        matchingStores(brand, filters).map((store) => ({
+          brand,
+          store,
+          point: store.latitude != null && store.longitude != null ? { latitude: store.latitude, longitude: store.longitude } : found[store.id] ?? null,
+        })),
       ),
-    [brands, filters.onlySpain, filters.cities, found],
+    [brands, filters, found],
   )
 
   const cities = useMemo(() => {
@@ -85,8 +82,6 @@ export function MapTab({
     rows.forEach((r) => map.set(r.store.city, [...(map.get(r.store.city) ?? []), r]))
     return Array.from(map.entries()).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'es'))
   }, [rows])
-
-  const activeCity = city && cities.some(([c]) => c === city) ? city : null
 
   useEffect(() => {
     if (!isGoogleMapsConfigured) return
@@ -205,7 +200,7 @@ export function MapTab({
         letter.style.cssText = `position:absolute;top:0;left:0;width:36px;height:36px;display:flex;align-items:center;justify-content:center;font:700 19px ${BODY};color:#fff`
         el.append(pin, letter)
         const marker = new AdvancedMarkerElement({ map, position: { lat: point.latitude, lng: point.longitude }, content: el, title: `${brand.name} · ${store.address ?? store.city}` })
-        marker.addListener('click', () => onOpenRef.current(brand.id))
+        marker.addListener('click', () => onOpenRef.current(brand.id, store.id))
         markersRef.current.push(marker)
       })
     })()
@@ -214,9 +209,9 @@ export function MapTab({
     }
   }, [rows, ready])
 
-  // Encuadre: la ciudad elegida o todas las tiendas que se ven
+  // Encuadre: todas las tiendas que se ven
   const frame = rows
-    .filter((r) => r.point && (!activeCity || r.store.city === activeCity))
+    .filter((r) => r.point)
     .map((r) => `${r.point!.latitude},${r.point!.longitude}`)
     .join('|')
   useEffect(() => {
@@ -232,8 +227,6 @@ export function MapTab({
     points.forEach(([lat, lng]) => bounds.extend({ lat, lng }))
     map.fitBounds(bounds, 48)
   }, [frame, ready])
-
-  const list = activeCity ? cities.filter(([c]) => c === activeCity) : cities
 
   return (
     <div className="flex flex-col gap-4">
@@ -253,22 +246,10 @@ export function MapTab({
       </div>
 
       {cities.length === 0 ? (
-        <p className="py-8 text-center text-[16px] text-[#6F5F50]">Ninguna de estas marcas tiene tienda apuntada.</p>
+        <p className="py-8 text-center text-[16px] text-[#6F5F50]">No hay tiendas apuntadas con estos filtros.</p>
       ) : (
-        <>
-          {cities.length > 1 && (
-            <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
-              <div className="flex w-max gap-2 sm:w-auto sm:flex-wrap" role="group" aria-label="Ir a una ciudad">
-                {cities.map(([c, items]) => (
-                  <Pill key={c} active={activeCity === c} onClick={() => setCity(activeCity === c ? null : c)}>
-                    {c} <span className="opacity-70">{items.length}</span>
-                  </Pill>
-                ))}
-              </div>
-            </div>
-          )}
           <div className="grid gap-x-6 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
-            {list.map(([c, items]) => (
+            {cities.map(([c, items]) => (
               <section key={c}>
                 <h2 className="mb-2 text-[20px] font-semibold">
                   {c}
@@ -276,7 +257,7 @@ export function MapTab({
                 <ul className="divide-y divide-[#EFE6DA] overflow-hidden rounded-xl bg-white ring-1 ring-[#EFE6DA]">
                   {items.map(({ brand, store }) => (
                     <li key={store.id}>
-                      <button type="button" onClick={() => onOpen(brand.id)} className="block w-full px-4 py-3 text-left hover:bg-[#FBF5EC]">
+                      <button type="button" onClick={() => onOpen(brand.id, store.id)} className="block w-full px-4 py-3 text-left hover:bg-[#FBF5EC]">
                         <span className="block text-[16px]">{brand.name}</span>
                         <span className="block text-[14px] text-[#6F5F50]">{store.address ?? 'Dirección por completar'}</span>
                       </button>
@@ -286,7 +267,6 @@ export function MapTab({
               </section>
             ))}
           </div>
-        </>
       )}
     </div>
   )

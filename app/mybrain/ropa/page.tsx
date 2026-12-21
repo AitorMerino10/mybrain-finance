@@ -17,7 +17,7 @@ export default async function RopaPage({ searchParams }: { searchParams: { ver?:
 
   let data
   try {
-    data = await getFashionData(supabase, sharing.ownerId, user.id)
+    data = await getFashionData(supabase, sharing.ownerId)
   } catch (error) {
     // Tablas aún no creadas en Supabase.
     const code = (error as { code?: string })?.code
@@ -40,7 +40,7 @@ export default async function RopaPage({ searchParams }: { searchParams: { ver?:
       />
       <SectionPeople sharing={sharing} />
       <Suspense>
-        <FashionClient key={sharing.ownerId} data={data} readOnly={sharing.readOnly} ownerId={sharing.ownerId} viewerId={user.id} ownerName={sharing.ownerName} />
+        <FashionClient key={sharing.ownerId} data={data} readOnly={sharing.readOnly} ownerId={sharing.ownerId} ownerName={sharing.ownerName} />
       </Suspense>
     </>
   )
