@@ -10,7 +10,7 @@ function formatWhen(iso: string | null) {
   return new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
-function CopyButton({ value, label }: { value: string; label: string }) {
+export function CopyButton({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false)
   return (
     <button
@@ -112,7 +112,7 @@ export default function WidgetSettings({ idFamily }: { idFamily: string }) {
           <>
             <p className="mt-1 text-sm text-gray-500">
               {info
-                ? `Clave activa desde ${formatWhen(info.createdAt)} · último uso del widget: ${formatWhen(info.lastUsedAt)}. Por seguridad no se puede volver a ver: si necesitas el script otra vez, crea una clave nueva.`
+                ? `Clave activa desde ${formatWhen(info.createdAt)} · último uso del widget: ${formatWhen(info.lastUsedAt)}. Por seguridad no se puede volver a ver: si necesitas el script otra vez, crea una clave nueva. Es la misma clave que la del widget de inversiones: si lo usas, pega también su script otra vez (Inversiones → Configuración).`
                 : 'Todavía no tienes clave. Al crearla, el script ya la lleva dentro.'}
             </p>
             {newToken && (
