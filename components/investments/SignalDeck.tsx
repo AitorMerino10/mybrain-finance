@@ -146,7 +146,7 @@ export function SignalCard({
   return (
     <article className="relative overflow-hidden rounded-[22px] bg-white shadow-[0_1px_2px_rgba(18,20,24,0.05),0_8px_24px_rgba(18,20,24,0.06)]">
       <div className="h-1" style={{ background: AGENT_COLOR[s.agent] }} />
-      <div className={size === 'md' ? 'px-5 pb-5 pt-4 sm:px-6' : 'px-4 pb-4 pt-3'}>
+      <div className={size === 'md' ? 'px-5 pb-5 pt-4 sm:px-7 sm:pb-7 sm:pt-5' : 'px-4 pb-4 pt-3'}>
         <div className="flex items-center gap-2 text-[12px] text-[#5E636E]">
           <span className="truncate font-medium">{AGENTS[s.agent].label}</span>
           <span aria-hidden>·</span>
@@ -353,17 +353,16 @@ export function SignalDeck({ data, actions }: { data: InvestmentData; actions: S
   ]
 
   return (
-    <section id="senales" className="mx-auto flex w-full max-w-[620px] flex-col gap-3">
-      <div className="flex items-end justify-between gap-3 px-1">
-        <div>
+    <section id="senales" className="flex w-full flex-col gap-3">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div className="px-1">
           <h2 className="text-[24px] font-semibold leading-tight text-[#121418]" style={{ fontFamily: DISPLAY }}>
             Señales
           </h2>
           <p className="text-[12.5px] text-[#5E636E]">Lo que han encontrado los agentes, de una en una.</p>
         </div>
-      </div>
 
-      <div className="grid grid-cols-3 gap-1 rounded-full bg-white p-1 shadow-[0_1px_2px_rgba(18,20,24,0.04)]" role="tablist">
+      <div className="grid grid-cols-3 gap-1 rounded-full bg-white p-1 shadow-[0_1px_2px_rgba(18,20,24,0.04)] lg:w-[440px]" role="tablist">
         {tabs.map((t) => (
           <button
             key={t.key}
@@ -383,9 +382,10 @@ export function SignalDeck({ data, actions }: { data: InvestmentData; actions: S
           </button>
         ))}
       </div>
+      </div>
 
       {agentsWith.length > 1 && (
-        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
           <AgentChip active={agent === 'all'} onClick={() => setAgent('all')}>
             Todos
           </AgentChip>
@@ -419,7 +419,7 @@ export function SignalDeck({ data, actions }: { data: InvestmentData; actions: S
       ) : list.length === 0 ? (
         <Empty>{view === 'favorites' ? 'Aún no tienes favoritas. Pulsa la estrella de una señal para guardarla aquí.' : 'Aún no has leído ninguna señal.'}</Empty>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="gap-4 lg:columns-2 2xl:columns-3 [&>li]:mb-4 [&>li]:break-inside-avoid">
           {list.map((s) => (
             <SignalListItem key={s.id} s={s} data={data} actions={actions} />
           ))}
@@ -479,7 +479,13 @@ function Deck({
   actions: SignalActions
   onDecide: (s: Signal, v: Verdict) => void
 }) {
-  const top = deck[0]
+  // Desde la cola (ordenador) se puede elegir cuál leer ahora.
+  const [frontId, setFrontId] = useState<string | null>(null)
+  const ordered = useMemo(() => {
+    const front = frontId ? deck.find((x) => x.id === frontId) : undefined
+    return front ? [front, ...deck.filter((x) => x.id !== front.id)] : deck
+  }, [deck, frontId])
+  const top = ordered[0]
   const position = Math.min(total, total - deck.length + 1)
   const fling = useRef<((v: Verdict) => void) | null>(null)
 
@@ -498,7 +504,8 @@ function Deck({
   }, [])
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_380px]">
+    <div className="flex min-w-0 flex-col gap-3">
       <div className="flex items-center gap-3 px-1 text-[12px] text-[#5E636E]">
         <span className="shrink-0 font-medium">
           {position} de {total}
@@ -537,6 +544,39 @@ function Deck({
         <span className="hidden sm:inline">Teclado: → leída · ← no me interesa · ↑ favorita</span>
       </p>
     </div>
+    <Queue next={ordered.slice(1)} data={data} onPick={setFrontId} />
+    </div>
+  )
+}
+
+/** Lo que viene después en el mazo. Solo en pantallas anchas: en el móvil se lee de una en una. */
+function Queue({ next, data, onPick }: { next: Signal[]; data: InvestmentData; onPick: (id: string) => void }) {
+  if (next.length === 0) return null
+  return (
+    <aside className="hidden lg:block">
+      <div className="sticky top-4 rounded-[22px] bg-white p-4">
+        <p className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5E636E]">A continuación · {next.length}</p>
+        <ul className="flex max-h-[calc(100vh-8rem)] flex-col gap-1 overflow-y-auto">
+          {next.map((s) => {
+            const { subject } = context(s, data)
+            return (
+              <li key={s.id}>
+                <button type="button" onClick={() => onPick(s.id)} className="flex w-full gap-3 rounded-xl px-2 py-2 text-left hover:bg-[#F4F6F9]" title="Leer esta ahora">
+                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: AGENT_COLOR[s.agent] }} />
+                  <span className="min-w-0">
+                    <span className="line-clamp-2 text-[13.5px] font-medium leading-snug text-[#121418]">{s.title}</span>
+                    <span className="mt-0.5 block truncate text-[11.5px] text-[#5E636E]">
+                      {subject ? `${subject} · ` : ''}
+                      {when(s.date)} · {ACTION[s.action].label}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </aside>
   )
 }
 

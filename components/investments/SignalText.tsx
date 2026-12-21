@@ -87,16 +87,22 @@ function structure(text: string): { lead: string | null; blocks: Block[] } {
 const FIGURE = /([+−-]?\d[\d.,]*\s?(?:%|mil M€|M€|€|M\$|\$|puntos|pb)(?![\wáéíóú]))/g
 
 /** Negritas de Markdown y cifras destacadas. */
-export function Inline({ text }: { text: string }) {
+export function Inline({ text, dark = false }: { text: string; dark?: boolean }) {
+  const strongCls = dark ? 'text-[#90EBD6]' : 'text-[#121418]'
   const nodes: ReactNode[] = []
-  text.split(/(\*\*[^*]+\*\*)/g).forEach((part, i) => {
+  text.split(/(\*\*[^*]+\*\*|\*[^*\s][^*]*\*)/g).forEach((part, i) => {
+    if (!part) return
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
-      nodes.push(<strong key={i} className="font-semibold text-[#121418]">{part.slice(2, -2)}</strong>)
+      nodes.push(<strong key={i} className={`font-semibold ${strongCls}`}>{part.slice(2, -2)}</strong>)
+      return
+    }
+    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+      nodes.push(<em key={i} className={`font-medium not-italic ${dark ? 'text-[#8EC5FF]' : 'text-[#3F6FA3]'}`}>{part.slice(1, -1)}</em>)
       return
     }
     part.split(FIGURE).forEach((bit, j) => {
       if (!bit) return
-      if (j % 2 === 1) nodes.push(<span key={`${i}-${j}`} className="whitespace-nowrap font-semibold text-[#121418]">{bit}</span>)
+      if (j % 2 === 1) nodes.push(<span key={`${i}-${j}`} className={`whitespace-nowrap font-semibold ${strongCls}`}>{bit}</span>)
       else nodes.push(<span key={`${i}-${j}`}>{bit}</span>)
     })
   })
@@ -135,11 +141,11 @@ export function SignalText({ text, size = 'md' }: { text: string; size?: 'md' | 
 }
 
 /** Markdown mínimo: títulos (#), listas (- , 1.) y negritas (**). */
-export function Markdown({ text, size = 'md' }: { text: string; size?: 'md' | 'sm' }) {
+export function Markdown({ text, size = 'md', dark = false }: { text: string; size?: 'md' | 'sm'; dark?: boolean }) {
   const lines = text.split('\n')
   const body = size === 'md' ? 'text-[15px] leading-[1.6]' : 'text-[13.5px] leading-[1.55]'
   return (
-    <div className={`flex flex-col gap-2 text-[#2A2E36] ${body}`}>
+    <div className={`flex flex-col gap-2 ${dark ? 'text-white' : 'text-[#2A2E36]'} ${body}`}>
       {lines.map((line, i) => {
         const t = line.trim()
         if (!t) return <div key={i} className="h-0.5" />
@@ -148,7 +154,7 @@ export function Markdown({ text, size = 'md' }: { text: string; size?: 'md' | 's
           return (
             <h3
               key={i}
-              className={level ? 'mt-3 text-[17px] font-semibold leading-snug text-[#121418]' : 'mt-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-[#3F6FA3]'}
+              className={level ? `mt-3 text-[17px] font-semibold leading-snug ${dark ? 'text-white' : 'text-[#121418]'}` : `mt-2 text-[12px] font-semibold uppercase tracking-[0.08em] ${dark ? 'text-[#8EC5FF]' : 'text-[#3F6FA3]'}`}
               style={level ? { fontFamily: DISPLAY } : undefined}
             >
               {t.replace(/^#+\s*/, '').replace(/\*\*/g, '')}
@@ -164,14 +170,14 @@ export function Markdown({ text, size = 'md' }: { text: string; size?: 'md' | 's
                 {numbered ? bullet[1] : ''}
               </span>
               <span>
-                <Inline text={bullet[2]} />
+                <Inline text={bullet[2]} dark={dark} />
               </span>
             </p>
           )
         }
         return (
           <p key={i}>
-            <Inline text={t} />
+            <Inline text={t} dark={dark} />
           </p>
         )
       })}

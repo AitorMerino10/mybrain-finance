@@ -7,14 +7,14 @@ export const taskUrl = (taskId: string) => `https://claude.ai/code/routines/${ta
 export const AGENTS: Record<AgentKey, { label: string; description: string; schedule: string; taskId: string }> = {
   portfolio: {
     label: 'Análisis de la cartera',
-    description: 'Actualiza precios, guarda la foto semanal y revisa cada posición contra su tesis y nuestras reglas: mantener, comprar o vender.',
-    schedule: 'Lunes por la mañana',
+    description: 'Analiza el mercado y la cartera; el lunes guarda la foto semanal de precios. Revisa cada posición contra su tesis y nuestras reglas: mantener, comprar o vender.',
+    schedule: 'Lunes y viernes',
     taskId: 'trig_01H5FivUQLBsGiiBULSPAt8P',
   },
   holdings: {
     label: 'Noticias de lo que tenemos',
     description: 'Busca noticias y señales de las empresas y fondos de la cartera que puedan hacerlos subir o caer.',
-    schedule: 'Lunes a viernes, antes de abrir',
+    schedule: 'Martes y domingo',
     taskId: 'trig_01RupWcDmMujjPrtyNy3vHs5',
   },
   opportunities: {
@@ -26,7 +26,7 @@ export const AGENTS: Record<AgentKey, { label: string; description: string; sche
   market: {
     label: 'Mercado en general',
     description: 'Bancos centrales, tipos, inflación, resultados y geopolítica: lo que puede mover la bolsa.',
-    schedule: 'Lunes a viernes, antes de abrir',
+    schedule: 'Martes y domingo',
     taskId: 'trig_01LzE3Jh1SKiNcnmHYPRNzeH',
   },
 }

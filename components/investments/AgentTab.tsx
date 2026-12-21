@@ -15,18 +15,21 @@ export function AgentTab({ data, actions }: { data: InvestmentData; actions: Sig
   const olderReports = data.reports.filter((r) => r.id !== latestPortfolio?.id && r.id !== latestMarket?.id)
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-start xl:grid-cols-[minmax(0,1fr)_minmax(0,480px)]">
+    <div className="flex flex-col gap-8">
       <SignalDeck data={data} actions={actions} />
 
-      <div className="flex flex-col gap-4">
-        {(latestPortfolio || latestMarket) && (
-          <h2 className="-mb-1 mt-4 px-1 text-[20px] font-semibold text-[#121418] lg:mt-0" style={{ fontFamily: DISPLAY }}>
+      {(latestPortfolio || latestMarket || olderReports.length > 0) && (
+        <div className="flex flex-col gap-3">
+          <h2 className="px-1 text-[24px] font-semibold leading-tight text-[#121418]" style={{ fontFamily: DISPLAY }}>
             Informes
           </h2>
-        )}
-        {latestPortfolio && <ReportCard report={latestPortfolio} collapsed />}
-        {latestMarket && <ReportCard report={latestMarket} collapsed />}
-        {olderReports.length > 0 && <OlderReports reports={olderReports} />}
+          {latestPortfolio && <ReportCard report={latestPortfolio} collapsed />}
+          {latestMarket && <ReportCard report={latestMarket} collapsed />}
+          {olderReports.length > 0 && <OlderReports reports={olderReports} />}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <TopicsSection data={data} actions={actions} />
         <AgentsCard data={data} />
       </div>
@@ -151,31 +154,87 @@ function OlderReports({ reports }: { reports: Report[] }) {
   )
 }
 
+type Section = { title: string | null; body: string }
+
+/** Parte el informe por sus títulos # y ## para pintar cada apartado como un bloque. */
+function sections(body: string): Section[] {
+  const out: Section[] = []
+  let current: Section = { title: null, body: '' }
+  for (const line of body.split('\n')) {
+    const m = line.trim().match(/^#{1,2}\s+(.*)$/)
+    if (m) {
+      if (current.title || current.body.trim()) out.push(current)
+      current = { title: m[1].replace(/\*\*/g, ''), body: '' }
+    } else current.body += `${line}\n`
+  }
+  if (current.title || current.body.trim()) out.push(current)
+  return out
+}
+
+const isSummary = (t: string | null) => !t || /resumen|30 segundos|en breve|lo esencial/i.test(t)
+
+function ReportBody({ body, preview = false }: { body: string; preview?: boolean }) {
+  const all = sections(body)
+  const first = all.length > 0 && isSummary(all[0].title) ? all[0] : null
+  const rest = first ? all.slice(1) : all
+  if (preview) {
+    const show = first ?? rest[0]
+    if (!show) return null
+    return (
+      <div className="mt-3 rounded-2xl bg-[#F4F6F9] px-4 py-3">
+        <Markdown text={show.body} size="sm" />
+      </div>
+    )
+  }
+  return (
+    <div className="mt-4 flex flex-col gap-3">
+      {first && (
+        <div className="rounded-2xl bg-[#0E1A2E] px-5 py-4 sm:px-6">
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#8EC5FF]">{first.title ?? 'Resumen'}</p>
+          <Markdown text={first.body} size="md" dark />
+        </div>
+      )}
+      <div className="gap-3 lg:columns-2 2xl:columns-3 [&>section]:mb-3 [&>section]:break-inside-avoid">
+        {rest.map((sec, i) => (
+          <section key={i} className="rounded-2xl border border-[rgba(18,20,24,0.08)] bg-white px-4 py-3.5">
+            {sec.title && (
+              <h3 className="mb-1 text-[16px] font-semibold text-[#121418]" style={{ fontFamily: DISPLAY }}>
+                {sec.title}
+              </h3>
+            )}
+            <Markdown text={sec.body} size="sm" />
+          </section>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function ReportCard({ report, collapsed = false, nested = false }: { report: Report; collapsed?: boolean; nested?: boolean }) {
   const [open, setOpen] = useState(!collapsed)
   const Wrap = nested ? NestedBox : Card
   return (
     <Wrap>
       <button type="button" className="flex w-full items-center justify-between gap-3 text-left" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-        <div>
+        <div className="min-w-0">
           <p className="text-[11.5px] text-[#5E636E]">
             {AGENTS[report.agent].label} · {fmtDate(report.date)}
           </p>
-          <h2 className={nested ? 'text-[14.5px] font-semibold' : 'text-[17px] font-semibold'} style={{ fontFamily: DISPLAY }}>
+          <h2 className={nested ? 'text-[14.5px] font-semibold' : 'text-[19px] font-semibold leading-snug'} style={{ fontFamily: DISPLAY }}>
             {report.title}
           </h2>
         </div>
-        <span className="text-[#5E636E]">{open ? '−' : '+'}</span>
+        <span className="shrink-0 rounded-full border border-[rgba(18,20,24,0.14)] px-3 py-1.5 text-[12px] font-medium text-[#3A3F48]">{open ? 'Cerrar' : 'Leer'}</span>
       </button>
-      {open && (
+      {open ? (
         <>
-          <div className="mt-4 border-t border-[rgba(18,20,24,0.07)] pt-4">
-            <Markdown text={report.body} size={nested ? 'sm' : 'md'} />
-          </div>
+          <ReportBody body={report.body} />
           <p className="mt-4 text-[12.5px]">
             <ClaudeLink prompt={reportPrompt(report)} label="Comentar este informe con Claude ↗" />
           </p>
         </>
+      ) : (
+        !nested && <ReportBody body={report.body} preview />
       )}
     </Wrap>
   )
