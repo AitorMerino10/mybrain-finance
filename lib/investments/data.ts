@@ -1,12 +1,86 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { AgentKey, Broker, BrokerDef, InvestmentData, InstrumentKind, KindDef, OperationType, PrivateEventType } from './types'
+import type { AgentKey, Broker, BrokerDef, Instrument, InvestmentData, InstrumentKind, KindDef, Operation, OperationType, PrivateEventType, Valuation } from './types'
 
 // Las tablas de inversiones aún no están en los tipos generados de Supabase.
 type Loose = SupabaseClient
-type Row = Record<string, unknown>
+export type Row = Record<string, unknown>
 
 const num = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number(v))
 const str = (v: unknown) => (v === null || v === undefined ? null : String(v))
+
+/** Supabase devuelve como mucho 1000 filas por consulta: pide por páginas hasta tenerlas todas. */
+export async function allRows(query: () => any): Promise<{ data: Row[]; error: { message: string } | null }> {
+  const data: Row[] = []
+  for (let from = 0; ; from += 1000) {
+    const { data: page, error } = await query().range(from, from + 999)
+    if (error) return { data, error }
+    data.push(...((page ?? []) as Row[]))
+    if (!page || page.length < 1000) return { data, error: null }
+  }
+}
+
+/** Pasa las filas de la base de datos a los tipos de la app (también lo usa el widget del iPhone). */
+export function mapInstrument(i: Row, kindById: Map<string, KindDef>): Instrument {
+  return {
+    id: String(i.id_instrument),
+    name: String(i.ds_name),
+    isin: str(i.ds_isin),
+    ticker: str(i.ds_ticker),
+    kind: kindById.get(String(i.id_kind))?.base ?? 'stock',
+    kindId: String(i.id_kind),
+    kindName: kindById.get(String(i.id_kind))?.name ?? '—',
+    currency: String(i.ds_currency ?? 'EUR'),
+    terPct: num(i.nu_ter_pct),
+    incentivePct: num(i.nu_incentive_pct),
+    plan: str(i.ds_plan),
+    note: str(i.ds_note),
+    isWatchlist: Boolean(i.is_watchlist),
+  }
+}
+
+export function mapOperation(o: Row): Operation {
+  return {
+    id: String(o.id_operation),
+    instrumentId: String(o.id_instrument),
+    broker: String(o.id_broker) as Broker,
+    date: String(o.dt_operation),
+    isDateApprox: Boolean(o.is_date_approx),
+    type: o.ds_type as OperationType,
+    quantity: num(o.nu_quantity),
+    price: num(o.nu_price),
+    priceCurrency: str(o.ds_price_currency),
+    amountEur: Number(o.nu_amount_eur ?? 0),
+    feesEur: Number(o.nu_fees_eur ?? 0),
+    fxCostEur: Number(o.nu_fx_cost_eur ?? 0),
+    taxEur: Number(o.nu_tax_eur ?? 0),
+    netEur: num(o.nu_net_eur),
+    realizedPnlEur: num(o.nu_realized_pnl_eur),
+    note: str(o.ds_note),
+    source: str(o.ds_source),
+  }
+}
+
+export function mapValuation(v: Row): Valuation {
+  return {
+    instrumentId: String(v.id_instrument),
+    broker: String(v.id_broker) as Broker,
+    date: String(v.dt_valuation),
+    quantity: num(v.nu_quantity),
+    price: num(v.nu_price),
+    valueEur: Number(v.nu_value_eur ?? 0),
+    investedEur: num(v.nu_invested_eur),
+  }
+}
+
+export function mapKind(k: Row): KindDef {
+  return {
+    id: String(k.id_kind),
+    name: String(k.ds_name),
+    base: k.ds_base as InstrumentKind,
+    color: String(k.ds_color ?? '#5E636E'),
+    order: Number(k.nu_order ?? 0),
+  }
+}
 
 export async function getInvestmentData(client: SupabaseClient<never> | SupabaseClient, userId: string): Promise<InvestmentData> {
   const supabase = client as unknown as Loose
@@ -29,18 +103,13 @@ export async function getInvestmentData(client: SupabaseClient<never> | Supabase
     color: String(b.ds_color ?? '#5E636E'),
     order: Number(b.nu_order ?? 0),
   }))
-  const kinds: KindDef[] = ((kindRows.data ?? []) as Row[]).map((k) => ({
-    id: String(k.id_kind),
-    name: String(k.ds_name),
-    base: k.ds_base as InstrumentKind,
-    color: String(k.ds_color ?? '#5E636E'),
-    order: Number(k.nu_order ?? 0),
-  }))
+  const kinds: KindDef[] = ((kindRows.data ?? []) as Row[]).map(mapKind)
   const kindById = new Map(kinds.map((k) => [k.id, k]))
   const [instruments, operations, valuations, theses, rules, signals, reports, privateEvents, topics] = await Promise.all([
     supabase.from('pml_dim_inv_instrument').select('*').eq('id_user', userId).order('ds_name'),
     supabase.from('gnp_fct_inv_operation').select('*').eq('id_user', userId).order('dt_operation', { ascending: false }).order('dt_created', { ascending: false }),
-    supabase.from('gnp_fct_inv_valuation').select('*').eq('id_user', userId).order('dt_valuation'),
+    // Ya hay casi 1000 valoraciones (una por posición y semana): sin paginar, Supabase cortaría las más recientes
+    allRows(() => supabase.from('gnp_fct_inv_valuation').select('*').eq('id_user', userId).order('dt_valuation').order('id_instrument').order('id_broker')),
     supabase.from('pml_dim_inv_thesis').select('*').eq('id_user', userId),
     supabase.from('pml_cfg_inv_rule').select('*').eq('id_user', userId).order('nu_order'),
     supabase.from('gnp_fct_inv_signal').select('*').eq('id_user', userId).eq('is_archived', false).order('dt_signal', { ascending: false }).limit(300),
@@ -58,49 +127,9 @@ export async function getInvestmentData(client: SupabaseClient<never> | Supabase
   return {
     brokers,
     kinds,
-    instruments: rows(instruments).map((i) => ({
-      id: String(i.id_instrument),
-      name: String(i.ds_name),
-      isin: str(i.ds_isin),
-      ticker: str(i.ds_ticker),
-      kind: kindById.get(String(i.id_kind))?.base ?? 'stock',
-      kindId: String(i.id_kind),
-      kindName: kindById.get(String(i.id_kind))?.name ?? '—',
-      currency: String(i.ds_currency ?? 'EUR'),
-      terPct: num(i.nu_ter_pct),
-      incentivePct: num(i.nu_incentive_pct),
-      plan: str(i.ds_plan),
-      note: str(i.ds_note),
-      isWatchlist: Boolean(i.is_watchlist),
-    })),
-    operations: rows(operations).map((o) => ({
-      id: String(o.id_operation),
-      instrumentId: String(o.id_instrument),
-      broker: String(o.id_broker) as Broker,
-      date: String(o.dt_operation),
-      isDateApprox: Boolean(o.is_date_approx),
-      type: o.ds_type as OperationType,
-      quantity: num(o.nu_quantity),
-      price: num(o.nu_price),
-      priceCurrency: str(o.ds_price_currency),
-      amountEur: Number(o.nu_amount_eur ?? 0),
-      feesEur: Number(o.nu_fees_eur ?? 0),
-      fxCostEur: Number(o.nu_fx_cost_eur ?? 0),
-      taxEur: Number(o.nu_tax_eur ?? 0),
-      netEur: num(o.nu_net_eur),
-      realizedPnlEur: num(o.nu_realized_pnl_eur),
-      note: str(o.ds_note),
-      source: str(o.ds_source),
-    })),
-    valuations: rows(valuations).map((v) => ({
-      instrumentId: String(v.id_instrument),
-      broker: String(v.id_broker) as Broker,
-      date: String(v.dt_valuation),
-      quantity: num(v.nu_quantity),
-      price: num(v.nu_price),
-      valueEur: Number(v.nu_value_eur ?? 0),
-      investedEur: num(v.nu_invested_eur),
-    })),
+    instruments: rows(instruments).map((i) => mapInstrument(i, kindById)),
+    operations: rows(operations).map(mapOperation),
+    valuations: rows(valuations).map(mapValuation),
     theses: rows(theses).map((t) => ({
       id: String(t.id_thesis),
       instrumentId: String(t.id_instrument),
