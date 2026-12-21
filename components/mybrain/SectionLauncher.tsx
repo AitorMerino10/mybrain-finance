@@ -10,6 +10,7 @@ const SECTIONS: { key: SplashSection; label: string; href: string }[] = [
   { key: 'finance', label: 'Finance', href: '/' },
   { key: 'relojes', label: 'Watches', href: '/mybrain/relojes' },
   { key: 'inversiones', label: 'Inversiones', href: '/mybrain/inversiones' },
+  { key: 'ropa', label: 'Ropa', href: '/mybrain/ropa' },
 ]
 
 interface SectionLauncherProps {
@@ -48,7 +49,7 @@ export default function SectionLauncher({ firstName, details }: SectionLauncherP
         </h1>
         <p className="mt-2 text-sm text-[#121418]/60 sm:text-base">¿A dónde vamos hoy?</p>
 
-        <nav className="mt-8 grid flex-1 grid-cols-1 gap-4 pb-2 sm:mt-10 sm:flex-none sm:grid-cols-3 sm:gap-5">
+        <nav className="mt-8 grid flex-1 grid-cols-1 gap-4 pb-2 sm:mt-10 sm:flex-none sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
           {SECTIONS.map(({ key, label, href }) => {
             const s = SPLASHES[key]
             const detail = details[key]
@@ -62,7 +63,7 @@ export default function SectionLauncher({ firstName, details }: SectionLauncherP
                   e.preventDefault()
                   goToSection(key, href)
                 }}
-                className="group relative flex min-h-[150px] flex-col justify-between overflow-hidden rounded-3xl p-6 shadow-[0_10px_30px_-12px_rgba(18,20,24,0.45)] transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.99] sm:min-h-[300px] sm:p-7"
+                className="group relative flex min-h-[150px] flex-col justify-between overflow-hidden rounded-3xl p-6 shadow-[0_10px_30px_-12px_rgba(18,20,24,0.45)] transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.99] sm:min-h-[220px] lg:min-h-[300px] sm:p-7"
                 style={{ background: s.bg }}
               >
                 <div className="flex items-start justify-between">

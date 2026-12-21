@@ -18,12 +18,12 @@ export default async function MyBrainHomePage() {
 
   if (!user) redirect('/login')
 
-  // Quien no tiene Watches ni Inversiones solo usa Finance: va directo.
+  // Quien no tiene acceso a las demás secciones solo usa Finance: va directo.
   if (!(await userHasMyBrainAccess(supabase, user.id))) redirect('/')
 
-  // Tablas de relojes e inversiones fuera de los tipos generados: se consultan sin tipar.
+  // Tablas de relojes, inversiones y ropa fuera de los tipos generados: se consultan sin tipar.
   const db = supabase as unknown as SupabaseClient
-  const [userData, brands, instruments] = await Promise.all([
+  const [userData, brands, instruments, fashionBrands] = await Promise.all([
     supabase.from('pml_dim_user').select('ds_user').eq('id_user', user.id).maybeSingle(),
     db.from('pml_dim_watch_brand').select('id_brand', { count: 'exact', head: true }).eq('id_user', user.id),
     db
@@ -31,6 +31,7 @@ export default async function MyBrainHomePage() {
       .select('id_instrument', { count: 'exact', head: true })
       .eq('id_user', user.id)
       .eq('is_watchlist', false),
+    db.from('pml_dim_fashion_brand').select('id_brand', { count: 'exact', head: true }).eq('id_user', user.id),
   ])
 
   const firstName = userData.data?.ds_user?.split(' ')[0] || user.email?.split('@')[0] || ''
@@ -43,6 +44,7 @@ export default async function MyBrainHomePage() {
         finance: 'Gastos, ingresos y presupuestos',
         relojes: brands.error ? null : plural(brands.count ?? 0, 'marca', 'marcas'),
         inversiones: instruments.error ? null : plural(instruments.count ?? 0, 'inversión', 'inversiones'),
+        ropa: fashionBrands.error ? null : plural(fashionBrands.count ?? 0, 'marca', 'marcas'),
       }}
     />
   )
