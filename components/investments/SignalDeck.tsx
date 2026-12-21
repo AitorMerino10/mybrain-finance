@@ -292,15 +292,22 @@ export function SignalListItem({ s, data, actions, hideFollow }: { s: Signal; da
 }
 
 type View = 'pending' | 'favorites' | 'read'
-type Verdict = 'read' | 'archive' | 'favorite'
+type Verdict = 'read' | 'archive' | 'favorite' | 'later'
 type Done = { signal: Signal; verdict: Verdict }
 
 const VERDICT_PATCH: Record<Verdict, SignalPatch> = {
   read: { isRead: true },
   archive: { isRead: true, isArchived: true },
   favorite: { isRead: true, isFavorite: true },
+  later: {},
 }
-const VERDICT_TEXT: Record<Verdict, string> = { read: 'Marcada como leída', archive: 'Archivada', favorite: 'Guardada en favoritas' }
+const VERDICT_TEXT: Record<Verdict, string> = {
+  read: 'Marcada como leída',
+  archive: 'Archivada',
+  favorite: 'Guardada en favoritas',
+  later: 'Sigue sin leer: la verás al final',
+}
+const LATER_KEY = 'mybrain-inv-signals-later'
 
 /**
  * Sección de lectura: las señales sin leer salen de una en una, como un mazo de tarjetas.
@@ -314,7 +321,29 @@ export function SignalDeck({ data, actions }: { data: InvestmentData; actions: S
   const pending = useMemo(() => data.signals.filter((s) => !s.isRead), [data.signals])
   const favorites = useMemo(() => data.signals.filter((s) => s.isFavorite), [data.signals])
   const read = useMemo(() => data.signals.filter((s) => s.isRead && !s.isFavorite), [data.signals])
-  const deck = pending.filter(byAgent)
+  // «Más tarde»: la señal sigue sin leer y pasa al final del mazo (se recuerda en este dispositivo).
+  const [later, setLater] = useState<string[]>([])
+  useEffect(() => {
+    try {
+      setLater(JSON.parse(localStorage.getItem(LATER_KEY) ?? '[]'))
+    } catch {
+      setLater([])
+    }
+  }, [])
+  const saveLater = (next: string[]) => {
+    setLater(next)
+    try {
+      localStorage.setItem(LATER_KEY, JSON.stringify(next))
+    } catch {
+      // sin almacenamiento local: solo dura esta visita
+    }
+  }
+  const deck = useMemo(() => {
+    const list = pending.filter(byAgent)
+    const rank = (s: Signal) => later.indexOf(s.id)
+    return [...list.filter((s) => rank(s) < 0), ...list.filter((s) => rank(s) >= 0).sort((a, b) => rank(a) - rank(b))]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending, agent, later])
   const list = (view === 'favorites' ? favorites : read).filter(byAgent)
   const agentsWith = (Object.keys(AGENTS) as AgentKey[]).filter((k) => (view === 'pending' ? pending : view === 'favorites' ? favorites : read).some((s) => s.agent === k))
 
@@ -328,16 +357,18 @@ export function SignalDeck({ data, actions }: { data: InvestmentData; actions: S
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agent])
 
-  const decide = useCallback(
-    (s: Signal, verdict: Verdict) => {
+  const decide = (s: Signal, verdict: Verdict) => {
+    if (verdict === 'later') saveLater([...later.filter((id) => id !== s.id), s.id])
+    else {
       actions.onSignal(s, VERDICT_PATCH[verdict])
-      setLast({ signal: s, verdict })
-    },
-    [actions],
-  )
+      if (later.includes(s.id)) saveLater(later.filter((id) => id !== s.id))
+    }
+    setLast({ signal: s, verdict })
+  }
   const undo = () => {
     if (!last) return
-    actions.onSignal(last.signal, { isRead: false, isArchived: false, isFavorite: last.signal.isFavorite })
+    if (last.verdict === 'later') saveLater(later.filter((id) => id !== last.signal.id))
+    else actions.onSignal(last.signal, { isRead: false, isArchived: false, isFavorite: last.signal.isFavorite })
     setLast(null)
   }
   useEffect(() => {
@@ -486,6 +517,19 @@ function Deck({
     return front ? [front, ...deck.filter((x) => x.id !== front.id)] : deck
   }, [deck, frontId])
   const top = ordered[0]
+  const [round, setRound] = useState(0)
+  // Al pasar a la siguiente, si te habías bajado leyendo, vuelve al principio de la tarjeta.
+  const topRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (round === 0) return
+    const el = topRef.current
+    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [round])
+  const handleDecide = (sig: Signal, v: Verdict) => {
+    setFrontId(null)
+    setRound((r) => r + 1)
+    onDecide(sig, v)
+  }
   const position = Math.min(total, total - deck.length + 1)
   const fling = useRef<((v: Verdict) => void) | null>(null)
 
@@ -496,6 +540,7 @@ function Deck({
       if (e.key === 'ArrowRight') fling.current?.('read')
       else if (e.key === 'ArrowLeft') fling.current?.('archive')
       else if (e.key === 'ArrowUp' || e.key.toLowerCase() === 'f') fling.current?.('favorite')
+      else if (e.key === 'ArrowDown' || e.key.toLowerCase() === 'l') fling.current?.('later')
       else return
       e.preventDefault()
     }
@@ -505,7 +550,7 @@ function Deck({
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_380px]">
-    <div className="flex min-w-0 flex-col gap-3">
+    <div className="flex min-w-0 scroll-mt-4 flex-col gap-3" ref={topRef}>
       <div className="flex items-center gap-3 px-1 text-[12px] text-[#5E636E]">
         <span className="shrink-0 font-medium">
           {position} de {total}
@@ -519,13 +564,19 @@ function Deck({
         {/* Cartas de detrás: solo asoman por abajo, para que se note que es un mazo */}
         {deck.length > 2 && <div aria-hidden className="absolute inset-x-6 -bottom-4 top-4 rounded-[22px] bg-white/50" />}
         {deck.length > 1 && <div aria-hidden className="absolute inset-x-3 -bottom-2 top-2 rounded-[22px] bg-white/80 shadow-[0_1px_2px_rgba(18,20,24,0.05)]" />}
-        <SwipeCard key={top.id} s={top} data={data} actions={actions} onDecide={onDecide} flingRef={fling} />
+        <SwipeCard key={`${top.id}-${round}`} s={top} data={data} actions={actions} onDecide={handleDecide} flingRef={fling} />
       </div>
 
-      <div className="mt-4 flex items-center justify-center gap-5">
+      <div className="mt-4 flex items-center justify-center gap-4 sm:gap-5">
         <RoundButton label="No me interesa" hint="Archivar" onClick={() => fling.current?.('archive')}>
           <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden>
             <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </RoundButton>
+        <RoundButton label="Dejar sin leer para más tarde" hint="Más tarde" onClick={() => fling.current?.('later')}>
+          <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <circle cx="12" cy="12" r="8.5" />
+            <path d="M12 7.5V12l3 2" />
           </svg>
         </RoundButton>
         <RoundButton label="Guardar en favoritas" hint="Favorita" onClick={() => fling.current?.('favorite')} accent>
@@ -540,8 +591,8 @@ function Deck({
         </RoundButton>
       </div>
       <p className="text-center text-[11.5px] text-[#8A8F99]">
-        <span className="sm:hidden">Desliza a la derecha si ya la has leído, a la izquierda si no te interesa.</span>
-        <span className="hidden sm:inline">Teclado: → leída · ← no me interesa · ↑ favorita</span>
+        <span className="sm:hidden">Desliza a la derecha si ya la has leído, a la izquierda si no te interesa. «Más tarde» la deja sin leer.</span>
+        <span className="hidden sm:inline">Teclado: → leída · ← no me interesa · ↑ favorita · ↓ más tarde</span>
       </p>
     </div>
     <Queue next={ordered.slice(1)} data={data} onPick={setFrontId} />
@@ -630,6 +681,8 @@ function SwipeCard({
       if (v === 'favorite') {
         animate(y, -900, { duration: 0.32, ease: 'easeIn' })
         animate(x, 0, { duration: 0.32 }).then(done)
+      } else if (v === 'later') {
+        animate(y, 700, { duration: 0.3, ease: 'easeIn' }).then(done)
       } else animate(x, v === 'read' ? w + 200 : -w - 200, { duration: 0.3, ease: 'easeIn' }).then(done)
     },
     [onDecide, s, x, y],
