@@ -9,12 +9,23 @@ export function buildInvestmentsWidgetScript(endpoint: string, token: string): s
 
 const SCRIPT = String.raw`// MyBrain · Inversiones (widget para Scriptable)
 // Solo porcentajes: el widget nunca enseña (ni recibe) cantidades en euros.
+// El color y qué abre al tocarlo se cambian en las dos líneas de ajustes de abajo.
 // Pequeño: año, mes y semana. Mediano: además, por tipo de inversión. Grande: además, lo que más sube y baja en la semana.
 // Círculo de la pantalla de bloqueo: enseña el año. Para ver otro periodo, en el widget pon como Parameter "mes" o "semana".
 // La clave es de SOLO LECTURA. Si la pierdes, bórrala en Configuración → Widget del iPhone.
+
+// ---- Puedes cambiar estas dos líneas aquí mismo en Scriptable (no hace falta una clave nueva) ----
+// Color del fondo: "negro", "gris" (como el widget de gastos) o "azul"
+const COLOR = "negro"
+// Al tocar el widget: "app" abre MyBrain (la que tienes añadida a la pantalla de inicio); "navegador" abre la web en tu navegador
+const ABRIR = "app"
+// ---------------------------------------------------------------------------------------------------
+
 const ENDPOINT = __ENDPOINT__
 const TOKEN = __TOKEN__
 const APP_URL = ENDPOINT.replace(/\/api\/widget\/inversiones$/, "/mybrain/inversiones")
+// webapp:// abre la web añadida a la pantalla de inicio (iOS 16.4 o posterior); si no la tienes añadida, no hace nada
+const OPEN_URL = ABRIR === "app" ? APP_URL.replace(/^https?:\/\//, "webapp://") : APP_URL
 
 const fm = FileManager.local()
 const cachePath = fm.joinPath(fm.documentsDirectory(), "mybrain-inversiones-widget.json")
@@ -49,14 +60,21 @@ function asOfText(iso) {
   return d.toLocaleDateString("es-ES", { day: "numeric", month: "short", timeZone: "UTC" }).replace(".", "")
 }
 
-// Colores de la sección Inversiones de la app: azul noche, verde menta para lo que sube y salmón suave (nada de rojo) para lo que baja
-const BG_TOP = new Color("#16294A")
-const BG_BOTTOM = new Color("#0E1A2E")
-const INK = Color.white()
-const SOFT = new Color("#A6AAB2")
-const LINE = new Color("#FFFFFF", 0.1)
-const GAIN = new Color("#90EBD6")
-const LOSS = new Color("#F2B8A8")
+// Temas: tinta, texto suave, línea, verde para lo que sube y salmón suave (nada de rojo) para lo que baja
+const THEMES = {
+  negro: { bg: ["#24272D", "#121418"], ink: "#FFFFFF", text: ["#FFFFFF", 0.85], soft: "#A6AAB2", line: ["#FFFFFF", 0.1], gain: "#90EBD6", loss: "#F2B8A8" },
+  azul: { bg: ["#0E1A2E", "#060D18"], ink: "#FFFFFF", text: ["#FFFFFF", 0.85], soft: "#A6AAB2", line: ["#FFFFFF", 0.1], gain: "#90EBD6", loss: "#F2B8A8" },
+  gris: { bg: ["#F3F4F6", "#D3D6DB"], ink: "#121418", text: ["#121418", 0.85], soft: "#5E636E", line: ["#121418", 0.12], gain: "#1F7A66", loss: "#A3442F" },
+}
+const T = THEMES[COLOR] || THEMES.negro
+const BG_TOP = new Color(T.bg[0])
+const BG_BOTTOM = new Color(T.bg[1])
+const INK = new Color(T.ink)
+const TEXT = new Color(T.text[0], T.text[1])
+const SOFT = new Color(T.soft)
+const LINE = new Color(T.line[0], T.line[1])
+const GAIN = new Color(T.gain)
+const LOSS = new Color(T.loss)
 const tone = (v) => (v === null || v === undefined || Math.abs(v) < 0.0005 ? SOFT : v > 0 ? GAIN : LOSS)
 
 const PERIODS = [
@@ -150,7 +168,7 @@ function tableRow(w, label, values, nameWidth, bold, size) {
   const row = w.addStack()
   row.centerAlignContent()
   const name = row.addStack(); name.size = new Size(nameWidth, 0)
-  text(name, label, bold ? Font.semiboldSystemFont(size) : Font.systemFont(size), bold ? INK : new Color("#FFFFFF", 0.85), { scale: 0.75 })
+  text(name, label, bold ? Font.semiboldSystemFont(size) : Font.systemFont(size), bold ? INK : TEXT, { scale: 0.75 })
   name.addSpacer()
   PERIODS.forEach((p) => {
     const c = row.addStack(); c.size = new Size(COL, 0); c.addSpacer()
@@ -195,7 +213,7 @@ function moverColumn(stack, title, list, width) {
     const row = col.addStack()
     row.centerAlignContent()
     const name = row.addStack(); name.size = new Size(width - 52, 0)
-    text(name, m.name, Font.systemFont(13), new Color("#FFFFFF", 0.85), { scale: 0.7 })
+    text(name, m.name, Font.systemFont(13), TEXT, { scale: 0.7 })
     name.addSpacer()
     const value = row.addStack(); value.size = new Size(52, 0); value.addSpacer()
     text(value, pct(m.week, false), Font.mediumRoundedSystemFont(13), tone(m.week), { scale: 0.7, right: true })
@@ -238,7 +256,7 @@ function home(w, s, family, stale) {
 const family = config.widgetFamily || "large"
 const { data, stale, error } = await loadSummary()
 const w = new ListWidget()
-w.url = APP_URL
+w.url = OPEN_URL
 w.refreshAfterDate = new Date(Date.now() + 30 * 60 * 1000)
 
 if (!data) {

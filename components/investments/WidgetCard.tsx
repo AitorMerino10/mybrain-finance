@@ -115,6 +115,10 @@ export function WidgetCard() {
           Pequeño y bloqueo: año, mes y semana. Mediano: además, cada tipo de inversión (sin no cotizadas). Grande: además, lo que más sube y baja en la semana. El
           círculo enseña el año: escribe <strong>mes</strong> o <strong>semana</strong> en Parameter para cambiarlo.
         </li>
+        <li>
+          Al principio del script hay dos ajustes que puedes cambiar en Scriptable sin crear otra clave: <strong>COLOR</strong> (&quot;negro&quot;, &quot;gris&quot; o
+          &quot;azul&quot;) y <strong>ABRIR</strong> (&quot;app&quot;, que abre MyBrain añadida a la pantalla de inicio, o &quot;navegador&quot;).
+        </li>
       </ol>
     </Card>
   )
