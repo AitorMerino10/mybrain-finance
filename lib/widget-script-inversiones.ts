@@ -17,8 +17,8 @@ const SCRIPT = String.raw`// MyBrain · Inversiones (widget para Scriptable)
 // ---- Puedes cambiar estas dos líneas aquí mismo en Scriptable (no hace falta una clave nueva) ----
 // Color del fondo: "negro", "gris" (como el widget de gastos) o "azul"
 const COLOR = "negro"
-// Al tocar el widget: "navegador" abre la web en tu navegador; "app" intenta abrir MyBrain si la tienes añadida a la pantalla de inicio
-const ABRIR = "navegador"
+// Al tocar el widget: "app" abre MyBrain (la que tienes añadida a la pantalla de inicio); "navegador" abre la web en tu navegador
+const ABRIR = "app"
 // ---------------------------------------------------------------------------------------------------
 
 const ENDPOINT = __ENDPOINT__
