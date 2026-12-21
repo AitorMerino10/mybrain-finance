@@ -1,10 +1,10 @@
 import { BRAIN_FOLDS, BRAIN_HALF } from '@/lib/app-logo'
 import { SPLASH_SLOGAN } from '@/lib/app-splash'
 
-export type SplashSection = 'finance' | 'relojes' | 'inversiones'
+export type SplashSection = 'finance' | 'relojes' | 'inversiones' | 'ropa'
 
 /** Color de la barra del navegador / estado del móvil en cada sección */
-export const SECTION_THEME_COLOR: Record<SplashSection, string> = { finance: '#121418', relojes: '#183A2B', inversiones: '#0E1A2E' }
+export const SECTION_THEME_COLOR: Record<SplashSection, string> = { finance: '#121418', relojes: '#183A2B', inversiones: '#0E1A2E', ropa: '#F9E4E6' }
 
 /** Cambia el color que Safari/Chrome pintan arriba. */
 export function setThemeColor(color: string) {
@@ -17,6 +17,7 @@ export const SPLASHES: Record<SplashSection, Splash> = {
   finance: { bg: '#121418', fg: '#F2F2F0', accent: '#90EBD6', name: 'finance', slogan: SPLASH_SLOGAN, italic: false },
   relojes: { bg: '#183A2B', fg: '#F4EFE3', accent: '#C9A55C', name: 'watches', slogan: 'No es lujo ni estatus: es la historia que hay detrás', italic: true },
   inversiones: { bg: '#0E1A2E', fg: '#EEF1F5', accent: '#8EC5FF', name: 'inversiones', slogan: 'Es el mercado, amigo', italic: false },
+  ropa: { bg: '#F9E4E6', fg: '#43303A', accent: '#96475E', name: 'ropa', slogan: 'Hay un vestido para cada día que importa', italic: true },
 }
 
 function Half({ color }: { color: string }) {
@@ -31,6 +32,15 @@ function Half({ color }: { color: string }) {
 }
 
 export function SectionIcon({ section, accent, bg }: { section: SplashSection; accent: string; bg: string }) {
+  if (section === 'ropa') {
+    // Percha
+    return (
+      <svg width="56" height="56" viewBox="0 0 96 96" aria-hidden="true">
+        <circle cx="48" cy="48" r="34" fill={accent} />
+        <path d="M42 36 a6 6 0 1 1 8.5 5.5 C48.5 42.5 48 43.5 48 46 L27.5 58.5 C25 60 26 63.5 29 63.5 H67 C70 63.5 71 60 68.5 58.5 L48 46" fill="none" stroke={bg} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    )
+  }
   if (section === 'inversiones') {
     return (
       <svg width="56" height="56" viewBox="0 0 96 96" aria-hidden="true">

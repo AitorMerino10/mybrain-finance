@@ -2,16 +2,18 @@
 
 import { usePathname } from 'next/navigation'
 
-export type LoaderTheme = 'finance' | 'watches'
+export type LoaderTheme = 'finance' | 'watches' | 'ropa'
 
 const THEMES: Record<LoaderTheme, { bg: string; fg: string; sub: string }> = {
   finance: { bg: '#121418', fg: '#90EBD6', sub: '#A6AAB2' },
   watches: { bg: '#183A2B', fg: '#F4EFE3', sub: '#C9D3C8' },
+  ropa: { bg: '#F9E4E6', fg: '#96475E', sub: '#7A636E' },
 }
 
 const WORD = 'mybrain'
 
 export function themeForPath(pathname: string | null): LoaderTheme {
+  if (pathname?.startsWith('/mybrain/ropa')) return 'ropa'
   return pathname?.startsWith('/mybrain/relojes') ? 'watches' : 'finance'
 }
 
