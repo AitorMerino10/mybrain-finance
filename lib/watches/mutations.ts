@@ -150,11 +150,11 @@ export async function setModelOwned(id: string, owned: boolean) {
   check(await supabase.from('pml_dim_watch_model').update({ is_owned: owned }).eq('id_model', id))
 }
 
-/** Busca la marca por nombre (sin distinguir mayúsculas) o la crea. */
-export async function findOrCreateBrand(input: BrandInput) {
+/** Busca entre tus marcas por nombre (sin distinguir mayúsculas) o la crea. */
+export async function findOrCreateBrand(userId: string, input: BrandInput) {
   const name = input.name.trim()
   const existing = check(
-    await supabase.from('pml_dim_watch_brand').select('id_brand').ilike('ds_name', name.replace(/[%_]/g, '\\$&')).limit(1),
+    await supabase.from('pml_dim_watch_brand').select('id_brand').eq('id_user', userId).ilike('ds_name', name.replace(/[%_]/g, '\\$&')).limit(1),
   )
   if (existing && existing.length > 0) return { id: existing[0].id_brand, created: false }
   const id = await saveBrand(null, input, [])

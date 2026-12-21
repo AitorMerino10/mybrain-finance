@@ -50,7 +50,7 @@ export function privateSummary(data: InvestmentData, instrumentId: string) {
   return { events, ops, buys, sells, valuations, last, price, held, cost: heldCost, avgCost, missingQty, sharesValue, grants, granted, exercised, optionsLeft, strikeAvg, optionsGain }
 }
 
-export function PrivateTab({ data, userId, onEditOperation }: { data: InvestmentData; userId: string; onEditOperation: (op: Operation) => void }) {
+export function PrivateTab({ data, userId, readOnly = false, onEditOperation }: { data: InvestmentData; userId: string; readOnly?: boolean; onEditOperation: (op: Operation) => void }) {
   const companies = data.instruments.filter((i) => i.kind === 'unlisted' && !i.isWatchlist)
   const [companyId, setCompanyId] = useState(companies[0]?.id ?? '')
   const [form, setForm] = useState<FormKind | null>(null)
@@ -58,7 +58,7 @@ export function PrivateTab({ data, userId, onEditOperation }: { data: Investment
   const company = companies.find((c) => c.id === companyId) ?? companies[0]
   const s = useMemo(() => (company ? privateSummary(data, company.id) : null), [data, company])
 
-  if (!company || !s) return <Empty>No hay empresas no cotizadas. Crea una desde «Apuntar» con el tipo «Empresa no cotizada».</Empty>
+  if (!company || !s) return <Empty>No hay empresas no cotizadas.{!readOnly && ' Crea una desde «Apuntar» con el tipo «Empresa no cotizada».'}</Empty>
 
   const sharesGain = s.sharesValue != null ? s.sharesValue - s.cost : null
   const totalGain = (sharesGain ?? 0) + (s.optionsGain ?? 0)
@@ -92,24 +92,26 @@ export function PrivateTab({ data, userId, onEditOperation }: { data: Investment
         </div>
         {s.missingQty && (
           <p className="mt-3 rounded-xl bg-[rgba(230,160,30,0.12)] p-3 text-[12.5px] text-[#6B4700]">
-            A alguna compra le falta el nº de acciones. Edítala abajo para que pueda calcular lo que vale y lo que ganarías.
+            A alguna compra le falta el nº de acciones, así que no se puede calcular lo que vale.{!readOnly && ' Edítala abajo para completarlo.'}
           </p>
         )}
-        <div className="mt-4 flex flex-wrap gap-2">
-          {(Object.keys(FORM_LABEL) as FormKind[]).map((k) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => {
-                setEditing(null)
-                setForm(k)
-              }}
-              className="h-9 rounded-full border border-[rgba(18,20,24,0.14)] bg-white px-3.5 text-[12.5px] hover:bg-[#F7F7F5]"
-            >
-              + {FORM_LABEL[k]}
-            </button>
-          ))}
-        </div>
+        {!readOnly && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {(Object.keys(FORM_LABEL) as FormKind[]).map((k) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => {
+                  setEditing(null)
+                  setForm(k)
+                }}
+                className="h-9 rounded-full border border-[rgba(18,20,24,0.14)] bg-white px-3.5 text-[12.5px] hover:bg-[#F7F7F5]"
+              >
+                + {FORM_LABEL[k]}
+              </button>
+            ))}
+          </div>
+        )}
       </Card>
 
       <Card>
@@ -142,9 +144,7 @@ export function PrivateTab({ data, userId, onEditOperation }: { data: Investment
                           <span className="block text-[11px]">{fmtPct(o.amountEur > 0 ? gain / o.amountEur : null)}</span>
                         </span>
                       )}
-                      <button type="button" className="text-[12px] text-[#5E636E] underline" onClick={() => onEditOperation(o)}>
-                        Editar
-                      </button>
+                      {!readOnly && <EditButton onClick={() => onEditOperation(o)} />}
                     </div>
                   </li>
                 )
@@ -183,7 +183,7 @@ export function PrivateTab({ data, userId, onEditOperation }: { data: Investment
                           {fmtSigned(gain)}
                         </span>
                       )}
-                      <EditButton onClick={() => { setEditing(e); setForm(e.type === 'option_grant' ? 'grant' : 'exercise') }} />
+                      {!readOnly && <EditButton onClick={() => { setEditing(e); setForm(e.type === 'option_grant' ? 'grant' : 'exercise') }} />}
                     </div>
                   </li>
                 )
@@ -217,7 +217,7 @@ export function PrivateTab({ data, userId, onEditOperation }: { data: Investment
                         {fmtPct(change)}
                       </span>
                     )}
-                    <EditButton onClick={() => { setEditing(v); setForm('valuation') }} />
+                    {!readOnly && <EditButton onClick={() => { setEditing(v); setForm('valuation') }} />}
                   </div>
                 </li>
               )
@@ -226,17 +226,19 @@ export function PrivateTab({ data, userId, onEditOperation }: { data: Investment
         )}
       </Card>
 
-      <PrivateForm
-        kind={form}
-        editing={editing}
-        company={company}
-        data={data}
-        userId={userId}
-        onClose={() => {
-          setForm(null)
-          setEditing(null)
-        }}
-      />
+      {!readOnly && (
+        <PrivateForm
+          kind={form}
+          editing={editing}
+          company={company}
+          data={data}
+          userId={userId}
+          onClose={() => {
+            setForm(null)
+            setEditing(null)
+          }}
+        />
+      )}
     </div>
   )
 }

@@ -64,8 +64,8 @@ export function SummaryTab({
   showClosed: boolean
   from: string
   to: string
-  onEditValue: (p: Position) => void
-  onEditInstrument: (i: Instrument) => void
+  onEditValue?: (p: Position) => void
+  onEditInstrument?: (i: Instrument) => void
   onShowSignals: (instrumentId: string) => void
 }) {
   const [range, setRange] = useState<RangeKey>('all')
@@ -218,8 +218,8 @@ function PositionsTable({
   rows: PositionMetrics[]
   total: number
   data: InvestmentData
-  onEditValue: (p: Position) => void
-  onEditInstrument: (i: Instrument) => void
+  onEditValue?: (p: Position) => void
+  onEditInstrument?: (i: Instrument) => void
   onShowSignals: (instrumentId: string) => void
 }) {
   const [expanded, setExpanded] = useState<string | null>(null)
@@ -293,8 +293,8 @@ function PositionDetail({
 }: {
   p: Position
   data: InvestmentData
-  onEditValue: (p: Position) => void
-  onEditInstrument: (i: Instrument) => void
+  onEditValue?: (p: Position) => void
+  onEditInstrument?: (i: Instrument) => void
   onShowSignals: (instrumentId: string) => void
 }) {
   const series = useMemo(() => positionSeries(data, p.key), [data, p.key])
@@ -313,12 +313,16 @@ function PositionDetail({
       </div>
       {p.instrument.plan && <p className="mt-1.5 text-[12px] text-[#3A3F48]">Plan: {p.instrument.plan}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={() => onEditValue(p)} className="h-9 rounded-full bg-[#121418] px-4 text-[12.5px] font-semibold text-white">
-          Editar valor
-        </button>
-        <button type="button" onClick={() => onEditInstrument(p.instrument)} className="h-9 rounded-full border border-[rgba(18,20,24,0.14)] bg-white px-4 text-[12.5px]">
-          Editar datos y tipo
-        </button>
+        {onEditValue && (
+          <button type="button" onClick={() => onEditValue(p)} className="h-9 rounded-full bg-[#121418] px-4 text-[12.5px] font-semibold text-white">
+            Editar valor
+          </button>
+        )}
+        {onEditInstrument && (
+          <button type="button" onClick={() => onEditInstrument(p.instrument)} className="h-9 rounded-full border border-[rgba(18,20,24,0.14)] bg-white px-4 text-[12.5px]">
+            Editar datos y tipo
+          </button>
+        )}
         <button type="button" onClick={() => onShowSignals(p.instrument.id)} className="h-9 rounded-full border border-[rgba(18,20,24,0.14)] bg-white px-4 text-[12.5px]">
           Ver señales ({nSignals})
         </button>

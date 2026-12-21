@@ -82,7 +82,7 @@ export function mapKind(k: Row): KindDef {
   }
 }
 
-export async function getInvestmentData(client: SupabaseClient<never> | SupabaseClient, userId: string): Promise<InvestmentData> {
+export async function getInvestmentData(client: SupabaseClient<never> | SupabaseClient, userId: string, { readOnly = false } = {}): Promise<InvestmentData> {
   const supabase = client as unknown as Loose
   const loadLists = () =>
     Promise.all([
@@ -93,7 +93,7 @@ export async function getInvestmentData(client: SupabaseClient<never> | Supabase
   if (brokerRows.error) throw brokerRows.error
   if (kindRows.error) throw kindRows.error
   // Usuario nuevo: listas por defecto
-  if ((brokerRows.data ?? []).length === 0 || (kindRows.data ?? []).length === 0) {
+  if (!readOnly && ((brokerRows.data ?? []).length === 0 || (kindRows.data ?? []).length === 0)) {
     await supabase.rpc('inv_seed_defaults')
     ;[brokerRows, kindRows] = await loadLists()
   }

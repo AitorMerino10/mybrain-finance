@@ -20,10 +20,12 @@ const isInstagram = (url: string) => /(^|\.)instagram\.com$/i.test(new URL(url).
 export function BrandSheet({
   target,
   data,
+  readOnly = false,
   onClose,
 }: {
   target: BrandTarget | null
   data: FashionData
+  readOnly?: boolean
   onClose: () => void
 }) {
   const brand = target?.id ? data.brands.find((b) => b.id === target.id) ?? null : null
@@ -35,7 +37,7 @@ export function BrandSheet({
   if (brand && !editing) {
     return (
       <Sheet open onClose={onClose} title={brand.name}>
-        <BrandDetail brand={brand} data={data} onEdit={() => setEditing(true)} />
+        <BrandDetail brand={brand} data={data} onEdit={readOnly ? undefined : () => setEditing(true)} />
       </Sheet>
     )
   }
@@ -46,7 +48,7 @@ export function BrandSheet({
   )
 }
 
-function BrandDetail({ brand, data, onEdit }: { brand: FashionBrand; data: FashionData; onEdit: () => void }) {
+function BrandDetail({ brand, data, onEdit }: { brand: FashionBrand; data: FashionData; onEdit?: () => void }) {
   const url = cleanUrl(brand.url)
   return (
     <div className="flex flex-col gap-5 pt-1">
@@ -89,9 +91,11 @@ function BrandDetail({ brand, data, onEdit }: { brand: FashionBrand; data: Fashi
             {isInstagram(url) ? 'Ver Instagram' : 'Ver la web'}
           </a>
         )}
-        <button type="button" className={`${softButton} !h-12`} onClick={onEdit}>
-          Editar
-        </button>
+        {onEdit && (
+          <button type="button" className={`${softButton} !h-12`} onClick={onEdit}>
+            Editar
+          </button>
+        )}
       </div>
     </div>
   )

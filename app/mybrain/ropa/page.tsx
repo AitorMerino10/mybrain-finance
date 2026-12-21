@@ -2,19 +2,22 @@ import { Suspense } from 'react'
 import type { Viewport } from 'next'
 import FashionClient from '@/components/fashion/FashionClient'
 import MyBrainSetupNotice from '@/components/mybrain/MyBrainSetupNotice'
+import SectionPeople from '@/components/mybrain/SectionPeople'
 import { requireMyBrainUser } from '@/lib/mybrain/auth'
+import { getSectionSharing } from '@/lib/mybrain/sharing'
 import { getFashionData } from '@/lib/fashion/data'
 
 export const dynamic = 'force-dynamic'
 
 export const viewport: Viewport = { themeColor: '#F9E4E6' }
 
-export default async function RopaPage() {
+export default async function RopaPage({ searchParams }: { searchParams: { ver?: string | string[] } }) {
   const { supabase, user } = await requireMyBrainUser()
+  const sharing = await getSectionSharing(supabase, user.id, 'ropa', searchParams.ver)
 
   let data
   try {
-    data = await getFashionData(supabase, user.id)
+    data = await getFashionData(supabase, sharing.ownerId)
   } catch (error) {
     // Tablas aún no creadas en Supabase.
     const code = (error as { code?: string })?.code
@@ -35,8 +38,9 @@ export default async function RopaPage() {
         rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500;1,600&family=Jost:wght@400;500&display=swap"
       />
+      <SectionPeople sharing={sharing} />
       <Suspense>
-        <FashionClient data={data} />
+        <FashionClient key={sharing.ownerId} data={data} readOnly={sharing.readOnly} />
       </Suspense>
     </>
   )

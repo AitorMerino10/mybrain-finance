@@ -22,8 +22,8 @@ export function OperationsTab({
   to,
 }: {
   data: InvestmentData
-  onDelete: (op: Operation) => void
-  onEdit: (op: Operation) => void
+  onDelete?: (op: Operation) => void
+  onEdit?: (op: Operation) => void
   onShowSignals: (instrumentId: string) => void
   from: string
   to: string
@@ -85,7 +85,7 @@ export function OperationsTab({
             <h2 className="mb-1 text-[15px] font-semibold text-[#5E636E]" style={{ fontFamily: DISPLAY }}>{year}</h2>
             <ul className="divide-y divide-[rgba(18,20,24,0.08)]">
               {ops.map((o) => (
-                <OperationRow key={o.id} op={o} brokerDef={brokerOf(data.brokers, o.broker)} name={names.get(o.instrumentId) ?? '—'} onDelete={() => onDelete(o)} onEdit={() => onEdit(o)} onShowSignals={() => onShowSignals(o.instrumentId)} nSignals={data.signals.filter((s) => s.instrumentId === o.instrumentId).length} />
+                <OperationRow key={o.id} op={o} brokerDef={brokerOf(data.brokers, o.broker)} name={names.get(o.instrumentId) ?? '—'} onDelete={onDelete && (() => onDelete(o))} onEdit={onEdit && (() => onEdit(o))} onShowSignals={() => onShowSignals(o.instrumentId)} nSignals={data.signals.filter((s) => s.instrumentId === o.instrumentId).length} />
               ))}
             </ul>
           </Card>
@@ -116,8 +116,8 @@ function OperationRow({
   op: Operation
   brokerDef: BrokerDef
   name: string
-  onDelete: () => void
-  onEdit: () => void
+  onDelete?: () => void
+  onEdit?: () => void
   onShowSignals: () => void
   nSignals: number
 }) {
@@ -164,15 +164,19 @@ function OperationRow({
           {op.note && <p>{op.note}</p>}
           {op.source && <p className="text-[#5E636E]">Fuente: {op.source}</p>}
           <div className="mt-2 flex gap-4">
-            <button type="button" onClick={onEdit} className="h-9 rounded-full bg-[#121418] px-4 text-[12.5px] font-semibold text-white">
-              Editar
-            </button>
+            {onEdit && (
+              <button type="button" onClick={onEdit} className="h-9 rounded-full bg-[#121418] px-4 text-[12.5px] font-semibold text-white">
+                Editar
+              </button>
+            )}
             <button type="button" onClick={onShowSignals} className="h-9 rounded-full border border-[rgba(18,20,24,0.14)] bg-white px-4 text-[12.5px]">
               Ver señales ({nSignals})
             </button>
-            <button type="button" onClick={onDelete} className="text-[12px] font-medium text-[#A3442F] underline">
-              Borrar operación
-            </button>
+            {onDelete && (
+              <button type="button" onClick={onDelete} className="text-[12px] font-medium text-[#A3442F] underline">
+                Borrar operación
+              </button>
+            )}
           </div>
         </div>
       )}

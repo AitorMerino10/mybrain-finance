@@ -7,7 +7,7 @@ import { tagNames } from '@/lib/watches/tags'
 import { Chip, WebLink, inputClass, SERIF } from './ui'
 import { FilterPanel, type FilterValues, brandFilterGroups, brandMatches } from './Filters'
 
-export function BrandsTab({ data, onOpen }: { data: WatchData; onOpen: (brand: WatchBrand) => void }) {
+export function BrandsTab({ data, readOnly = false, onOpen }: { data: WatchData; readOnly?: boolean; onOpen: (brand: WatchBrand) => void }) {
   const [query, setQuery] = useState('')
   const [filters, setFilters] = useState<FilterValues>({})
 
@@ -33,7 +33,7 @@ export function BrandsTab({ data, onOpen }: { data: WatchData; onOpen: (brand: W
 
       {brands.length === 0 ? (
         <p className="py-10 text-center text-sm text-[#56645A]">
-          {data.brands.length === 0 ? 'Aún no tienes marcas. Pulsa Apuntar para añadir la primera.' : 'Ninguna marca coincide.'}
+          {data.brands.length === 0 ? (readOnly ? 'Aún no hay marcas.' : 'Aún no tienes marcas. Pulsa Apuntar para añadir la primera.') : 'Ninguna marca coincide.'}
         </p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -66,7 +66,7 @@ export function BrandsTab({ data, onOpen }: { data: WatchData; onOpen: (brand: W
                     {tagNames(b.tagIds, data.tags, 'style').map((s) => (
                       <Chip key={s}>{s}</Chip>
                     ))}
-                    {incomplete && <Chip tone="dashed">Completar</Chip>}
+                    {incomplete && !readOnly && <Chip tone="dashed">Completar</Chip>}
                   </div>
                 </div>
               </article>

@@ -25,7 +25,7 @@ type Theme = {
   border: string
 }
 
-const THEMES: Record<AppSectionKey, Theme> = {
+export const THEMES: Record<AppSectionKey, Theme> = {
   finance: {
     text: '#FFFFFF',
     sub: '#94A3B8',

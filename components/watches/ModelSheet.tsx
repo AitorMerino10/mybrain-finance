@@ -118,7 +118,7 @@ export function ModelSheet({
     {
       const resolvedBrandId =
         brandId === NEW_BRAND
-          ? (await findOrCreateBrand({ name: newBrand, countryCode: newCountry || null, type: newType, minPrice: null, note: null, url: null })).id
+          ? (await findOrCreateBrand(userId, { name: newBrand, countryCode: newCountry || null, type: newType, minPrice: null, note: null, url: null })).id
           : brandId
       let photoPath: string | null | undefined = undefined
       if (file) photoPath = await uploadWatchPhoto(userId, file)

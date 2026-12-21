@@ -14,6 +14,7 @@ function ItemRow({
   index,
   data,
   ranked,
+  readOnly,
   onOpen,
   onRemove,
   onDragEnd,
@@ -22,6 +23,7 @@ function ItemRow({
   index: number
   data: WatchData
   ranked: boolean
+  readOnly: boolean
   onOpen: () => void
   onRemove: () => void
   onDragEnd: () => void
@@ -40,15 +42,17 @@ function ItemRow({
     >
       {ranked && (
         <span
-          role="button"
-          aria-label={`Mantén pulsado y arrastra para mover ${label}`}
-          onPointerDown={(e) => controls.start(e)}
-          className="flex w-12 shrink-0 touch-none cursor-grab select-none flex-col items-center justify-center gap-1 bg-[#F4EFE3] text-[#183A2B] active:cursor-grabbing"
+          role={readOnly ? undefined : 'button'}
+          aria-label={readOnly ? undefined : `Mantén pulsado y arrastra para mover ${label}`}
+          onPointerDown={readOnly ? undefined : (e) => controls.start(e)}
+          className={`flex w-12 shrink-0 select-none flex-col items-center justify-center gap-1 bg-[#F4EFE3] text-[#183A2B] ${readOnly ? '' : 'touch-none cursor-grab active:cursor-grabbing'}`}
         >
           <span className="text-[22px] font-semibold leading-none" style={{ fontFamily: SERIF }}>{index + 1}</span>
-          <svg className="h-4 w-4 text-[#7C857C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} aria-hidden>
-            <path d="M8 6h.01M8 12h.01M8 18h.01M16 6h.01M16 12h.01M16 18h.01" />
-          </svg>
+          {!readOnly && (
+            <svg className="h-4 w-4 text-[#7C857C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} aria-hidden>
+              <path d="M8 6h.01M8 12h.01M8 18h.01M16 6h.01M16 12h.01M16 18h.01" />
+            </svg>
+          )}
         </span>
       )}
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 p-2 pr-1 text-left hover:bg-[#F1EBDD]">
@@ -66,21 +70,25 @@ function ItemRow({
           </>
         )}
       </button>
-      <button type="button" onClick={onRemove} aria-label={`Quitar ${label} de la lista`} className="flex w-10 shrink-0 items-center justify-center text-[#56645A] hover:bg-[rgba(24,58,43,0.1)]">
-        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
-          <path d="M6 6l12 12M18 6L6 18" />
-        </svg>
-      </button>
+      {!readOnly && (
+        <button type="button" onClick={onRemove} aria-label={`Quitar ${label} de la lista`} className="flex w-10 shrink-0 items-center justify-center text-[#56645A] hover:bg-[rgba(24,58,43,0.1)]">
+          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      )}
     </Reorder.Item>
   )
 }
 
 export function ListsTab({
   data,
+  readOnly = false,
   onOpenModel,
   onOpenBrand,
 }: {
   data: WatchData
+  readOnly?: boolean
   onOpenModel: (id: string) => void
   onOpenBrand: (id: string) => void
 }) {
@@ -104,7 +112,7 @@ export function ListsTab({
     }
   }
 
-  const candidates = active
+  const candidates = active && !readOnly
     ? [
         ...data.models
           .filter((m) => !active.items.some((i) => i.modelId === m.id))
@@ -132,57 +140,62 @@ export function ListsTab({
           </ToggleChip>
         ))}
       </div>
-      <div className="flex gap-2">
-        <input className={inputClass} value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nueva lista" aria-label="Nombre de la nueva lista" />
-        <button
-          type="button"
-          className={ghostButton}
-          disabled={!newName.trim()}
-          onClick={() =>
-            run(async () => {
-              const id = await createList(newName, data.lists.length)
-              setNewName('')
-              setActiveId(id)
-            })
-          }
-        >
-          Crear
-        </button>
-      </div>
+      {!readOnly && (
+        <div className="flex gap-2">
+          <input className={inputClass} value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nueva lista" aria-label="Nombre de la nueva lista" />
+          <button
+            type="button"
+            className={ghostButton}
+            disabled={!newName.trim()}
+            onClick={() =>
+              run(async () => {
+                const id = await createList(newName, data.lists.length)
+                setNewName('')
+                setActiveId(id)
+              })
+            }
+          >
+            Crear
+          </button>
+        </div>
+      )}
+      {readOnly && data.lists.length === 0 && <p className="py-10 text-center text-sm text-[#56645A]">Aún no hay listas.</p>}
 
       {active && (
         <section className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-[30px] font-semibold leading-tight" style={{ fontFamily: SERIF }}>{active.name}</h2>
-            <div className="flex gap-1">
-              <button
-                type="button"
-                className={ghostButton}
-                onClick={() => {
-                  const name = window.prompt('Nuevo nombre', active.name)
-                  if (name && name.trim()) run(() => renameList(active.id, name))
-                }}
-              >
-                Renombrar
-              </button>
-              <button
-                type="button"
-                className={ghostButton}
-                onClick={() => {
-                  if (window.confirm(`¿Borrar la lista ${active.name}? Los relojes no se borran.`)) run(() => deleteList(active.id))
-                }}
-              >
-                Borrar
-              </button>
-            </div>
+            {!readOnly && (
+              <div className="flex gap-1">
+                <button
+                  type="button"
+                  className={ghostButton}
+                  onClick={() => {
+                    const name = window.prompt('Nuevo nombre', active.name)
+                    if (name && name.trim()) run(() => renameList(active.id, name))
+                  }}
+                >
+                  Renombrar
+                </button>
+                <button
+                  type="button"
+                  className={ghostButton}
+                  onClick={() => {
+                    if (window.confirm(`¿Borrar la lista ${active.name}? Los relojes no se borran.`)) run(() => deleteList(active.id))
+                  }}
+                >
+                  Borrar
+                </button>
+              </div>
+            )}
           </div>
           {items.length === 0 ? (
             <p className="rounded-[10px] border border-dashed border-[rgba(27,42,34,0.35)] p-6 text-center text-sm text-[#56645A]">
-              Todavía vacía. Busca abajo un modelo o una marca que ya tengas apuntado.
+              {readOnly ? 'Lista vacía.' : 'Todavía vacía. Busca abajo un modelo o una marca que ya tengas apuntado.'}
             </p>
           ) : (
             <>
-            {active.isRanked && items.length > 1 && (
+            {active.isRanked && !readOnly && items.length > 1 && (
               <p className="text-xs text-[#56645A]">Para cambiar el orden, mantén pulsado el número y arrastra. Toca un reloj para ver su ficha.</p>
             )}
             <Reorder.Group axis="y" values={items} onReorder={setItems} className="flex flex-col gap-2">
@@ -194,6 +207,7 @@ export function ListsTab({
                     index={index}
                     data={data}
                     ranked={active.isRanked}
+                    readOnly={readOnly}
                     onOpen={() => (item.modelId ? onOpenModel(item.modelId) : item.brandId && onOpenBrand(item.brandId))}
                     onRemove={() => run(() => removeListItem(item.id))}
                     onDragEnd={() => run(() => reorderList(items.map((i) => i.id)))}
