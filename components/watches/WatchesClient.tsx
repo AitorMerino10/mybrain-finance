@@ -55,7 +55,7 @@ export default function WatchesClient({ data, userId }: { data: WatchData; userI
       style={{ fontFamily: DISPLAY }}
     >
       <div className="-mx-4 -mt-5 mb-5 border-b border-[rgba(201,165,92,0.35)] bg-[#183A2B] px-4 pt-6 text-[#F4EFE3] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <div className="mx-auto flex max-w-5xl flex-col gap-5">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-5">
           <header className="flex items-end justify-between gap-3">
             <div className="min-w-0">
               <h1 className="text-[42px] font-bold leading-none tracking-tight" style={{ fontFamily: SERIF }}>
@@ -117,7 +117,7 @@ export default function WatchesClient({ data, userId }: { data: WatchData; userI
         </div>
       </div>
 
-      <div className="mx-auto flex max-w-5xl flex-col gap-4">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4">
         {(tab === 'marcas' || tab === 'modelos') && (
           <div className="flex justify-end">
             <button
