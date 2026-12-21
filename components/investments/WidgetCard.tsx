@@ -117,7 +117,7 @@ export function WidgetCard() {
         </li>
         <li>
           Al principio del script hay dos ajustes que puedes cambiar en Scriptable sin crear otra clave: <strong>COLOR</strong> (&quot;negro&quot;, &quot;gris&quot; o
-          &quot;azul&quot;) y <strong>ABRIR</strong> (&quot;app&quot;, que abre MyBrain añadida a la pantalla de inicio, o &quot;navegador&quot;).
+          &quot;azul&quot;) y <strong>ABRIR</strong> (&quot;navegador&quot;, o &quot;app&quot;, que intenta abrir MyBrain añadida a la pantalla de inicio pero no funciona en todos los iPhone).
         </li>
       </ol>
     </Card>
