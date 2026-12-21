@@ -10,7 +10,7 @@ const SECTIONS: { key: SplashSection; label: string; href: string }[] = [
   { key: 'finance', label: 'Finance', href: '/' },
   { key: 'relojes', label: 'Watches', href: '/mybrain/relojes' },
   { key: 'inversiones', label: 'Inversiones', href: '/mybrain/inversiones' },
-  { key: 'ropa', label: 'Ropa', href: '/mybrain/ropa' },
+  { key: 'ropa', label: 'Moda', href: '/mybrain/ropa' },
 ]
 
 interface SectionLauncherProps {

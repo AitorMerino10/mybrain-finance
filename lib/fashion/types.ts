@@ -1,8 +1,6 @@
 export type PriceTier = 'bajo' | 'medio' | 'alto'
 
-export type FashionColor = 'rosa' | 'lavanda' | 'salvia' | 'mantequilla' | 'cielo' | 'melocoton' | 'menta' | 'malva'
-
-export type FashionCategory = { id: string; name: string; color: FashionColor; order: number }
+export type FashionCategory = { id: string; name: string; order: number }
 
 export type FashionStore = {
   id: string
@@ -28,8 +26,12 @@ export type FashionBrand = {
   stores: FashionStore[]
 }
 
+export type SuggestionStatus = 'new' | 'saved' | 'dismissed'
+
 export type FashionSuggestion = {
   id: string
+  status: SuggestionStatus
+  createdAt: string
   name: string
   reason: string | null
   url: string
@@ -43,6 +45,7 @@ export type FashionSuggestion = {
 export type FashionData = {
   categories: FashionCategory[]
   brands: FashionBrand[]
+  /** Todo lo que Descubrir le ha encontrado a quien está mirando, aunque las marcas sean de otra persona */
   suggestions: FashionSuggestion[]
 }
 

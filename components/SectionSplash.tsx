@@ -4,7 +4,7 @@ import { SPLASH_SLOGAN } from '@/lib/app-splash'
 export type SplashSection = 'finance' | 'relojes' | 'inversiones' | 'ropa'
 
 /** Color de la barra del navegador / estado del móvil en cada sección */
-export const SECTION_THEME_COLOR: Record<SplashSection, string> = { finance: '#121418', relojes: '#183A2B', inversiones: '#0E1A2E', ropa: '#F9E4E6' }
+export const SECTION_THEME_COLOR: Record<SplashSection, string> = { finance: '#121418', relojes: '#183A2B', inversiones: '#0E1A2E', ropa: '#F2CFA5' }
 
 /** Cambia el color que Safari/Chrome pintan arriba. */
 export function setThemeColor(color: string) {
@@ -17,7 +17,7 @@ export const SPLASHES: Record<SplashSection, Splash> = {
   finance: { bg: '#121418', fg: '#F2F2F0', accent: '#90EBD6', name: 'finance', slogan: SPLASH_SLOGAN, italic: false },
   relojes: { bg: '#183A2B', fg: '#F4EFE3', accent: '#C9A55C', name: 'watches', slogan: 'No es lujo ni estatus: es la historia que hay detrás', italic: true },
   inversiones: { bg: '#0E1A2E', fg: '#EEF1F5', accent: '#8EC5FF', name: 'inversiones', slogan: 'Es el mercado, amigo', italic: false },
-  ropa: { bg: '#F9E4E6', fg: '#43303A', accent: '#96475E', name: 'ropa', slogan: 'Compra menos, elige bien y haz que dure', italic: true },
+  ropa: { bg: '#F2CFA5', fg: '#2B211A', accent: '#873709', name: 'moda', slogan: 'Compra menos, elige bien y haz que dure', italic: false },
 }
 
 function Half({ color }: { color: string }) {
@@ -33,11 +33,13 @@ function Half({ color }: { color: string }) {
 
 export function SectionIcon({ section, accent, bg }: { section: SplashSection; accent: string; bg: string }) {
   if (section === 'ropa') {
-    // Percha
+    // Americana, vale para todos
     return (
       <svg width="56" height="56" viewBox="0 0 96 96" aria-hidden="true">
-        <circle cx="48" cy="48" r="34" fill={accent} />
-        <path d="M42 36 a6 6 0 1 1 8.5 5.5 C48.5 42.5 48 43.5 48 46 L27.5 58.5 C25 60 26 63.5 29 63.5 H67 C70 63.5 71 60 68.5 58.5 L48 46" fill="none" stroke={bg} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M36 12 L20 19 C15 21 13 25 12.5 30 L9 74 L21 76 L24 42 L24 84 H72 L72 42 L75 76 L87 74 L83.5 30 C83 25 81 21 76 19 L60 12 L48 24 Z" fill={accent} />
+        <path d="M36 12 L31 28 L37 31 L34 35 L48 56 L62 35 L59 31 L65 28 L60 12 M48 56 V84" fill="none" stroke={bg} strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M31 66 H39 M57 66 H65" stroke={bg} strokeWidth="2.4" strokeLinecap="round" />
+        <circle cx="52.5" cy="63" r="1.8" fill={bg} />
       </svg>
     )
   }

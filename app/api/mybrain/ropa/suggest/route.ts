@@ -5,6 +5,7 @@ import { userHasMyBrainAccess } from '@/lib/mybrain/access'
 import { askOpenAI, isAIConfigured, takeAIUse } from '@/lib/fashion/ai'
 import { SUGGEST_DAILY_LIMIT, cleanUrl, nameKey, priceLabel, toPriceTiers } from '@/lib/fashion/constants'
 import { getFashionData } from '@/lib/fashion/data'
+import { getSectionSharing } from '@/lib/mybrain/sharing'
 import { verifyBrandSite } from '@/lib/fashion/web'
 
 export const maxDuration = 60
@@ -17,7 +18,7 @@ const INSTRUCTIONS = [
   'If focusCategory is given, every brand must fit it.',
   'url: home page of the official website, not a marketplace, magazine or social network.',
   'reason: one sentence in Spanish (Spain), at most 25 words, saying what they make and which of the saved brands they resemble.',
-  'priceTiers: level of a typical dress or main item (bajo = under 120 EUR, medio = 120-300, alto = over 300; for accessories bajo = under 60, medio = 60-200, alto = over 200). One value or two neighbouring ones; empty if unknown.',
+  'priceTiers: level of a typical dress or main item (bajo = under 120 EUR, medio = 120-300, alto = over 300; for accessories bajo = under 60, medio = 60-200, alto = over 200). Exactly one value; empty if unknown.',
   'categories: only names from allowedCategories. "Atelier" is only for made-to-measure.',
   'city and address: their own physical shop in Spain if the results mention it, otherwise null.',
 ].join('\n')
@@ -68,8 +69,12 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => null)
   const db = supabase as unknown as SupabaseClient
+  // Con `ownerId` se parte de la ropa de alguien de la familia que la comparte; si no la comparte, se usa la propia.
+  const requested = typeof body?.ownerId === 'string' ? body.ownerId : undefined
+  const { ownerId } = await getSectionSharing(supabase, user.id, 'ropa', requested)
+  if (requested && ownerId !== requested) return NextResponse.json({ error: 'Ya no puedes ver esas marcas. Recarga la página.' }, { status: 403 })
   const [data, previous] = await Promise.all([
-    getFashionData(supabase, user.id),
+    getFashionData(supabase, ownerId, user.id),
     db.from('pml_dim_fashion_suggestion').select('ds_name').eq('id_user', user.id),
   ])
   if (previous.error) return NextResponse.json({ error: 'No he podido leer tus marcas' }, { status: 500 })
@@ -124,11 +129,12 @@ export async function POST(request: Request) {
       ds_name: b.name.trim().slice(0, 80),
       ds_reason: b.reason.trim().slice(0, 300) || null,
       ds_url: b.url,
-      ds_price_tiers: toPriceTiers(b.priceTiers),
+      ds_price_tiers: toPriceTiers(b.priceTiers).slice(0, 1),
       js_categories: b.categories.filter((c) => allowed.includes(c)),
       ds_city: b.city?.trim().slice(0, 80) || null,
       ds_address: b.address?.trim().slice(0, 200) || null,
     }))
+  // Quedan en el histórico de quien busca, aunque se parta de la ropa de otra persona.
   if (rows.length) {
     const { error } = await db.from('pml_dim_fashion_suggestion').insert(rows)
     if (error) return NextResponse.json({ error: 'No he podido guardar las recomendaciones' }, { status: 500 })

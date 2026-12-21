@@ -1,20 +1,19 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { toFashionColor, toPriceTiers } from './constants'
-import type { FashionData, FashionStore } from './types'
+import { toPriceTiers } from './constants'
+import type { FashionData, FashionStore, SuggestionStatus } from './types'
 
 /** Las tablas de ropa no están en los tipos generados: se consultan sin tipar. */
-export async function getFashionData(client: unknown, userId: string): Promise<FashionData> {
+export async function getFashionData(client: unknown, ownerId: string, viewerId: string): Promise<FashionData> {
   const db = client as SupabaseClient
   const [categories, brands, links, stores, suggestions] = await Promise.all([
-    db.from('pml_dim_fashion_category').select('*').eq('id_user', userId).order('nu_order').order('dt_created'),
-    db.from('pml_dim_fashion_brand').select('*').eq('id_user', userId),
-    db.from('pml_rel_fashion_brand_category').select('id_brand, id_category').eq('id_user', userId),
-    db.from('pml_dim_fashion_store').select('*').eq('id_user', userId).order('dt_created').order('id_store'),
+    db.from('pml_dim_fashion_category').select('*').eq('id_user', ownerId).order('nu_order').order('dt_created'),
+    db.from('pml_dim_fashion_brand').select('*').eq('id_user', ownerId),
+    db.from('pml_rel_fashion_brand_category').select('id_brand, id_category').eq('id_user', ownerId),
+    db.from('pml_dim_fashion_store').select('*').eq('id_user', ownerId).order('dt_created').order('id_store'),
     db
       .from('pml_dim_fashion_suggestion')
       .select('*')
-      .eq('id_user', userId)
-      .eq('ds_status', 'new')
+      .eq('id_user', viewerId)
       .order('dt_created', { ascending: false }),
   ])
   for (const result of [categories, brands, links, stores, suggestions]) {
@@ -42,7 +41,7 @@ export async function getFashionData(client: unknown, userId: string): Promise<F
   })
 
   return {
-    categories: categories.data!.map((c) => ({ id: c.id_category, name: c.ds_name, color: toFashionColor(c.ds_color), order: c.nu_order })),
+    categories: categories.data!.map((c) => ({ id: c.id_category, name: c.ds_name, order: c.nu_order })),
     brands: brands
       .data!.map((b) => ({
         id: b.id_brand as string,
@@ -56,6 +55,8 @@ export async function getFashionData(client: unknown, userId: string): Promise<F
       .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' })),
     suggestions: suggestions.data!.map((s) => ({
       id: s.id_suggestion,
+      status: s.ds_status as SuggestionStatus,
+      createdAt: s.dt_created as string,
       name: s.ds_name,
       reason: s.ds_reason,
       url: s.ds_url,

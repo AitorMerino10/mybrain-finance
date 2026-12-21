@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import { cleanUrl } from './constants'
-import type { BrandInput, FashionColor, StoreInput } from './types'
+import type { BrandInput, FashionCategory, FashionSuggestion, StoreInput, SuggestionStatus } from './types'
 
 // Tablas fuera de los tipos generados.
 const db = supabase as unknown as SupabaseClient
@@ -74,18 +74,20 @@ export async function deleteBrand(id: string) {
   check(await db.from('pml_dim_fashion_brand').delete().eq('id_brand', id))
 }
 
-export async function createCategories(items: { name: string; color: FashionColor; order: number }[]) {
-  check(
+export async function createCategories(items: { name: string; order: number }[]): Promise<FashionCategory[]> {
+  const rows = check(
     await db
       .from('pml_dim_fashion_category')
-      .insert(items.map((c) => ({ ds_name: c.name.trim(), ds_color: c.color, nu_order: c.order }))),
+      .insert(items.map((c) => ({ ds_name: c.name.trim(), nu_order: c.order })))
+      .select('id_category, ds_name, nu_order'),
     'Ya tienes una categoría con ese nombre',
   )
+  return rows.map((c) => ({ id: c.id_category, name: c.ds_name, order: c.nu_order }))
 }
 
-export async function updateCategory(id: string, name: string, color: FashionColor) {
+export async function updateCategory(id: string, name: string) {
   check(
-    await db.from('pml_dim_fashion_category').update({ ds_name: name.trim(), ds_color: color }).eq('id_category', id),
+    await db.from('pml_dim_fashion_category').update({ ds_name: name.trim() }).eq('id_category', id),
     'Ya tienes una categoría con ese nombre',
   )
 }
@@ -95,7 +97,37 @@ export async function deleteCategory(id: string) {
   check(await db.from('pml_dim_fashion_category').delete().eq('id_category', id))
 }
 
-export async function setSuggestionStatus(id: string, status: 'saved' | 'dismissed') {
+/** Guarda una marca recomendada en la lista que se está viendo: la propia o, con `owner`, la de quien la comparte. */
+export async function saveSuggestion(s: FashionSuggestion, categories: FashionCategory[], owner?: { id: string }) {
+  if (owner) {
+    // Añadir a la lista de otra persona solo se puede con esta función de la base de datos
+    check(
+      await db.rpc('add_shared_fashion_brand', {
+        p_owner: owner.id,
+        p_name: s.name,
+        p_url: cleanUrl(s.url),
+        p_note: s.reason,
+        p_price_tiers: s.priceTiers.slice(0, 1),
+        p_categories: s.categories,
+        p_city: s.city,
+        p_address: s.address,
+      }),
+      'Esa marca ya está en su lista',
+    )
+  } else {
+    await saveBrand(null, {
+      name: s.name,
+      url: s.url,
+      priceTiers: s.priceTiers.slice(0, 1),
+      note: s.reason,
+      categoryIds: categories.filter((c) => s.categories.includes(c.name)).map((c) => c.id),
+      stores: s.city ? [{ id: null, address: s.address, city: s.city, countryCode: 'ES', placeId: null, latitude: null, longitude: null, note: null }] : [],
+    })
+  }
+  await setSuggestionStatus(s.id, 'saved')
+}
+
+export async function setSuggestionStatus(id: string, status: SuggestionStatus) {
   check(await db.from('pml_dim_fashion_suggestion').update({ ds_status: status }).eq('id_suggestion', id))
 }
 

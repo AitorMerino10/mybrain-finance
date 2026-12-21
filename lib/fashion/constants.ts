@@ -1,4 +1,4 @@
-import type { FashionColor, PriceTier } from './types'
+import type { PriceTier } from './types'
 
 export const PRICE_TIERS: { value: PriceTier; label: string }[] = [
   { value: 'bajo', label: 'Bajo' },
@@ -6,7 +6,7 @@ export const PRICE_TIERS: { value: PriceTier; label: string }[] = [
   { value: 'alto', label: 'Alto' },
 ]
 
-/** "Medio" o "Bajo / Medio", siempre de menos a más. */
+/** Normalmente un solo valor; algunas marcas antiguas tienen dos ("Bajo / Medio"). */
 export function priceLabel(tiers: PriceTier[]) {
   return PRICE_TIERS.filter((t) => tiers.includes(t.value))
     .map((t) => t.label)
@@ -18,30 +18,12 @@ export function toPriceTiers(value: unknown): PriceTier[] {
   return PRICE_TIERS.map((t) => t.value).filter((t) => value.includes(t))
 }
 
-/** Tonos pastel de las categorías: fondo suave, texto oscuro del mismo tono y color del pin. */
-export const FASHION_COLORS: Record<FashionColor, { label: string; bg: string; fg: string; pin: string }> = {
-  rosa: { label: 'Rosa', bg: '#F9DEE3', fg: '#7D3046', pin: '#EFB2BF' },
-  lavanda: { label: 'Lavanda', bg: '#E6E0F4', fg: '#4E3F7C', pin: '#C3B5E6' },
-  salvia: { label: 'Salvia', bg: '#DFE9DA', fg: '#3C5A36', pin: '#B2CDA6' },
-  mantequilla: { label: 'Mantequilla', bg: '#FAEEC9', fg: '#6B5112', pin: '#EFD58A' },
-  cielo: { label: 'Cielo', bg: '#DBE9F3', fg: '#2F5470', pin: '#A9CBE2' },
-  melocoton: { label: 'Melocotón', bg: '#FCE2D2', fg: '#7F4120', pin: '#F4B896' },
-  menta: { label: 'Menta', bg: '#D8EEE6', fg: '#26594A', pin: '#A3D5C3' },
-  malva: { label: 'Malva', bg: '#F1DCEE', fg: '#6E3468', pin: '#DDAFD7' },
-}
-
-export const FASHION_COLOR_KEYS = Object.keys(FASHION_COLORS) as FashionColor[]
-
-export function toFashionColor(value: unknown): FashionColor {
-  return FASHION_COLOR_KEYS.includes(value as FashionColor) ? (value as FashionColor) : 'rosa'
-}
-
-export const DEFAULT_CATEGORIES: { name: string; color: FashionColor; hint: string }[] = [
-  { name: 'Ropa de invitada', color: 'rosa', hint: 'Bodas, bautizos y fiestas' },
-  { name: 'Atelier', color: 'lavanda', hint: 'Solo si te lo hacen a medida' },
-  { name: 'Accesorios', color: 'mantequilla', hint: 'Bolsos, joyas y tocados' },
-  { name: 'Calzado', color: 'cielo', hint: 'Zapatos, botas y sandalias' },
-  { name: 'Ropa diaria', color: 'salvia', hint: 'Para el día a día' },
+export const DEFAULT_CATEGORIES: { name: string; hint: string }[] = [
+  { name: 'Ropa de invitada', hint: 'Bodas, bautizos y fiestas' },
+  { name: 'Atelier', hint: 'Solo si te lo hacen a medida' },
+  { name: 'Accesorios', hint: 'Bolsos, joyas y tocados' },
+  { name: 'Calzado', hint: 'Zapatos, botas y sandalias' },
+  { name: 'Ropa diaria', hint: 'Para el día a día' },
 ]
 
 /** Usos de la IA por persona en 24 horas. */
