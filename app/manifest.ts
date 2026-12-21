@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'MyBrain finance',
     short_name: 'MyBrain',
     description: 'Gestión de finanzas personales y familiares',
-    start_url: '/',
+    start_url: '/mybrain',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
