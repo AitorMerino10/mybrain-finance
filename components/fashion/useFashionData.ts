@@ -21,7 +21,7 @@ let changedAt = 0
  * Datos de la sección, que se releen desde el navegador. No se usa router.refresh() porque con
  * app/loading.tsx Next 14 vuelve a montar toda la página y se pierde lo que hubiera abierto o a medio escribir.
  */
-export function useFashionData(initial: FashionData, ownerId: string, viewerId: string) {
+export function useFashionData(initial: FashionData, ownerId: string) {
   const router = useRouter()
   const [data, setData] = useState(initial)
   const last = useRef(0)
@@ -31,12 +31,12 @@ export function useFashionData(initial: FashionData, ownerId: string, viewerId: 
   const load = useCallback(async () => {
     const turn = ++last.current
     try {
-      const next = await getFashionData(supabase as unknown as SupabaseClient, ownerId, viewerId)
+      const next = await getFashionData(supabase as unknown as SupabaseClient, ownerId)
       if (turn === last.current) setData(next)
     } catch {
       router.refresh()
     }
-  }, [ownerId, viewerId, router])
+  }, [ownerId, router])
 
   useEffect(() => {
     if (Date.now() - changedAt < PAGE_CACHE_MS) load()

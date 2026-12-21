@@ -45,7 +45,7 @@ export type FashionSuggestion = {
 export type FashionData = {
   categories: FashionCategory[]
   brands: FashionBrand[]
-  /** Todo lo que Descubrir le ha encontrado a quien está mirando, aunque las marcas sean de otra persona */
+  /** Todo lo que Descubrir ha encontrado para la dueña o el dueño de las marcas, lo buscara quien lo buscara */
   suggestions: FashionSuggestion[]
 }
 

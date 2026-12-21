@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { SECTION_THEME_COLOR, SPLASHES, setThemeColor } from '@/components/SectionSplash'
 import type { FashionData } from '@/lib/fashion/types'
@@ -28,17 +28,15 @@ export default function FashionClient({
   data: initial,
   readOnly = false,
   ownerId,
-  viewerId,
   ownerName,
 }: {
   data: FashionData
   readOnly?: boolean
   ownerId: string
-  viewerId: string
   ownerName: string
 }) {
   const router = useRouter()
-  const { data, reload } = useFashionData(initial, ownerId, viewerId)
+  const { data, reload } = useFashionData(initial, ownerId)
   const pathname = usePathname()
   const raw = useSearchParams().get('tab')
   const [tab, setTabState] = useState<TabKey>(TABS.find((t) => t.key === raw)?.key ?? 'marcas')
@@ -60,8 +58,11 @@ export default function FashionClient({
 
   const isNew = !readOnly && data.categories.length === 0 && data.brands.length === 0
   // Una categoría borrada no debe seguir filtrando
-  const active = { ...filters, categoryIds: filters.categoryIds.filter((id) => data.categories.some((c) => c.id === id)) }
-  const brands = data.brands.filter((b) => brandMatches(b, active))
+  const active = useMemo(
+    () => ({ ...filters, categoryIds: filters.categoryIds.filter((id) => data.categories.some((c) => c.id === id)) }),
+    [filters, data.categories],
+  )
+  const brands = useMemo(() => data.brands.filter((b) => brandMatches(b, active)), [data.brands, active])
 
   return (
     <ReloadProvider value={reload}>
@@ -104,7 +105,7 @@ export default function FashionClient({
           <div className="flex flex-col gap-4">
             <FilterBar data={data} filters={active} onChange={setFilters} shown={brands.length} />
             {tab === 'mapa' ? (
-              <MapTab data={data} readOnly={readOnly} brands={brands} filters={active} onOpen={(id) => setTarget({ id })} />
+              <MapTab data={data} readOnly={readOnly} brands={brands} filters={active} onOpen={(id, storeId) => setTarget({ id, storeId })} />
             ) : brands.length === 0 ? (
               <p className="py-12 text-center text-[17px] text-[#6F5F50]">
                 {data.brands.length === 0 ? (readOnly ? 'Aún no hay marcas.' : 'Aún no hay marcas. Añade la primera con el botón de abajo.') : 'Ninguna marca coincide con estos filtros.'}
@@ -112,7 +113,14 @@ export default function FashionClient({
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {brands.map((b) => (
-                  <BrandCard key={b.id} brand={b} categories={data.categories} onOpen={() => setTarget({ id: b.id })} />
+                  <BrandCard
+                    key={b.id}
+                    brand={b}
+                    categories={data.categories}
+                    city={active.place?.kind === 'city' ? active.place.city : undefined}
+                    onOpen={() => setTarget({ id: b.id })}
+                    canDelete={!readOnly}
+                  />
                 ))}
               </div>
             )}

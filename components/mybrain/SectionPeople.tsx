@@ -27,7 +27,7 @@ const COPY: Record<SharedSection, { share: string; hint: string; title: string; 
   ropa: {
     title: 'Ver la moda de',
     share: 'Compartir mi moda',
-    hint: 'Tu familia podrá ver tus marcas y añadirte nuevas, pero no cambiar ni borrar las que tienes.',
+    hint: 'Tu familia podrá ver tus marcas y lo que hay en Descubrir, buscarte marcas y añadírtelas, pero no cambiar ni borrar las que tienes.',
     viewing: (name) => `Estás viendo la moda de ${name}`,
   },
 }

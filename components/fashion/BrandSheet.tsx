@@ -6,16 +6,16 @@ import { createCategories, deleteBrand, saveBrand } from '@/lib/fashion/mutation
 import type { BrandProposal, FashionBrand, FashionCategory, FashionData, FashionStore, PriceTier, StoreInput } from '@/lib/fashion/types'
 import { withTimeout } from '@/lib/watches/mutations'
 import { StoreSearch } from './StoreSearch'
+import { shortUrl } from './BrandCard'
 import { CategoryTag, ErrorText, Group, Pill, PinIcon, PriceTag, Sheet, inputClass, primaryButton, softButton } from './ui'
 import { useReload } from './useFashionData'
 
-export type BrandTarget = { id: string | null }
+/** `storeId`: la tienda que se ha tocado en el mapa, para enseñarla la primera. */
+export type BrandTarget = { id: string | null; storeId?: string }
 
 export function storeMapsUrl(brandName: string, s: Pick<FashionStore, 'address' | 'city'>) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([brandName, s.address, s.city].filter(Boolean).join(', '))}`
 }
-
-const isInstagram = (url: string) => /(^|\.)instagram\.com$/i.test(new URL(url).hostname)
 
 export function BrandSheet({
   target,
@@ -37,7 +37,7 @@ export function BrandSheet({
   if (brand && !editing) {
     return (
       <Sheet open onClose={onClose} title={brand.name}>
-        <BrandDetail brand={brand} data={data} onEdit={readOnly ? undefined : () => setEditing(true)} />
+        <BrandDetail brand={brand} data={data} storeId={target.storeId} onEdit={readOnly ? undefined : () => setEditing(true)} />
       </Sheet>
     )
   }
@@ -48,55 +48,82 @@ export function BrandSheet({
   )
 }
 
-function BrandDetail({ brand, data, onEdit }: { brand: FashionBrand; data: FashionData; onEdit?: () => void }) {
-  const url = cleanUrl(brand.url)
+function StoreLink({ brandName, store }: { brandName: string; store: FashionStore }) {
   return (
-    <div className="flex flex-col gap-5 pt-1">
-      <div className="flex flex-wrap gap-1.5">
-        {data.categories
-          .filter((c) => brand.categoryIds.includes(c.id))
-          .map((c) => (
+    <a href={storeMapsUrl(brandName, store)} target="_blank" rel="noopener noreferrer" className="flex items-start gap-3 px-4 py-3 hover:bg-[#FBF5EC]">
+      <PinIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#CF6D2B]" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[16px]">
+          {store.city}
+          {store.countryCode !== 'ES' && ` (${countryLabel(store.countryCode)})`}
+        </span>
+        <span className="block text-[14px] text-[#6F5F50]">{[store.address ?? 'Dirección por completar', store.note].filter(Boolean).join(' · ')}</span>
+      </span>
+      <span className="shrink-0 pt-0.5 text-[14px] text-[#A9470F] underline underline-offset-4">Cómo llegar</span>
+    </a>
+  )
+}
+
+const listClass = 'flex flex-col divide-y divide-[#EFE6DA] overflow-hidden rounded-xl bg-white ring-1 ring-[#EFE6DA]'
+
+/** Ficha completa. Las tiendas van al final porque hay marcas con muchas y taparían el resto. */
+function BrandDetail({ brand, data, storeId, onEdit }: { brand: FashionBrand; data: FashionData; storeId?: string; onEdit?: () => void }) {
+  const url = cleanUrl(brand.url)
+  const tapped = brand.stores.find((s) => s.id === storeId)
+  const others = brand.stores.filter((s) => s !== tapped)
+  const categories = data.categories.filter((c) => brand.categoryIds.includes(c.id))
+  const missing = 'text-[15px] text-[#6F5F50]'
+  return (
+    <div className="flex flex-col gap-5 pb-2 pt-1">
+      {tapped && (
+        <Group title="Esta tienda">
+          <div className={listClass}>
+            <StoreLink brandName={brand.name} store={tapped} />
+          </div>
+        </Group>
+      )}
+      <Group title="Categorías y precio">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {categories.map((c) => (
             <CategoryTag key={c.id} name={c.name} />
           ))}
-        <PriceTag tiers={brand.priceTiers} />
-      </div>
-      {brand.note && <p className="text-[17px] leading-relaxed">{brand.note}</p>}
-
-      <Group title={brand.stores.length === 1 ? 'Tienda' : 'Tiendas'}>
-        {brand.stores.length === 0 ? (
-          <p className="text-[15px] text-[#6F5F50]">Sin tienda física apuntada.</p>
+          <PriceTag tiers={brand.priceTiers} />
+          {categories.length === 0 && <span className={missing}>Sin categoría.</span>}
+          {brand.priceTiers.length === 0 && <span className={missing}>Sin precio.</span>}
+        </div>
+      </Group>
+      <Group title="Comentario">
+        <p className={brand.note ? 'text-[17px] leading-relaxed' : missing}>{brand.note ?? 'Sin comentario.'}</p>
+      </Group>
+      <Group title="Web">
+        {url ? (
+          <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center self-start break-all text-[17px] text-[#A9470F] underline underline-offset-4">
+            {shortUrl(url)}
+          </a>
         ) : (
-          <ul className="flex flex-col divide-y divide-[#EFE6DA] overflow-hidden rounded-xl bg-white ring-1 ring-[#EFE6DA]">
-            {brand.stores.map((s) => (
-              <li key={s.id}>
-                <a href={storeMapsUrl(brand.name, s)} target="_blank" rel="noopener noreferrer" className="flex items-start gap-3 px-4 py-3 hover:bg-[#FBF5EC]">
-                  <PinIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#CF6D2B]" />
-                  <span className="min-w-0">
-                    <span className="block text-[16px]">
-                      {s.city}
-                      {s.countryCode !== 'ES' && ` (${countryLabel(s.countryCode)})`}
-                    </span>
-                    <span className="block text-[14px] text-[#6F5F50]">{[s.address ?? 'Dirección por completar', s.note].filter(Boolean).join(' · ')}</span>
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
+          <p className={missing}>Sin web.</p>
         )}
       </Group>
-
-      <div className="flex flex-wrap gap-3 pb-2">
-        {url && (
-          <a href={url} target="_blank" rel="noopener noreferrer" className={primaryButton}>
-            {isInstagram(url) ? 'Ver Instagram' : 'Ver la web'}
-          </a>
-        )}
-        {onEdit && (
-          <button type="button" className={`${softButton} !h-12`} onClick={onEdit}>
-            Editar
-          </button>
-        )}
-      </div>
+      {onEdit && (
+        <button type="button" className={`${softButton} self-start`} onClick={onEdit}>
+          Editar
+        </button>
+      )}
+      {(others.length > 0 || !tapped) && (
+        <Group title={tapped ? 'Otras tiendas' : brand.stores.length === 1 ? 'Tienda' : 'Tiendas'}>
+          {others.length === 0 ? (
+            <p className={missing}>Sin tienda física apuntada.</p>
+          ) : (
+            <ul className={listClass}>
+              {others.map((s) => (
+                <li key={s.id}>
+                  <StoreLink brandName={brand.name} store={s} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </Group>
+      )}
     </div>
   )
 }

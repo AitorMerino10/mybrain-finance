@@ -16,7 +16,7 @@ const VIEWS: { status: SuggestionStatus; label: string; empty: string }[] = [
 
 const foundOn = (iso: string) => new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })
 
-/** Con `owner` se busca a partir de la ropa de otra persona, y lo que se guarda va a su lista; el histórico es de quien mira. */
+/** Con `owner` se busca a partir de la ropa de otra persona, y todo es suyo: lo encontrado, lo guardado y lo descartado. */
 export function SuggestionsTab({
   data,
   owner,
@@ -117,7 +117,7 @@ export function SuggestionsTab({
       </section>
 
       <section className="flex flex-col gap-4">
-        <h2 className="text-[24px] font-semibold leading-tight tracking-[-0.01em]">Lo que te he encontrado</h2>
+        <h2 className="text-[24px] font-semibold leading-tight tracking-[-0.01em]">{owner ? `Lo que he encontrado para ${owner.name}` : 'Lo que te he encontrado'}</h2>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Qué lista ver">
           {VIEWS.map((v) => (
             <Pill key={v.status} active={view === v.status} onClick={() => show(v.status)}>

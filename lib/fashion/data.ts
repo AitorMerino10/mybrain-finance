@@ -3,7 +3,7 @@ import { toPriceTiers } from './constants'
 import type { FashionData, FashionStore, SuggestionStatus } from './types'
 
 /** Las tablas de ropa no están en los tipos generados: se consultan sin tipar. */
-export async function getFashionData(client: unknown, ownerId: string, viewerId: string): Promise<FashionData> {
+export async function getFashionData(client: unknown, ownerId: string): Promise<FashionData> {
   const db = client as SupabaseClient
   const [categories, brands, links, stores, suggestions] = await Promise.all([
     db.from('pml_dim_fashion_category').select('*').eq('id_user', ownerId).order('nu_order').order('dt_created'),
@@ -13,7 +13,7 @@ export async function getFashionData(client: unknown, ownerId: string, viewerId:
     db
       .from('pml_dim_fashion_suggestion')
       .select('*')
-      .eq('id_user', viewerId)
+      .eq('id_user', ownerId)
       .order('dt_created', { ascending: false }),
   ])
   for (const result of [categories, brands, links, stores, suggestions]) {
