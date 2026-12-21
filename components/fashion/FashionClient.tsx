@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { SECTION_THEME_COLOR, SPLASHES, setThemeColor } from '@/components/SectionSplash'
-import type { FashionData, FashionSuggestion } from '@/lib/fashion/types'
+import type { FashionData } from '@/lib/fashion/types'
 import { tabUrl } from '@/lib/mybrain/section-share'
 import { BrandCard } from './BrandCard'
 import { BrandSheet, type BrandTarget } from './BrandSheet'
@@ -28,22 +28,22 @@ export default function FashionClient({
   data: initial,
   readOnly = false,
   ownerId,
+  viewerId,
   ownerName,
 }: {
   data: FashionData
   readOnly?: boolean
   ownerId: string
+  viewerId: string
   ownerName: string
 }) {
   const router = useRouter()
-  const { data, reload } = useFashionData(initial, ownerId)
+  const { data, reload } = useFashionData(initial, ownerId, viewerId)
   const pathname = usePathname()
   const raw = useSearchParams().get('tab')
   const [tab, setTabState] = useState<TabKey>(TABS.find((t) => t.key === raw)?.key ?? 'marcas')
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const [target, setTarget] = useState<BrandTarget | null>(null)
-  // Lo encontrado a partir de la ropa de otra persona no se guarda: dura lo que dura la visita
-  const [found, setFound] = useState<FashionSuggestion[]>([])
 
   // Cambio de pestaña en el cliente: sin volver a pedir datos al servidor.
   const setTab = (key: TabKey) => {
@@ -97,7 +97,7 @@ export default function FashionClient({
         {isNew ? (
           <Welcome />
         ) : tab === 'descubrir' ? (
-          <SuggestionsTab data={data} owner={readOnly ? { id: ownerId, name: ownerName } : undefined} found={found} onFound={setFound} onEdit={(id) => setTarget({ id })} />
+          <SuggestionsTab data={data} owner={readOnly ? { id: ownerId, name: ownerName } : undefined} onOpen={(id) => setTarget({ id })} />
         ) : tab === 'config' ? (
           <SettingsTab data={data} ownerName={readOnly ? ownerName : undefined} onGoMine={() => router.push(`${pathname}?tab=config`)} />
         ) : (

@@ -33,16 +33,13 @@ function Half({ color }: { color: string }) {
 
 export function SectionIcon({ section, accent, bg }: { section: SplashSection; accent: string; bg: string }) {
   if (section === 'ropa') {
-    // Vestido largo
+    // Americana, vale para todos
     return (
       <svg width="56" height="56" viewBox="0 0 96 96" aria-hidden="true">
-        <path d="M38.5 8 L40 24 M57.5 8 L56 24" fill="none" stroke={accent} strokeWidth="2.2" strokeLinecap="round" />
-        <path
-          d="M39 23 C42.5 21.5 46 23.5 48 27 C50 23.5 53.5 21.5 57 23 C59.5 29 57.5 35 54.5 42 C56.5 58 64 73 74 86 C58 91.5 38 91.5 22 86 C32 73 39.5 58 41.5 42 C38.5 35 36.5 29 39 23 Z"
-          fill={accent}
-        />
-        <path d="M41.3 43 C45.5 44.6 50.5 44.6 54.7 43" fill="none" stroke={bg} strokeWidth="2" strokeLinecap="round" />
-        <path d="M45.5 52 C44 65 40 77 35.5 86 M51.5 52 C52.5 65 55 77 59 86" fill="none" stroke={bg} strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M36 12 L20 19 C15 21 13 25 12.5 30 L9 74 L21 76 L24 42 L24 84 H72 L72 42 L75 76 L87 74 L83.5 30 C83 25 81 21 76 19 L60 12 L48 24 Z" fill={accent} />
+        <path d="M36 12 L31 28 L37 31 L34 35 L48 56 L62 35 L59 31 L65 28 L60 12 M48 56 V84" fill="none" stroke={bg} strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M31 66 H39 M57 66 H65" stroke={bg} strokeWidth="2.4" strokeLinecap="round" />
+        <circle cx="52.5" cy="63" r="1.8" fill={bg} />
       </svg>
     )
   }

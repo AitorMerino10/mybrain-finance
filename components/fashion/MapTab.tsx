@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { FASHION_COLORS, normalizeText } from '@/lib/fashion/constants'
+import { normalizeText } from '@/lib/fashion/constants'
 import { saveStorePoint } from '@/lib/fashion/mutations'
 import type { FashionBrand, FashionData, FashionStore } from '@/lib/fashion/types'
 import { isGoogleMapsConfigured, loadGoogleMaps } from '@/lib/google-maps'
@@ -196,15 +196,13 @@ export function MapTab({
       markersRef.current = []
       rows.forEach(({ brand, store, point }) => {
         if (!point) return
-        const category = data.categories.find((c) => brand.categoryIds.includes(c.id))
-        const color = FASHION_COLORS[category?.color ?? 'rosa']
         const el = document.createElement('div')
         el.style.cssText = 'position:relative;width:36px;height:44px;cursor:pointer'
         const pin = document.createElement('div')
-        pin.style.cssText = `position:absolute;inset:0 0 auto 0;width:36px;height:36px;box-sizing:border-box;background:${color.pin};border:2.5px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 3px 8px rgba(43,33,26,.35)`
+        pin.style.cssText = `position:absolute;inset:0 0 auto 0;width:36px;height:36px;box-sizing:border-box;background:#A9470F;border:2.5px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 3px 8px rgba(43,33,26,.35)`
         const letter = document.createElement('div')
         letter.textContent = normalizeText(brand.name).charAt(0).toUpperCase()
-        letter.style.cssText = `position:absolute;top:0;left:0;width:36px;height:36px;display:flex;align-items:center;justify-content:center;font:700 19px ${BODY};color:${color.fg}`
+        letter.style.cssText = `position:absolute;top:0;left:0;width:36px;height:36px;display:flex;align-items:center;justify-content:center;font:700 19px ${BODY};color:#fff`
         el.append(pin, letter)
         const marker = new AdvancedMarkerElement({ map, position: { lat: point.latitude, lng: point.longitude }, content: el, title: `${brand.name} · ${store.address ?? store.city}` })
         marker.addListener('click', () => onOpenRef.current(brand.id))
@@ -214,7 +212,7 @@ export function MapTab({
     return () => {
       cancelled = true
     }
-  }, [rows, ready, data.categories])
+  }, [rows, ready])
 
   // Encuadre: la ciudad elegida o todas las tiendas que se ven
   const frame = rows

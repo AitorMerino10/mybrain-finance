@@ -1,4 +1,4 @@
-import type { FashionColor, PriceTier } from './types'
+import type { PriceTier } from './types'
 
 export const PRICE_TIERS: { value: PriceTier; label: string }[] = [
   { value: 'bajo', label: 'Bajo' },
@@ -18,33 +18,12 @@ export function toPriceTiers(value: unknown): PriceTier[] {
   return PRICE_TIERS.map((t) => t.value).filter((t) => value.includes(t))
 }
 
-/**
- * Color de cada categoría en el mapa y en Configuración: `pin` es la chincheta y `fg` su letra.
- * Las claves son las que guarda la base de datos; no describen el color (van de amarillo a teja).
- */
-export const FASHION_COLORS: Record<FashionColor, { label: string; fg: string; pin: string }> = {
-  rosa: { label: 'Naranja', fg: '#7F3A08', pin: '#F0A05A' },
-  lavanda: { label: 'Teja', fg: '#782F17', pin: '#D67C58' },
-  salvia: { label: 'Oliva', fg: '#474A16', pin: '#B3B566' },
-  mantequilla: { label: 'Amarillo', fg: '#604900', pin: '#F0C94F' },
-  cielo: { label: 'Arena', fg: '#53432C', pin: '#C4AC86' },
-  melocoton: { label: 'Albaricoque', fg: '#83420F', pin: '#F7BE8C' },
-  menta: { label: 'Mostaza', fg: '#594206', pin: '#D3A936' },
-  malva: { label: 'Tostado', fg: '#5B361B', pin: '#A97850' },
-}
-
-export const FASHION_COLOR_KEYS = Object.keys(FASHION_COLORS) as FashionColor[]
-
-export function toFashionColor(value: unknown): FashionColor {
-  return FASHION_COLOR_KEYS.includes(value as FashionColor) ? (value as FashionColor) : 'rosa'
-}
-
-export const DEFAULT_CATEGORIES: { name: string; color: FashionColor; hint: string }[] = [
-  { name: 'Ropa de invitada', color: 'rosa', hint: 'Bodas, bautizos y fiestas' },
-  { name: 'Atelier', color: 'lavanda', hint: 'Solo si te lo hacen a medida' },
-  { name: 'Accesorios', color: 'mantequilla', hint: 'Bolsos, joyas y tocados' },
-  { name: 'Calzado', color: 'cielo', hint: 'Zapatos, botas y sandalias' },
-  { name: 'Ropa diaria', color: 'salvia', hint: 'Para el día a día' },
+export const DEFAULT_CATEGORIES: { name: string; hint: string }[] = [
+  { name: 'Ropa de invitada', hint: 'Bodas, bautizos y fiestas' },
+  { name: 'Atelier', hint: 'Solo si te lo hacen a medida' },
+  { name: 'Accesorios', hint: 'Bolsos, joyas y tocados' },
+  { name: 'Calzado', hint: 'Zapatos, botas y sandalias' },
+  { name: 'Ropa diaria', hint: 'Para el día a día' },
 ]
 
 /** Usos de la IA por persona en 24 horas. */

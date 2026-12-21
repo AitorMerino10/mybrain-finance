@@ -2,7 +2,7 @@
 
 import { useEffect, type ReactNode } from 'react'
 import { priceLabel } from '@/lib/fashion/constants'
-import type { FashionCategory, PriceTier } from '@/lib/fashion/types'
+import type { PriceTier } from '@/lib/fashion/types'
 
 // Paleta de Moda: albaricoque suave, texto casi negro y naranja tostado para los botones.
 /** Solo para el título grande de la sección: en pequeño no se lee bien. */
@@ -22,8 +22,8 @@ export const cardClass = 'rounded-xl bg-white ring-1 ring-[#EFE6DA]'
 
 const bubble = 'inline-flex items-center rounded-full px-3 py-1 text-[14px] text-[#3F342A]'
 
-export function CategoryTag({ category }: { category: Pick<FashionCategory, 'name'> }) {
-  return <span className={`${bubble} bg-[#F5EEE4]`}>{category.name}</span>
+export function CategoryTag({ name }: { name: string }) {
+  return <span className={`${bubble} bg-[#F5EEE4]`}>{name}</span>
 }
 
 export function PriceTag({ tiers }: { tiers: PriceTier[] }) {

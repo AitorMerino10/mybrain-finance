@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { FASHION_COLOR_KEYS, PRICE_TIERS, cleanUrl, countryLabel, nameKey } from '@/lib/fashion/constants'
+import { PRICE_TIERS, cleanUrl, countryLabel, nameKey } from '@/lib/fashion/constants'
 import { createCategories, deleteBrand, saveBrand } from '@/lib/fashion/mutations'
 import type { BrandProposal, FashionBrand, FashionCategory, FashionData, FashionStore, PriceTier, StoreInput } from '@/lib/fashion/types'
 import { withTimeout } from '@/lib/watches/mutations'
@@ -56,7 +56,7 @@ function BrandDetail({ brand, data, onEdit }: { brand: FashionBrand; data: Fashi
         {data.categories
           .filter((c) => brand.categoryIds.includes(c.id))
           .map((c) => (
-            <CategoryTag key={c.id} category={c} />
+            <CategoryTag key={c.id} name={c.name} />
           ))}
         <PriceTag tiers={brand.priceTiers} />
       </div>
@@ -101,7 +101,7 @@ function BrandDetail({ brand, data, onEdit }: { brand: FashionBrand; data: Fashi
   )
 }
 
-/** Crea una categoría sin salir de la marca; el color se elige solo y se cambia en Configuración. */
+/** Crea una categoría sin salir de la marca. */
 function NewCategory({ categories, onCreated }: { categories: FashionCategory[]; onCreated: (c: FashionCategory) => void }) {
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
@@ -114,9 +114,8 @@ function NewCategory({ categories, onCreated }: { categories: FashionCategory[];
     setBusy(true)
     setError(null)
     try {
-      const color = FASHION_COLOR_KEYS.find((k) => !categories.some((c) => c.color === k)) ?? 'rosa'
       const order = Math.max(-1, ...categories.map((c) => c.order)) + 1
-      const [category] = await withTimeout(createCategories([{ name, color, order }]))
+      const [category] = await withTimeout(createCategories([{ name, order }]))
       onCreated(category)
       setName('')
       setOpen(false)
