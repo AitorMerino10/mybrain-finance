@@ -19,7 +19,8 @@ export function FilterBar({
   filters: Filters
   onChange: (f: Filters) => void
   shown: number
-  onEditCategories: () => void
+  /** Sin él (al ver la ropa de otra persona) no se pueden editar. */
+  onEditCategories?: () => void
 }) {
   const [open, setOpen] = useState(false)
   const count = panelCount(filters)
@@ -62,9 +63,11 @@ export function FilterBar({
               {c.name}
             </Pill>
           ))}
-          <button type="button" onClick={onEditCategories} className="h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-[15px] text-[#96475E] underline decoration-[#EFB2BF] underline-offset-4">
-            Editar categorías
-          </button>
+          {onEditCategories && (
+            <button type="button" onClick={onEditCategories} className="h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-[15px] text-[#96475E] underline decoration-[#EFB2BF] underline-offset-4">
+              Editar categorías
+            </button>
+          )}
         </div>
       </div>
 

@@ -7,7 +7,7 @@ import { RESOURCE_KINDS } from '@/lib/watches/constants'
 import { deleteResource, saveResource } from '@/lib/watches/mutations'
 import { Field, Sheet, ToggleChip, WebLink, ghostButton, inputClass, primaryButton, SERIF } from './ui'
 
-export function ResourcesPanel({ resources }: { resources: WatchResource[] }) {
+export function ResourcesPanel({ resources, readOnly = false }: { resources: WatchResource[]; readOnly?: boolean }) {
   const router = useRouter()
   const [editing, setEditing] = useState<WatchResource | 'new' | null>(null)
   const [name, setName] = useState('')
@@ -47,7 +47,7 @@ export function ResourcesPanel({ resources }: { resources: WatchResource[] }) {
             </h3>
             {items.map((r) => (
               <div key={r.id} className="flex items-center gap-3 rounded-[10px] border border-[rgba(27,42,34,0.16)] bg-[#FBF8F1] px-3.5 py-2.5">
-                <button type="button" onClick={() => open(r)} className="min-w-0 flex-1 text-left">
+                <button type="button" onClick={() => open(r)} disabled={readOnly} className="min-w-0 flex-1 text-left">
                   <span className="block text-[20px] font-semibold" style={{ fontFamily: SERIF }}>{r.name}</span>
                   {r.note && <span className="block text-[13px] text-[#56645A]">{r.note}</span>}
                 </button>
@@ -58,9 +58,11 @@ export function ResourcesPanel({ resources }: { resources: WatchResource[] }) {
         )
       })}
       {resources.length === 0 && <p className="text-sm text-[#56645A]">Sin recursos todavía.</p>}
-      <button type="button" className={ghostButton} onClick={() => open('new')}>
-        + Añadir recurso
-      </button>
+      {!readOnly && (
+        <button type="button" className={ghostButton} onClick={() => open('new')}>
+          + Añadir recurso
+        </button>
+      )}
 
       <Sheet open={editing !== null} onClose={() => setEditing(null)} title={editing === 'new' ? 'Nuevo recurso' : 'Recurso'}>
         <div className="flex flex-col gap-4 pt-2">

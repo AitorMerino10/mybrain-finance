@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { SECTION_THEME_COLOR, setThemeColor } from '@/components/SectionSplash'
 import { usePathname, useSearchParams } from 'next/navigation'
 import type { WatchData } from '@/lib/watches/types'
+import { tabUrl } from '@/lib/mybrain/section-share'
 import { BrandsTab } from './BrandsTab'
 import { ModelsTab } from './ModelsTab'
 import { ListsTab } from './ListsTab'
@@ -12,6 +13,7 @@ import { ResourcesPanel } from './ResourcesPanel'
 import { BrandSheet } from './BrandSheet'
 import { ModelSheet } from './ModelSheet'
 import { CaptureSheet } from './CaptureSheet'
+import { BrandView, ModelView } from './ReadOnlySheets'
 import { DISPLAY, MONO, SERIF, ghostButton } from './ui'
 
 const TABS = [
@@ -22,7 +24,8 @@ const TABS = [
 ] as const
 type TabKey = (typeof TABS)[number]['key'] | 'recursos'
 
-export default function WatchesClient({ data, userId }: { data: WatchData; userId: string }) {
+/** `readOnly`: son los relojes de otra persona de la familia; se miran pero no se tocan. */
+export default function WatchesClient({ data, userId, readOnly = false }: { data: WatchData; userId: string; readOnly?: boolean }) {
   const pathname = usePathname()
   const params = useSearchParams()
   const raw = params.get('tab')
@@ -37,7 +40,7 @@ export default function WatchesClient({ data, userId }: { data: WatchData; userI
   // Cambio de pestaña en el cliente: sin volver a pedir datos al servidor.
   const setTab = (key: TabKey) => {
     setTabState(key)
-    window.history.replaceState(null, '', key === 'marcas' ? pathname : `${pathname}?tab=${key}`)
+    window.history.replaceState(null, '', tabUrl(pathname, key === 'marcas' ? null : key))
   }
   // La barra de arriba del navegador en verde (y vuelta al azul de Finance al salir).
   useEffect(() => {
@@ -78,9 +81,9 @@ export default function WatchesClient({ data, userId }: { data: WatchData; userI
                   <dd>modelos</dd>
                 </div>
                 <div>
-                  <dt className="sr-only">Los tengo</dt>
+                  <dt className="sr-only">{readOnly ? 'Los tiene' : 'Los tengo'}</dt>
                   <dd className="text-[26px] normal-case tracking-normal text-[#C9A55C]" style={{ fontFamily: SERIF }}>{owned}</dd>
-                  <dd>tengo</dd>
+                  <dd>{readOnly ? 'tiene' : 'tengo'}</dd>
                 </div>
               </dl>
               <button
@@ -118,7 +121,7 @@ export default function WatchesClient({ data, userId }: { data: WatchData; userI
       </div>
 
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4">
-        {(tab === 'marcas' || tab === 'modelos') && (
+        {!readOnly && (tab === 'marcas' || tab === 'modelos') && (
           <div className="flex justify-end">
             <button
               type="button"
@@ -130,59 +133,68 @@ export default function WatchesClient({ data, userId }: { data: WatchData; userI
           </div>
         )}
 
-        {tab === 'marcas' && <BrandsTab data={data} onOpen={(b) => setBrandSheet({ id: b.id })} />}
-        {tab === 'modelos' && <ModelsTab data={data} userId={userId} onOpen={(m) => setModelSheet({ id: m.id })} />}
+        {tab === 'marcas' && <BrandsTab data={data} readOnly={readOnly} onOpen={(b) => setBrandSheet({ id: b.id })} />}
+        {tab === 'modelos' && <ModelsTab data={data} userId={userId} readOnly={readOnly} onOpen={(m) => setModelSheet({ id: m.id })} />}
         {tab === 'listas' && (
-          <ListsTab data={data} onOpenModel={(id) => setModelSheet({ id })} onOpenBrand={(id) => setBrandSheet({ id })} />
+          <ListsTab data={data} readOnly={readOnly} onOpenModel={(id) => setModelSheet({ id })} onOpenBrand={(id) => setBrandSheet({ id })} />
         )}
         {tab === 'mapa' && <MapTab data={data} onOpen={(b) => setBrandSheet({ id: b.id })} />}
         {tab === 'recursos' && (
           <section className="flex flex-col gap-3">
             <h2 className="text-[30px] font-semibold" style={{ fontFamily: SERIF }}>Recursos</h2>
-            <ResourcesPanel resources={data.resources} />
+            <ResourcesPanel resources={data.resources} readOnly={readOnly} />
           </section>
         )}
       </div>
 
-      <button
-        type="button"
-        onClick={() => setCapture(true)}
-        style={{ bottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
-        className="fixed right-5 z-50 flex h-14 items-center gap-2 rounded-full border border-[#C9A55C] bg-[#183A2B] px-6 text-[14px] font-semibold uppercase tracking-[0.14em] text-[#F4EFE3] shadow-[0_8px_24px_rgba(0,0,0,0.25)] lg:right-8"
-      >
-        <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} aria-hidden>
-          <path d="M12 5v14M5 12h14" />
-        </svg>
-        APUNTAR
-      </button>
+      {readOnly ? (
+        <>
+          <BrandView brand={modelSheet ? null : brand} data={data} onClose={() => setBrandSheet(null)} onOpenModel={(id) => setModelSheet({ id })} />
+          <ModelView model={model} data={data} onClose={() => setModelSheet(null)} />
+        </>
+      ) : (
+        <>
+          <button
+            type="button"
+            onClick={() => setCapture(true)}
+            style={{ bottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
+            className="fixed right-5 z-50 flex h-14 items-center gap-2 rounded-full border border-[#C9A55C] bg-[#183A2B] px-6 text-[14px] font-semibold uppercase tracking-[0.14em] text-[#F4EFE3] shadow-[0_8px_24px_rgba(0,0,0,0.25)] lg:right-8"
+          >
+            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} aria-hidden>
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            APUNTAR
+          </button>
 
-      <BrandSheet
-        open={!!brandSheet && !modelSheet}
-        brand={brand}
-        data={data}
-        userId={userId}
-        onClose={() => setBrandSheet(null)}
-        onOpenModel={(id) => setModelSheet({ id })}
-        onNewModel={(brandId) => setModelSheet({ id: null, brandId })}
-      />
-      <ModelSheet
-        open={!!modelSheet}
-        model={model}
-        data={data}
-        userId={userId}
-        defaultBrandId={modelSheet?.brandId ?? null}
-        onClose={() => setModelSheet(null)}
-      />
-      <CaptureSheet
-        open={capture}
-        data={data}
-        userId={userId}
-        onClose={() => setCapture(false)}
-        onManual={() => {
-          setCapture(false)
-          setModelSheet({ id: null })
-        }}
-      />
+          <BrandSheet
+            open={!!brandSheet && !modelSheet}
+            brand={brand}
+            data={data}
+            userId={userId}
+            onClose={() => setBrandSheet(null)}
+            onOpenModel={(id) => setModelSheet({ id })}
+            onNewModel={(brandId) => setModelSheet({ id: null, brandId })}
+          />
+          <ModelSheet
+            open={!!modelSheet}
+            model={model}
+            data={data}
+            userId={userId}
+            defaultBrandId={modelSheet?.brandId ?? null}
+            onClose={() => setModelSheet(null)}
+          />
+          <CaptureSheet
+            open={capture}
+            data={data}
+            userId={userId}
+            onClose={() => setCapture(false)}
+            onManual={() => {
+              setCapture(false)
+              setModelSheet({ id: null })
+            }}
+          />
+        </>
+      )}
     </div>
   )
 }

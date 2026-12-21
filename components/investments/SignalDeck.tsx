@@ -133,7 +133,8 @@ export function SignalCard({
 }: {
   s: Signal
   data: InvestmentData
-  actions: SignalActions
+  /** null: señales de otra persona, solo para leer. */
+  actions: SignalActions | null
   size?: 'md' | 'sm'
   footer?: ReactNode
   hideFollow?: boolean
@@ -207,7 +208,7 @@ export function SignalCard({
         {thesis && (
           <div className="mt-4 rounded-2xl bg-[#F4F6F9] px-3.5 py-3 text-[13px] leading-snug text-[#3A3F48]">
             <button type="button" className="flex w-full items-center justify-between gap-2 text-left" onClick={() => setShowThesis((v) => !v)} aria-expanded={showThesis}>
-              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5E636E]">Tu tesis</span>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5E636E]">{actions ? 'Tu tesis' : 'Tesis'}</span>
               <span className="text-[#5E636E]">{showThesis ? '−' : '+'}</span>
             </button>
             <p className={`mt-1 ${showThesis ? '' : 'line-clamp-2'}`}>{thesis}</p>
@@ -239,7 +240,7 @@ export function SignalCard({
             label="Hablarlo con Claude ↗"
             className="inline-flex h-9 items-center rounded-full bg-[#0E1A2E] px-3.5 text-[12.5px] font-semibold text-white"
           />
-          {!hideFollow && (
+          {actions && !hideFollow && (
             <button
               type="button"
               onClick={() => (following && topic ? actions.onTopic(topic, { status: 'closed' }) : actions.onFollow(s, subject))}
@@ -283,10 +284,10 @@ function ListFooter({ s, actions }: { s: Signal; actions: SignalActions }) {
 }
 
 /** Señal en una lista, con sus botones debajo. */
-export function SignalListItem({ s, data, actions, hideFollow }: { s: Signal; data: InvestmentData; actions: SignalActions; hideFollow?: boolean }) {
+export function SignalListItem({ s, data, actions, hideFollow }: { s: Signal; data: InvestmentData; actions: SignalActions | null; hideFollow?: boolean }) {
   return (
     <li>
-      <SignalCard s={s} data={data} actions={actions} size="sm" hideFollow={hideFollow} footer={<ListFooter s={s} actions={actions} />} />
+      <SignalCard s={s} data={data} actions={actions} size="sm" hideFollow={hideFollow} footer={actions && <ListFooter s={s} actions={actions} />} />
     </li>
   )
 }
@@ -313,7 +314,7 @@ const LATER_KEY = 'mybrain-inv-signals-later'
  * Sección de lectura: las señales sin leer salen de una en una, como un mazo de tarjetas.
  * Deslizar a la derecha = leída, a la izquierda = no me interesa (se archiva), estrella = favorita.
  */
-export function SignalDeck({ data, actions }: { data: InvestmentData; actions: SignalActions }) {
+export function SignalDeck({ data, actions }: { data: InvestmentData; actions: SignalActions | null }) {
   const [view, setView] = useState<View>('pending')
   const [agent, setAgent] = useState<AgentKey | 'all'>('all')
   const [last, setLast] = useState<Done | null>(null)
@@ -344,7 +345,7 @@ export function SignalDeck({ data, actions }: { data: InvestmentData; actions: S
     return [...list.filter((s) => rank(s) < 0), ...list.filter((s) => rank(s) >= 0).sort((a, b) => rank(a) - rank(b))]
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pending, agent, later])
-  const list = (view === 'favorites' ? favorites : read).filter(byAgent)
+  const list = (view === 'pending' ? pending : view === 'favorites' ? favorites : read).filter(byAgent)
   const agentsWith = (Object.keys(AGENTS) as AgentKey[]).filter((k) => (view === 'pending' ? pending : view === 'favorites' ? favorites : read).some((s) => s.agent === k))
 
   // Total de la sesión de lectura, para el «3 de 8».
@@ -358,6 +359,7 @@ export function SignalDeck({ data, actions }: { data: InvestmentData; actions: S
   }, [agent])
 
   const decide = (s: Signal, verdict: Verdict) => {
+    if (!actions) return
     if (verdict === 'later') saveLater([...later.filter((id) => id !== s.id), s.id])
     else {
       actions.onSignal(s, VERDICT_PATCH[verdict])
@@ -366,7 +368,7 @@ export function SignalDeck({ data, actions }: { data: InvestmentData; actions: S
     setLast({ signal: s, verdict })
   }
   const undo = () => {
-    if (!last) return
+    if (!last || !actions) return
     if (last.verdict === 'later') saveLater(later.filter((id) => id !== last.signal.id))
     else actions.onSignal(last.signal, { isRead: false, isArchived: false, isFavorite: last.signal.isFavorite })
     setLast(null)
@@ -390,7 +392,7 @@ export function SignalDeck({ data, actions }: { data: InvestmentData; actions: S
           <h2 className="text-[24px] font-semibold leading-tight text-[#121418]" style={{ fontFamily: DISPLAY }}>
             Señales
           </h2>
-          <p className="text-[12.5px] text-[#5E636E]">Lo que han encontrado los agentes, de una en una.</p>
+          <p className="text-[12.5px] text-[#5E636E]">{actions ? 'Lo que han encontrado los agentes, de una en una.' : 'Lo que han encontrado los agentes.'}</p>
         </div>
 
       <div className="grid grid-cols-3 gap-1 rounded-full bg-white p-1 shadow-[0_1px_2px_rgba(18,20,24,0.04)] lg:w-[440px]" role="tablist">
@@ -428,7 +430,7 @@ export function SignalDeck({ data, actions }: { data: InvestmentData; actions: S
         </div>
       )}
 
-      {view === 'pending' ? (
+      {view === 'pending' && actions ? (
         deck.length === 0 ? (
           <div className="flex flex-col items-center gap-2 rounded-[22px] bg-white px-6 py-12 text-center">
             <span className="text-[34px]" aria-hidden>
@@ -448,7 +450,7 @@ export function SignalDeck({ data, actions }: { data: InvestmentData; actions: S
           <Deck deck={deck} total={Math.max(sessionTotal, deck.length)} data={data} actions={actions} onDecide={decide} />
         )
       ) : list.length === 0 ? (
-        <Empty>{view === 'favorites' ? 'Aún no tienes favoritas. Pulsa la estrella de una señal para guardarla aquí.' : 'Aún no has leído ninguna señal.'}</Empty>
+        <Empty>{!actions ? 'No hay señales aquí.' : view === 'favorites' ? 'Aún no tienes favoritas. Pulsa la estrella de una señal para guardarla aquí.' : 'Aún no has leído ninguna señal.'}</Empty>
       ) : (
         <ul className="gap-4 lg:columns-2 2xl:columns-3 [&>li]:mb-4 [&>li]:break-inside-avoid">
           {list.map((s) => (

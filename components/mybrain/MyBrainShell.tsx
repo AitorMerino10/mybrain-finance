@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation'
 import AppSwitcher from '@/components/AppSwitcher'
+import { NOTICE_SLOT, PEOPLE_SLOT } from './SectionPeople'
 
 interface MyBrainShellProps {
   children: React.ReactNode
@@ -21,7 +22,9 @@ export default function MyBrainShell({ children }: MyBrainShellProps) {
         <header className="sticky top-0 z-40 bg-[#0E1A2E]" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
           <div className="mx-auto flex h-16 max-w-[1440px] items-center px-4 sm:px-6 lg:px-8">
             <AppSwitcher current="inversiones" idSuffix="-inversiones" />
+            <div id={PEOPLE_SLOT} className="ml-auto shrink-0 pl-3" />
           </div>
+          <div id={NOTICE_SLOT} />
         </header>
         {children}
       </div>
@@ -35,7 +38,9 @@ export default function MyBrainShell({ children }: MyBrainShellProps) {
         <header className="sticky top-0 z-40 bg-[#F9E4E6]" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
           <div className="mx-auto flex h-16 max-w-6xl items-center px-4 sm:px-6 lg:px-8">
             <AppSwitcher current="ropa" idSuffix="-ropa" />
+            <div id={PEOPLE_SLOT} className="ml-auto shrink-0 pl-3" />
           </div>
+          <div id={NOTICE_SLOT} />
         </header>
         {children}
       </div>
@@ -52,7 +57,9 @@ export default function MyBrainShell({ children }: MyBrainShellProps) {
         >
           <div className="mx-auto flex h-16 max-w-[1440px] items-center px-4 sm:px-6 lg:px-8">
             <AppSwitcher current="relojes" idSuffix="-relojes" />
+            <div id={PEOPLE_SLOT} className="ml-auto shrink-0 pl-3" />
           </div>
+          <div id={NOTICE_SLOT} />
         </header>
         <div className="px-4 py-6 sm:px-6 lg:px-8">{children}</div>
       </div>

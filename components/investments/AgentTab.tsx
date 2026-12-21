@@ -9,7 +9,8 @@ import { Markdown } from './SignalText'
 
 export type { SignalActions, SignalPatch } from './SignalDeck'
 
-export function AgentTab({ data, actions }: { data: InvestmentData; actions: SignalActions }) {
+/** Sin `actions` (inversiones de otra persona) todo es solo para leer. */
+export function AgentTab({ data, actions }: { data: InvestmentData; actions: SignalActions | null }) {
   const latestPortfolio = data.reports.find((r) => r.agent === 'portfolio') ?? null
   const latestMarket = data.reports.find((r) => r.agent === 'market') ?? null
   const olderReports = data.reports.filter((r) => r.id !== latestPortfolio?.id && r.id !== latestMarket?.id)
@@ -31,7 +32,7 @@ export function AgentTab({ data, actions }: { data: InvestmentData; actions: Sig
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <TopicsSection data={data} actions={actions} />
-        <AgentsCard data={data} />
+        {actions && <AgentsCard data={data} />}
       </div>
     </div>
   )
@@ -249,12 +250,13 @@ function topicSignals(data: InvestmentData, t: Topic) {
   return data.signals.filter((s) => s.topicId === t.id || s.id === t.originSignalId)
 }
 
-function TopicsSection({ data, actions }: { data: InvestmentData; actions: SignalActions }) {
+function TopicsSection({ data, actions }: { data: InvestmentData; actions: SignalActions | null }) {
   const [showClosed, setShowClosed] = useState(false)
   const following = data.topics.filter((t) => t.status === 'following')
   const closed = data.topics.filter((t) => t.status === 'closed')
   const list = showClosed ? closed : following
   if (data.topics.length === 0) {
+    if (!actions) return null
     return (
       <div id="seguidos" className="flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[12.5px] text-[#5E636E]">
         <span className="text-[16px] text-[#E3A33B]">☆</span>
@@ -278,7 +280,7 @@ function TopicsSection({ data, actions }: { data: InvestmentData; actions: Signa
         </div>
       )}
       {list.length === 0 ? (
-        <Empty>{showClosed ? 'No has dejado de seguir ningún tema.' : 'No sigues ningún tema ahora mismo.'}</Empty>
+        <Empty>{showClosed ? 'Ningún tema dejado de seguir.' : 'Ningún tema en seguimiento ahora mismo.'}</Empty>
       ) : (
         <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
           {list.map((t) => (
@@ -290,7 +292,7 @@ function TopicsSection({ data, actions }: { data: InvestmentData; actions: Signa
   )
 }
 
-function TopicItem({ t, data, actions }: { t: Topic; data: InvestmentData; actions: SignalActions }) {
+function TopicItem({ t, data, actions }: { t: Topic; data: InvestmentData; actions: SignalActions | null }) {
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(false)
   const [title, setTitle] = useState(t.title)
@@ -333,7 +335,7 @@ function TopicItem({ t, data, actions }: { t: Topic; data: InvestmentData; actio
           </div>
           <span className="text-[#5E636E]">{open ? '−' : '+'}</span>
         </button>
-        {t.status === 'following' ? (
+        {!actions ? null : t.status === 'following' ? (
           <button
             type="button"
             onClick={() => actions.onTopic(t, { status: 'closed' })}
@@ -368,7 +370,7 @@ function TopicItem({ t, data, actions }: { t: Topic; data: InvestmentData; actio
       </div>
       {open && (
         <div className="mt-3 flex flex-col gap-2.5">
-          {editing ? (
+          {editing && actions ? (
             <div className="flex flex-col gap-2 rounded-xl bg-[#F7F7F5] p-3">
               <input
                 className="h-10 rounded-lg border border-[rgba(18,20,24,0.14)] bg-white px-3 text-[13.5px]"
@@ -407,7 +409,7 @@ function TopicItem({ t, data, actions }: { t: Topic; data: InvestmentData; actio
           )}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px]">
             <ClaudeLink prompt={prompt} label="Hablar del tema con Claude ↗" />
-            {!editing && (
+            {!editing && actions && (
               <button type="button" className="font-medium underline" onClick={() => setEditing(true)}>
                 Editar título y nota
               </button>
@@ -429,7 +431,7 @@ function TopicItem({ t, data, actions }: { t: Topic; data: InvestmentData; actio
 }
 
 /** Todas las señales guardadas de una inversión concreta, con sus temas. */
-export function InstrumentSignals({ instrumentId, data, actions }: { instrumentId: string; data: InvestmentData; actions: SignalActions }) {
+export function InstrumentSignals({ instrumentId, data, actions }: { instrumentId: string; data: InvestmentData; actions: SignalActions | null }) {
   const signals = data.signals.filter((s) => s.instrumentId === instrumentId)
   const topics = data.topics.filter((t) => t.instrumentId === instrumentId && t.status === 'following')
   return (

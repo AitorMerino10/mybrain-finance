@@ -19,11 +19,13 @@ export function MapTab({
   data,
   brands,
   filters,
+  readOnly = false,
   onOpen,
 }: {
   data: FashionData
   brands: FashionBrand[]
   filters: Filters
+  readOnly?: boolean
   onOpen: (brandId: string) => void
 }) {
   const router = useRouter()
@@ -90,8 +92,9 @@ export function MapTab({
   }, [])
 
   // Direcciones que aún no tienen punto: se buscan una sola vez en Google y se guardan.
+  // Si la ropa es de otra persona no se puede guardar: se colocarán cuando ella abra su mapa.
   useEffect(() => {
-    if (!ready || startedRef.current) return
+    if (!ready || readOnly || startedRef.current) return
     const pending = data.brands.flatMap((b) => b.stores).filter((s) => s.address && s.latitude == null && !s.geocoded)
     if (pending.length === 0) return
     startedRef.current = true
@@ -122,7 +125,7 @@ export function MapTab({
       setLocating(0)
       if (saved) router.refresh()
     })().catch(() => setLocating(0))
-  }, [ready, data.brands, router])
+  }, [ready, readOnly, data.brands, router])
 
   useEffect(() => {
     const map = mapRef.current

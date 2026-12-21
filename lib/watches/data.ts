@@ -5,7 +5,7 @@ import type { WatchData, WatchList } from './types'
 
 type Client = SupabaseClient<Database>
 
-export async function getWatchData(supabase: Client, userId: string): Promise<WatchData> {
+export async function getWatchData(supabase: Client, userId: string, { readOnly = false } = {}): Promise<WatchData> {
   const [brands, models, tags, brandTags, modelTags, lists, items, resources] = await Promise.all([
     supabase.from('pml_dim_watch_brand').select('*').eq('id_user', userId).order('ds_name'),
     supabase.from('pml_dim_watch_model').select('*').eq('id_user', userId).order('dt_created', { ascending: false }),
@@ -22,7 +22,7 @@ export async function getWatchData(supabase: Client, userId: string): Promise<Wa
   }
 
   // Fotos apuntadas como enlace (https://…): se copian una vez a tu carpeta privada.
-  await importLinkedPhotos(supabase, userId, models.data ?? [])
+  if (!readOnly) await importLinkedPhotos(supabase, userId, models.data ?? [])
 
   const paths = [
     ...(brands.data ?? []).map((b) => b.ds_photo_path),

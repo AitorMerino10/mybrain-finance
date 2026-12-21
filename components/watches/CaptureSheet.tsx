@@ -166,7 +166,7 @@ export function CaptureSheet({
         }
       } else {
         brandId = (
-          await findOrCreateBrand({
+          await findOrCreateBrand(userId, {
             name: brand,
             countryCode: country || null,
             type,

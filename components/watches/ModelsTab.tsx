@@ -8,7 +8,7 @@ import { Chip, Photo, WebLink, inputClass, SERIF } from './ui'
 import { EnhanceAll } from './EnhanceAll'
 import { FilterPanel, type FilterValues, modelFilterGroups, modelMatches } from './Filters'
 
-export function ModelsTab({ data, userId, onOpen }: { data: WatchData; userId: string; onOpen: (model: WatchModel) => void }) {
+export function ModelsTab({ data, userId, readOnly = false, onOpen }: { data: WatchData; userId: string; readOnly?: boolean; onOpen: (model: WatchModel) => void }) {
   const [filters, setFilters] = useState<FilterValues>({})
   const [query, setQuery] = useState('')
   const brandName = (id: string) => data.brands.find((b) => b.id === id)?.name ?? ''
@@ -25,7 +25,7 @@ export function ModelsTab({ data, userId, onOpen }: { data: WatchData; userId: s
       <FilterPanel groups={modelFilterGroups(data)} values={filters} onChange={setFilters} shown={models.length} total={data.models.length} />
       {models.length === 0 ? (
         <p className="py-10 text-center text-sm text-[#56645A]">
-          {data.models.length === 0 ? 'Aún no tienes modelos. Pulsa Apuntar para añadir el primero.' : 'Ningún modelo coincide.'}
+          {data.models.length === 0 ? (readOnly ? 'Aún no hay modelos.' : 'Aún no tienes modelos. Pulsa Apuntar para añadir el primero.') : 'Ningún modelo coincide.'}
         </p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -51,7 +51,7 @@ export function ModelsTab({ data, userId, onOpen }: { data: WatchData; userId: s
                   </div>
                   {m.note && <p className="text-[13px] leading-snug text-[#56645A]">{m.note}</p>}
                   <div className="flex flex-wrap gap-1.5">
-                    {m.isOwned && <Chip tone="solid">Lo tengo</Chip>}
+                    {m.isOwned && <Chip tone="solid">{readOnly ? 'Lo tiene' : 'Lo tengo'}</Chip>}
                     {listsOf(m).map((l) => (
                       <Chip key={l.id} tone="lume">{l.name}</Chip>
                     ))}
@@ -60,7 +60,7 @@ export function ModelsTab({ data, userId, onOpen }: { data: WatchData; userId: s
                     {tagNames(m.tagIds, data.tags, 'complication').map((c) => (
                       <Chip key={c}>{c}</Chip>
                     ))}
-                    {!m.movement && <Chip tone="dashed">Completar</Chip>}
+                    {!m.movement && !readOnly && <Chip tone="dashed">Completar</Chip>}
                   </div>
                   <div className="pt-1">
                     <WebLink url={m.url} label="Ver en la web" />
@@ -71,7 +71,7 @@ export function ModelsTab({ data, userId, onOpen }: { data: WatchData; userId: s
           })}
         </div>
       )}
-      <EnhanceAll data={data} userId={userId} />
+      {!readOnly && <EnhanceAll data={data} userId={userId} />}
     </div>
   )
 }
