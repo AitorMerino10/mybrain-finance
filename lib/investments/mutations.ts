@@ -164,9 +164,10 @@ export async function upsertValuation(
   )
 }
 
-export async function setSignalState(id: string, patch: { isRead?: boolean; isArchived?: boolean }) {
+export async function setSignalState(id: string, patch: { isRead?: boolean; isArchived?: boolean; isFavorite?: boolean }) {
   const row: Record<string, boolean> = {}
   if (patch.isRead !== undefined) row.is_read = patch.isRead
+  if (patch.isFavorite !== undefined) row.is_favorite = patch.isFavorite
   if (patch.isArchived !== undefined) row.is_archived = patch.isArchived
   check(await withTimeout(supabase.from('gnp_fct_inv_signal').update(row).eq('id_signal', id)))
 }

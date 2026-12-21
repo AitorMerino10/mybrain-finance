@@ -104,6 +104,7 @@ export type Signal = {
   horizon: string | null
   urls: string[]
   isRead: boolean
+  isFavorite: boolean
   topicId: string | null
 }
 
