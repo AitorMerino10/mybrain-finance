@@ -145,6 +145,22 @@ export default function AppSwitcher({
           className="absolute left-0 top-full z-[60] mt-2 w-52 overflow-hidden rounded-lg border shadow-xl"
           style={{ background: theme.menuBg, borderColor: theme.border }}
         >
+          <Link
+            role="menuitem"
+            href="/mybrain"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-3 border-b px-4 py-3 text-sm font-semibold transition-colors"
+            style={{ color: theme.menuText, borderColor: theme.border }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = theme.menuHover
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = ''
+            }}
+          >
+            Inicio
+            <span className="ml-auto text-xs opacity-60">todas</span>
+          </Link>
           {APP_SECTIONS.map((s) => {
             const active = s.key === current
             return (

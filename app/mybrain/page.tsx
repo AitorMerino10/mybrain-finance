@@ -1,49 +1,49 @@
-import MyBrainHomeClient from '@/components/mybrain/MyBrainHomeClient'
-import MyBrainSetupNotice from '@/components/mybrain/MyBrainSetupNotice'
-import { getUserFamilies } from '@/lib/family'
-import { requireMyBrainUser } from '@/lib/mybrain/auth'
-import { isMissingMyBrainSchemaError } from '@/lib/mybrain/errors'
-import {
-  getEntryCountBySection,
-  getSectionsForUser,
-  mapSectionsToCards,
-} from '@/lib/mybrain/sections'
-import { getFinanceSystemSection, getInvestmentsSystemSection, getWatchesSystemSection } from '@/lib/mybrain/system-sections'
+import type { Viewport } from 'next'
+import { redirect } from 'next/navigation'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import SectionLauncher from '@/components/mybrain/SectionLauncher'
+import { createClient } from '@/lib/supabase-server'
+import { userHasMyBrainAccess } from '@/lib/mybrain/access'
 
-export default async function MyBrainPage() {
-  const { supabase, user, userData } = await requireMyBrainUser()
+export const dynamic = 'force-dynamic'
 
-  try {
-    const [families, sections, entryCountBySection, watchBrands, investments] = await Promise.all([
-      getUserFamilies(supabase, user.id),
-      getSectionsForUser(supabase, user.id),
-      getEntryCountBySection(supabase, user.id),
-      supabase.from('pml_dim_watch_brand').select('id_brand', { count: 'exact', head: true }).eq('id_user', user.id),
-      // Tabla fuera de los tipos generados: se consulta sin tipar.
-      (supabase as unknown as import('@supabase/supabase-js').SupabaseClient)
-        .from('pml_dim_inv_instrument')
-        .select('id_instrument', { count: 'exact', head: true })
-        .eq('id_user', user.id)
-        .eq('is_watchlist', false),
-    ])
+export const viewport: Viewport = { themeColor: '#F4F2EC' }
 
-    const cards = [
-      getFinanceSystemSection(families),
-      // Si las tablas de relojes aún no existen, no se muestra el nodo.
-      ...(watchBrands.error ? [] : [getWatchesSystemSection(watchBrands.count ?? 0)]),
-      ...(investments.error ? [] : [getInvestmentsSystemSection(investments.count ?? 0)]),
-      ...mapSectionsToCards(sections, entryCountBySection),
-    ]
+/** Pantalla de inicio: elegir a qué sección de mybrain ir. */
+export default async function MyBrainHomePage() {
+  const supabase = createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
 
-    const firstName =
-      userData?.ds_user?.split(' ')[0] || user.email?.split('@')[0] || 'Usuario'
+  if (!user) redirect('/login')
 
-    return <MyBrainHomeClient userId={user.id} sections={cards} firstName={firstName} />
-  } catch (error) {
-    if (isMissingMyBrainSchemaError(error)) {
-      return <MyBrainSetupNotice />
-    }
+  // Quien no tiene Watches ni Inversiones solo usa Finance: va directo.
+  if (!(await userHasMyBrainAccess(supabase, user.id))) redirect('/')
 
-    throw error
-  }
+  // Tablas de relojes e inversiones fuera de los tipos generados: se consultan sin tipar.
+  const db = supabase as unknown as SupabaseClient
+  const [userData, brands, instruments] = await Promise.all([
+    supabase.from('pml_dim_user').select('ds_user').eq('id_user', user.id).maybeSingle(),
+    db.from('pml_dim_watch_brand').select('id_brand', { count: 'exact', head: true }).eq('id_user', user.id),
+    db
+      .from('pml_dim_inv_instrument')
+      .select('id_instrument', { count: 'exact', head: true })
+      .eq('id_user', user.id)
+      .eq('is_watchlist', false),
+  ])
+
+  const firstName = userData.data?.ds_user?.split(' ')[0] || user.email?.split('@')[0] || ''
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+  return (
+    <SectionLauncher
+      firstName={firstName}
+      details={{
+        finance: 'Gastos, ingresos y presupuestos',
+        relojes: brands.error ? null : plural(brands.count ?? 0, 'marca', 'marcas'),
+        inversiones: instruments.error ? null : plural(instruments.count ?? 0, 'inversión', 'inversiones'),
+      }}
+    />
+  )
 }

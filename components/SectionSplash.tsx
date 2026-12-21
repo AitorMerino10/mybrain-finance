@@ -12,8 +12,8 @@ export function setThemeColor(color: string) {
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', color))
 }
 
-type Splash = { bg: string; fg: string; accent: string; name: string; slogan: string; italic: boolean }
-const SPLASHES: Record<SplashSection, Splash> = {
+export type Splash = { bg: string; fg: string; accent: string; name: string; slogan: string; italic: boolean }
+export const SPLASHES: Record<SplashSection, Splash> = {
   finance: { bg: '#121418', fg: '#F2F2F0', accent: '#90EBD6', name: 'finance', slogan: SPLASH_SLOGAN, italic: false },
   relojes: { bg: '#183A2B', fg: '#F4EFE3', accent: '#C9A55C', name: 'watches', slogan: 'No es lujo ni estatus: es la historia que hay detrás', italic: true },
   inversiones: { bg: '#0E1A2E', fg: '#EEF1F5', accent: '#8EC5FF', name: 'inversiones', slogan: 'Es el mercado, amigo', italic: false },
@@ -30,7 +30,7 @@ function Half({ color }: { color: string }) {
   )
 }
 
-function SectionIcon({ section, accent, bg }: { section: SplashSection; accent: string; bg: string }) {
+export function SectionIcon({ section, accent, bg }: { section: SplashSection; accent: string; bg: string }) {
   if (section === 'inversiones') {
     return (
       <svg width="56" height="56" viewBox="0 0 96 96" aria-hidden="true">
