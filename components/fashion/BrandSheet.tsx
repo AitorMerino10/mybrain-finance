@@ -52,7 +52,7 @@ function BrandDetail({ brand, data, onEdit }: { brand: FashionBrand; data: Fashi
   const url = cleanUrl(brand.url)
   return (
     <div className="flex flex-col gap-5 pt-1">
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-x-4 gap-y-1.5">
         {data.categories
           .filter((c) => brand.categoryIds.includes(c.id))
           .map((c) => (
@@ -64,19 +64,19 @@ function BrandDetail({ brand, data, onEdit }: { brand: FashionBrand; data: Fashi
 
       <Group title={brand.stores.length === 1 ? 'Tienda' : 'Tiendas'}>
         {brand.stores.length === 0 ? (
-          <p className="text-[15px] text-[#7A636E]">Sin tienda física apuntada.</p>
+          <p className="text-[15px] text-[#6F5F50]">Sin tienda física apuntada.</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-[#F3E6E8] overflow-hidden rounded-[22px] bg-white ring-1 ring-[#F3E6E8]">
+          <ul className="flex flex-col divide-y divide-[#EDE3D1] overflow-hidden rounded-xl bg-white ring-1 ring-[#EDE3D1]">
             {brand.stores.map((s) => (
               <li key={s.id}>
-                <a href={storeMapsUrl(brand.name, s)} target="_blank" rel="noopener noreferrer" className="flex items-start gap-3 px-4 py-3 hover:bg-[#FBF0F1]">
-                  <PinIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#C2748A]" />
+                <a href={storeMapsUrl(brand.name, s)} target="_blank" rel="noopener noreferrer" className="flex items-start gap-3 px-4 py-3 hover:bg-[#FDF5E3]">
+                  <PinIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#CF6D2B]" />
                   <span className="min-w-0">
                     <span className="block text-[16px]">
                       {s.city}
                       {s.countryCode !== 'ES' && ` (${countryLabel(s.countryCode)})`}
                     </span>
-                    <span className="block text-[14px] text-[#7A636E]">{[s.address ?? 'Dirección por completar', s.note].filter(Boolean).join(' · ')}</span>
+                    <span className="block text-[14px] text-[#6F5F50]">{[s.address ?? 'Dirección por completar', s.note].filter(Boolean).join(' · ')}</span>
                   </span>
                 </a>
               </li>
@@ -227,16 +227,16 @@ function BrandForm({
 
       <Group title="Tiendas físicas">
         {stores.map((s, i) => (
-          <div key={s.id ?? `new-${i}`} className="flex items-center gap-3 rounded-2xl bg-white py-2 pl-4 pr-2 ring-1 ring-[#F3E6E8]">
-            <PinIcon className="h-5 w-5 shrink-0 text-[#C2748A]" />
+          <div key={s.id ?? `new-${i}`} className="flex items-center gap-3 rounded-lg bg-white py-2 pl-4 pr-2 ring-1 ring-[#EDE3D1]">
+            <PinIcon className="h-5 w-5 shrink-0 text-[#CF6D2B]" />
             <span className="min-w-0 flex-1 text-[15px]">
               {s.city}
-              <span className="block truncate text-[13px] text-[#7A636E]">{s.address ?? 'Sin dirección'}</span>
+              <span className="block truncate text-[13px] text-[#6F5F50]">{s.address ?? 'Sin dirección'}</span>
             </span>
             <button
               type="button"
               onClick={() => setStores(stores.filter((_, j) => j !== i))}
-              className="h-11 rounded-full px-3 text-[14px] text-[#96475E] hover:bg-[#FBF0F1]"
+              className="h-11 rounded-lg px-3 text-[14px] text-[#A9470F] hover:bg-[#FDF5E3]"
               aria-label={`Quitar la tienda de ${s.city}`}
             >
               Quitar

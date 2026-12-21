@@ -9,7 +9,7 @@ import { getFashionData } from '@/lib/fashion/data'
 
 export const dynamic = 'force-dynamic'
 
-export const viewport: Viewport = { themeColor: '#F9E4E6' }
+export const viewport: Viewport = { themeColor: '#F9DFA6' }
 
 export default async function RopaPage({ searchParams }: { searchParams: { ver?: string | string[] } }) {
   const { supabase, user } = await requireMyBrainUser()
@@ -36,11 +36,11 @@ export default async function RopaPage({ searchParams }: { searchParams: { ver?:
       {/* eslint-disable-next-line @next/next/no-page-custom-font */}
       <link
         rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500;1,600&family=Jost:wght@400;500&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600&family=Hanken+Grotesk:wght@400;500;600&display=swap"
       />
       <SectionPeople sharing={sharing} />
       <Suspense>
-        <FashionClient key={sharing.ownerId} data={data} readOnly={sharing.readOnly} />
+        <FashionClient key={sharing.ownerId} data={data} readOnly={sharing.readOnly} ownerId={sharing.ownerId} ownerName={sharing.ownerName} />
       </Suspense>
     </>
   )

@@ -34,8 +34,8 @@ export default function MyBrainShell({ children }: MyBrainShellProps) {
   // Ropa: cabecera rosa empolvado y fondo crema.
   if (isActive(pathname, '/mybrain/ropa')) {
     return (
-      <div className="min-h-screen bg-[#FDF8F6]">
-        <header className="sticky top-0 z-40 bg-[#F9E4E6]" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+      <div className="min-h-screen bg-[#FFFDF8]">
+        <header className="sticky top-0 z-40 bg-[#F9DFA6]" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
           <div className="mx-auto flex h-16 max-w-6xl items-center px-4 sm:px-6 lg:px-8">
             <AppSwitcher current="ropa" idSuffix="-ropa" />
             <div id={PEOPLE_SLOT} className="ml-auto shrink-0 pl-3" />

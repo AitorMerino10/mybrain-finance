@@ -13,14 +13,11 @@ export function FilterBar({
   filters,
   onChange,
   shown,
-  onEditCategories,
 }: {
   data: FashionData
   filters: Filters
   onChange: (f: Filters) => void
   shown: number
-  /** Sin él (al ver la ropa de otra persona) no se pueden editar. */
-  onEditCategories?: () => void
 }) {
   const [open, setOpen] = useState(false)
   const count = panelCount(filters)
@@ -43,8 +40,8 @@ export function FilterBar({
           type="button"
           onClick={() => setOpen(!open)}
           aria-expanded={open}
-          className={`inline-flex h-12 shrink-0 items-center gap-2 rounded-full border px-5 text-[15px] ${
-            count ? 'border-[#96475E] bg-[#96475E] text-white' : 'border-[#EAD9DC] bg-white text-[#43303A] hover:bg-[#FBF0F1]'
+          className={`inline-flex h-12 shrink-0 items-center gap-2 rounded-lg border px-4 text-[15px] ${
+            count ? 'border-[#2B211A] bg-[#2B211A] text-white' : 'border-[#E4D7C1] bg-white text-[#2B211A] hover:bg-[#FDF5E3]'
           }`}
         >
           Filtros{count ? ` · ${count}` : ''}
@@ -63,16 +60,11 @@ export function FilterBar({
               {c.name}
             </Pill>
           ))}
-          {onEditCategories && (
-            <button type="button" onClick={onEditCategories} className="h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-[15px] text-[#96475E] underline decoration-[#EFB2BF] underline-offset-4">
-              Editar categorías
-            </button>
-          )}
         </div>
       </div>
 
       {open && (
-        <div className="flex flex-col gap-5 rounded-[26px] bg-[#FBF0F1] p-5">
+        <div className="flex flex-col gap-5 rounded-xl bg-[#FDF5E3] p-5">
           <Group title="Precio">
             <div className="flex flex-wrap gap-2">
               {PRICE_TIERS.map((t) => (
@@ -110,10 +102,10 @@ export function FilterBar({
         </div>
       )}
 
-      <div className="flex min-h-[28px] items-center justify-between text-[14px] text-[#7A636E]">
+      <div className="flex min-h-[28px] items-center justify-between text-[14px] text-[#6F5F50]">
         <span aria-live="polite">{shown === total ? `${total} ${total === 1 ? 'marca' : 'marcas'}` : `${shown} de ${total} marcas`}</span>
         {anyActive && (
-          <button type="button" onClick={() => onChange(NO_FILTERS)} className="-my-2 py-2 text-[#96475E] underline underline-offset-4">
+          <button type="button" onClick={() => onChange(NO_FILTERS)} className="-my-2 py-2 text-[#A9470F] underline underline-offset-4">
             Quitar filtros
           </button>
         )}

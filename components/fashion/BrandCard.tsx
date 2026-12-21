@@ -13,11 +13,11 @@ export function BrandCard({ brand, categories, onOpen }: { brand: FashionBrand; 
   const cities = storeSummary(brand)
   return (
     <button type="button" onClick={onOpen} className={`${cardClass} flex w-full flex-col gap-3 p-5 text-left transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.99]`}>
-      <span className="break-words text-[28px] font-semibold leading-[1.05]" style={{ fontFamily: DISPLAY }}>
+      <span className="break-words text-[23px] font-medium leading-[1.15]" style={{ fontFamily: DISPLAY }}>
         {brand.name}
       </span>
-      {brand.note && <span className="text-[15px] leading-snug text-[#6B5560]">{brand.note}</span>}
-      <span className="flex flex-wrap gap-1.5">
+      {brand.note && <span className="text-[15px] leading-snug text-[#5F5042]">{brand.note}</span>}
+      <span className="flex flex-wrap gap-x-4 gap-y-1.5">
         {categories
           .filter((c) => brand.categoryIds.includes(c.id))
           .map((c) => (
@@ -26,8 +26,8 @@ export function BrandCard({ brand, categories, onOpen }: { brand: FashionBrand; 
         <PriceTag tiers={brand.priceTiers} />
       </span>
       {cities && (
-        <span className="mt-auto inline-flex items-center gap-1.5 text-[14px] text-[#7A636E]">
-          <PinIcon className="h-4 w-4 shrink-0 text-[#C2748A]" />
+        <span className="mt-auto inline-flex items-center gap-1.5 text-[14px] text-[#6F5F50]">
+          <PinIcon className="h-4 w-4 shrink-0 text-[#CF6D2B]" />
           {cities}
         </span>
       )}

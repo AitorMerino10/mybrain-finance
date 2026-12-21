@@ -1,11 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { DEFAULT_CATEGORIES, FASHION_COLORS, FASHION_COLOR_KEYS } from '@/lib/fashion/constants'
 import { createCategories, deleteCategory, updateCategory } from '@/lib/fashion/mutations'
 import type { FashionCategory, FashionColor, FashionData } from '@/lib/fashion/types'
-import { DISPLAY, ErrorText, Pill, Sheet, inputClass, primaryButton, softButton } from './ui'
+import { DISPLAY, ErrorText, Pill, Sheet, cardClass, inputClass, primaryButton, softButton } from './ui'
 
 function ColorPicker({ value, onChange }: { value: FashionColor; onChange: (c: FashionColor) => void }) {
   return (
@@ -14,7 +14,7 @@ function ColorPicker({ value, onChange }: { value: FashionColor; onChange: (c: F
         <button key={key} type="button" onClick={() => onChange(key)} aria-pressed={value === key} aria-label={FASHION_COLORS[key].label} className="flex h-11 w-11 items-center justify-center">
           <span
             className="h-8 w-8 rounded-full"
-            style={{ background: FASHION_COLORS[key].pin, boxShadow: value === key ? `0 0 0 2px #FDF8F6, 0 0 0 4px ${FASHION_COLORS[key].fg}` : undefined }}
+            style={{ background: FASHION_COLORS[key].pin, boxShadow: value === key ? `0 0 0 2px #FFFDF8, 0 0 0 4px ${FASHION_COLORS[key].fg}` : undefined }}
           />
         </button>
       ))}
@@ -22,43 +22,59 @@ function ColorPicker({ value, onChange }: { value: FashionColor; onChange: (c: F
   )
 }
 
-export function CategoriesSheet({ open, data, onClose }: { open: boolean; data: FashionData; onClose: () => void }) {
-  // null = lista; 'new' = categoría nueva
+/** Pestaña Configuración: las categorías con las que cada persona ordena sus marcas. */
+export function SettingsTab({ data, ownerName, onGoMine }: { data: FashionData; ownerName?: string; onGoMine: () => void }) {
+  // null = cerrado; 'new' = categoría nueva
   const [editing, setEditing] = useState<FashionCategory | 'new' | null>(null)
-  const close = () => {
-    setEditing(null)
-    onClose()
-  }
+  const close = useCallback(() => setEditing(null), [])
+  const readOnly = ownerName !== undefined
+
   return (
-    <Sheet open={open} onClose={close} title={editing === 'new' ? 'Nueva categoría' : editing ? 'Editar categoría' : 'Tus categorías'}>
-      {editing ? (
-        <CategoryForm category={editing === 'new' ? null : editing} data={data} onDone={() => setEditing(null)} />
-      ) : (
-        <div className="flex flex-col gap-3 pb-2">
-          <p className="text-[15px] text-[#7A636E]">Son solo tuyas: cámbialas como quieras.</p>
-          {data.categories.map((c) => {
-            const count = data.brands.filter((b) => b.categoryIds.includes(c.id)).length
-            return (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => setEditing(c)}
-                className="flex min-h-[56px] items-center justify-between gap-3 rounded-2xl px-5 py-3 text-left text-[17px]"
-                style={{ background: FASHION_COLORS[c.color].bg, color: FASHION_COLORS[c.color].fg }}
-              >
-                {c.name}
-                <span className="shrink-0 text-[14px]">
-                  {count} {count === 1 ? 'marca' : 'marcas'} · Editar
-                </span>
-              </button>
-            )
-          })}
-          <button type="button" className={softButton} onClick={() => setEditing('new')}>
-            Añadir categoría
-          </button>
-        </div>
-      )}
-    </Sheet>
+    <section className="flex max-w-2xl flex-col gap-4">
+      <div>
+        <h2 className="text-[28px] font-medium leading-tight" style={{ fontFamily: DISPLAY }}>
+          Categorías
+        </h2>
+        <p className="mt-1 text-[16px] text-[#5F5042]">
+          {readOnly
+            ? `Son las de ${ownerName} y solo se pueden cambiar desde su usuario. Tú tienes las tuyas.`
+            : 'Son solo tuyas: cambia el nombre o el color, quita las que no uses o añade otras.'}
+        </p>
+      </div>
+      <ul className={`${cardClass} divide-y divide-[#EDE3D1] overflow-hidden`}>
+        {data.categories.map((c) => {
+          const count = data.brands.filter((b) => b.categoryIds.includes(c.id)).length
+          const row = (
+            <>
+              <span className="h-5 w-5 shrink-0 rounded-full" style={{ background: FASHION_COLORS[c.color].pin }} aria-hidden />
+              <span className="min-w-0 flex-1 break-words text-[17px]">{c.name}</span>
+              <span className="shrink-0 text-[14px] text-[#6F5F50]">
+                {count} {count === 1 ? 'marca' : 'marcas'}
+              </span>
+            </>
+          )
+          return (
+            <li key={c.id}>
+              {readOnly ? (
+                <div className="flex min-h-[56px] items-center gap-3 px-4 py-3">{row}</div>
+              ) : (
+                <button type="button" onClick={() => setEditing(c)} className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left hover:bg-[#FDF5E3]">
+                  {row}
+                  <span className="shrink-0 text-[15px] text-[#A9470F] underline underline-offset-4">Editar</span>
+                </button>
+              )}
+            </li>
+          )
+        })}
+        {data.categories.length === 0 && <li className="px-4 py-4 text-[16px] text-[#6F5F50]">Todavía no hay categorías.</li>}
+      </ul>
+      <button type="button" className={`${readOnly ? softButton : primaryButton} self-start`} onClick={() => (readOnly ? onGoMine() : setEditing('new'))}>
+        {readOnly ? 'Ir a mis categorías' : 'Añadir categoría'}
+      </button>
+      <Sheet open={editing !== null} onClose={close} title={editing === 'new' ? 'Nueva categoría' : 'Editar categoría'}>
+        {editing && <CategoryForm category={editing === 'new' ? null : editing} data={data} onDone={close} />}
+      </Sheet>
+    </section>
   )
 }
 
@@ -101,7 +117,7 @@ function CategoryForm({ category, data, onDone }: { category: FashionCategory | 
       <ErrorText>{error}</ErrorText>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button type="button" className={softButton} onClick={onDone} disabled={busy}>
-          Volver
+          Cancelar
         </button>
         <div className="flex items-center gap-2">
           {category && (
@@ -139,17 +155,17 @@ export function Welcome() {
 
   return (
     <section className="mx-auto flex w-full max-w-lg flex-col gap-5 py-6">
-      <h2 className="text-[34px] font-semibold leading-tight" style={{ fontFamily: DISPLAY }}>
+      <h2 className="text-[28px] font-medium leading-tight" style={{ fontFamily: DISPLAY }}>
         ¿Qué te gusta apuntar?
       </h2>
-      <p className="text-[17px] text-[#6B5560]">Deja marcadas las categorías que vayas a usar. Luego puedes añadir otras o cambiarles el nombre.</p>
+      <p className="text-[17px] text-[#5F5042]">Deja marcadas las categorías que vayas a usar. Luego puedes añadir otras o cambiarles el nombre.</p>
       <ul className="flex flex-col gap-3">
         {DEFAULT_CATEGORIES.map((c) => (
           <li key={c.name} className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <Pill color={c.color} active={chosen.includes(c.name)} onClick={() => setChosen(chosen.includes(c.name) ? chosen.filter((x) => x !== c.name) : [...chosen, c.name])}>
               {c.name}
             </Pill>
-            <span className="text-[14px] text-[#7A636E]">{c.hint}</span>
+            <span className="text-[14px] text-[#6F5F50]">{c.hint}</span>
           </li>
         ))}
       </ul>

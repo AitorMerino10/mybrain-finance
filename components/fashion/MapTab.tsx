@@ -14,6 +14,29 @@ type Row = { brand: FashionBrand; store: FashionStore; point: Point | null }
 
 const SPAIN = { lat: 40.2, lng: -3.7 }
 
+/** Puntos ya buscados en este navegador, para no repetir la búsqueda cuando no se pueden guardar. */
+const CACHE_KEY = 'mybrain-ropa-puntos'
+const CACHE_DAYS = 30
+type Cache = Record<string, { query: string; point: Point | null; at: number }>
+const placeQuery = (s: FashionStore) => `${s.address}, ${s.city}`
+
+function readCache(): Cache {
+  try {
+    const all = JSON.parse(localStorage.getItem(CACHE_KEY) ?? '{}') as Cache
+    return Object.fromEntries(Object.entries(all).filter(([, v]) => v.at > Date.now() - CACHE_DAYS * 86_400_000))
+  } catch {
+    return {}
+  }
+}
+
+function writeCache(cache: Cache) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(cache))
+  } catch {
+    // Sin espacio o en privado: se buscará otra vez
+  }
+}
+
 /** `brands` ya viene filtrado; aquí se pinta cada tienda con el color de la categoría de su marca. */
 export function MapTab({
   data,
@@ -35,6 +58,7 @@ export function MapTab({
   // Puntos encontrados en esta visita (los guardados ya vienen en la tienda)
   const [found, setFound] = useState<Record<string, Point>>({})
   const [locating, setLocating] = useState(0)
+  const [locateError, setLocateError] = useState(false)
   const divRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<google.maps.Map | null>(null)
   const markersRef = useRef<google.maps.marker.AdvancedMarkerElement[]>([])
@@ -91,40 +115,74 @@ export function MapTab({
     }
   }, [])
 
-  // Direcciones que aún no tienen punto: se buscan una sola vez en Google y se guardan.
-  // Si la ropa es de otra persona no se puede guardar: se colocarán cuando ella abra su mapa.
+  // Direcciones que aún no tienen punto: se buscan en Google y se guardan.
+  // Si la ropa es de otra persona no se puede guardar en la base: se recuerdan en este navegador.
   useEffect(() => {
-    if (!ready || readOnly || startedRef.current) return
-    const pending = data.brands.flatMap((b) => b.stores).filter((s) => s.address && s.latitude == null && !s.geocoded)
-    if (pending.length === 0) return
+    if (!ready || startedRef.current) return
     startedRef.current = true
     ;(async () => {
+      const cache = readCache()
+      const known: Record<string, Point> = {}
+      const pending = data.brands
+        .flatMap((b) => b.stores)
+        .filter((s) => {
+          if (!s.address || s.latitude != null || s.geocoded) return false
+          const hit = readOnly ? cache[s.id] : undefined
+          if (hit?.query !== placeQuery(s)) return true
+          if (hit.point) known[s.id] = hit.point
+          return false
+        })
+      setFound({ ...known })
+      if (pending.length === 0) return
+
       const { Place } = await google.maps.importLibrary('places')
       let left = pending.length
       setLocating(left)
       let saved = false
-      for (const store of pending) {
-        try {
-          const { places } = await Place.searchByText({
-            textQuery: `${store.address}, ${store.city}`,
-            fields: ['location'],
-            region: store.countryCode.toLowerCase(),
-            language: 'es',
-            maxResultCount: 1,
-          })
-          const location = places[0]?.location
-          const point = location ? { latitude: location.lat(), longitude: location.lng() } : null
-          if (point) setFound((v) => ({ ...v, [store.id]: point }))
+      let failed = false
+      const locate = async (store: FashionStore) => {
+        const { places } = await Place.searchByText({
+          textQuery: placeQuery(store),
+          fields: ['location'],
+          region: store.countryCode.toLowerCase(),
+          language: 'es',
+          maxResultCount: 1,
+        })
+        const location = places[0]?.location
+        const point = location ? { latitude: location.lat(), longitude: location.lng() } : null
+        if (point) known[store.id] = point
+        if (readOnly) cache[store.id] = { query: placeQuery(store), point, at: Date.now() }
+        else {
           await saveStorePoint(store.id, point)
           saved = true
-        } catch {
-          break // Sin conexión o sin cuota: se reintenta en la próxima visita
         }
-        setLocating(--left)
       }
+      // De cinco en cinco: rápido y sin pasarse del límite de Google
+      const queue = [...pending]
+      const worker = async () => {
+        for (let store = queue.shift(); store && !failed; store = queue.shift()) {
+          try {
+            await locate(store)
+          } catch (err) {
+            console.error('[ropa] mapa', err)
+            failed = true
+          }
+          setLocating(--left)
+          // En tandas: pintar todas las chinchetas en cada búsqueda haría parpadear el mapa
+          if (left % 20 === 0) setFound({ ...known })
+        }
+      }
+      await Promise.all(Array.from({ length: 5 }, worker))
       setLocating(0)
+      setFound({ ...known })
+      if (readOnly) writeCache(cache)
+      if (failed) setLocateError(true)
       if (saved) router.refresh()
-    })().catch(() => setLocating(0))
+    })().catch((err) => {
+      console.error('[ropa] mapa', err)
+      setLocating(0)
+      setLocateError(true)
+    })
   }, [ready, readOnly, data.brands, router])
 
   useEffect(() => {
@@ -143,7 +201,7 @@ export function MapTab({
         const el = document.createElement('div')
         el.style.cssText = 'position:relative;width:36px;height:44px;cursor:pointer'
         const pin = document.createElement('div')
-        pin.style.cssText = `position:absolute;inset:0 0 auto 0;width:36px;height:36px;box-sizing:border-box;background:${color.pin};border:2.5px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 3px 8px rgba(67,48,58,.35)`
+        pin.style.cssText = `position:absolute;inset:0 0 auto 0;width:36px;height:36px;box-sizing:border-box;background:${color.pin};border:2.5px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 3px 8px rgba(43,33,26,.35)`
         const letter = document.createElement('div')
         letter.textContent = normalizeText(brand.name).charAt(0).toUpperCase()
         letter.style.cssText = `position:absolute;top:0;left:0;width:36px;height:36px;display:flex;align-items:center;justify-content:center;font:700 19px ${DISPLAY};color:${color.fg}`
@@ -181,18 +239,23 @@ export function MapTab({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="relative overflow-hidden rounded-[26px] bg-[#F3E6E8] ring-1 ring-[#EAD9DC]">
+      <div className="relative overflow-hidden rounded-xl bg-[#EDE3D1] ring-1 ring-[#E4D7C1]">
         <div ref={divRef} className="h-[380px] w-full sm:h-[500px]" />
-        {mapError && <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-[15px] text-[#7A636E]">{mapError}</div>}
+        {mapError && <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-[15px] text-[#6F5F50]">{mapError}</div>}
+        {locateError && (
+          <p role="alert" className="absolute inset-x-4 top-4 rounded-lg bg-white px-4 py-2 text-center text-[14px] text-[#8A2F1C] shadow">
+            Google no ha podido colocar algunas tiendas. Recarga la página para intentarlo otra vez.
+          </p>
+        )}
         {locating > 0 && (
-          <div role="status" className="absolute inset-x-4 top-4 rounded-full bg-white/95 px-4 py-2 text-center text-[14px] shadow">
+          <div role="status" className="absolute inset-x-4 top-4 rounded-lg bg-white/95 px-4 py-2 text-center text-[14px] shadow">
             Colocando tiendas en el mapa, quedan {locating}
           </div>
         )}
       </div>
 
       {cities.length === 0 ? (
-        <p className="py-8 text-center text-[16px] text-[#7A636E]">Ninguna de estas marcas tiene tienda apuntada.</p>
+        <p className="py-8 text-center text-[16px] text-[#6F5F50]">Ninguna de estas marcas tiene tienda apuntada.</p>
       ) : (
         <>
           {cities.length > 1 && (
@@ -209,15 +272,15 @@ export function MapTab({
           <div className="grid gap-x-6 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
             {list.map(([c, items]) => (
               <section key={c}>
-                <h2 className="mb-2 text-[26px] font-semibold" style={{ fontFamily: DISPLAY }}>
+                <h2 className="mb-2 text-[22px] font-medium" style={{ fontFamily: DISPLAY }}>
                   {c}
                 </h2>
-                <ul className="divide-y divide-[#F3E6E8] overflow-hidden rounded-[22px] bg-white ring-1 ring-[#F3E6E8]">
+                <ul className="divide-y divide-[#EDE3D1] overflow-hidden rounded-xl bg-white ring-1 ring-[#EDE3D1]">
                   {items.map(({ brand, store }) => (
                     <li key={store.id}>
-                      <button type="button" onClick={() => onOpen(brand.id)} className="block w-full px-4 py-3 text-left hover:bg-[#FBF0F1]">
+                      <button type="button" onClick={() => onOpen(brand.id)} className="block w-full px-4 py-3 text-left hover:bg-[#FDF5E3]">
                         <span className="block text-[16px]">{brand.name}</span>
-                        <span className="block text-[14px] text-[#7A636E]">{store.address ?? 'Dirección por completar'}</span>
+                        <span className="block text-[14px] text-[#6F5F50]">{store.address ?? 'Dirección por completar'}</span>
                       </button>
                     </li>
                   ))}

@@ -114,12 +114,12 @@ export function StoreSearch({ brandName, onAdd }: { brandName: string; onAdd: (s
             aria-label="Buscar tienda en Google Maps"
           />
           {results.length > 0 && (
-            <ul className="mt-2 overflow-hidden rounded-2xl border border-[#EAD9DC] bg-white">
+            <ul className="mt-2 overflow-hidden rounded-lg border border-[#E4D7C1] bg-white">
               {results.map((s) => (
                 <li key={s.key}>
-                  <button type="button" onClick={() => pick(s)} className="block w-full px-4 py-3 text-left hover:bg-[#FBF0F1]">
+                  <button type="button" onClick={() => pick(s)} className="block w-full px-4 py-3 text-left hover:bg-[#FDF5E3]">
                     <span className="block truncate text-[15px]">{s.main}</span>
-                    {s.secondary && <span className="block truncate text-[13px] text-[#7A636E]">{s.secondary}</span>}
+                    {s.secondary && <span className="block truncate text-[13px] text-[#6F5F50]">{s.secondary}</span>}
                   </button>
                 </li>
               ))}
@@ -138,7 +138,7 @@ export function StoreSearch({ brandName, onAdd }: { brandName: string; onAdd: (s
           </div>
         </div>
       ) : (
-        <button type="button" onClick={() => setManual(true)} className="self-start py-2 text-[14px] text-[#96475E] underline underline-offset-4">
+        <button type="button" onClick={() => setManual(true)} className="self-start py-2 text-[14px] text-[#A9470F] underline underline-offset-4">
           Escribir la dirección a mano
         </button>
       )}

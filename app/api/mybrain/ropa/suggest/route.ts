@@ -5,6 +5,8 @@ import { userHasMyBrainAccess } from '@/lib/mybrain/access'
 import { askOpenAI, isAIConfigured, takeAIUse } from '@/lib/fashion/ai'
 import { SUGGEST_DAILY_LIMIT, cleanUrl, nameKey, priceLabel, toPriceTiers } from '@/lib/fashion/constants'
 import { getFashionData } from '@/lib/fashion/data'
+import { getSectionSharing } from '@/lib/mybrain/sharing'
+import type { FashionSuggestion } from '@/lib/fashion/types'
 import { verifyBrandSite } from '@/lib/fashion/web'
 
 export const maxDuration = 60
@@ -68,8 +70,12 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => null)
   const db = supabase as unknown as SupabaseClient
+  // Con `ownerId` se parte de la ropa de alguien de la familia que la comparte; si no la comparte, se usa la propia.
+  const requested = typeof body?.ownerId === 'string' ? body.ownerId : undefined
+  const { ownerId, readOnly } = await getSectionSharing(supabase, user.id, 'ropa', requested)
+  if (requested && ownerId !== requested) return NextResponse.json({ error: 'Ya no puedes ver esa ropa. Recarga la página.' }, { status: 403 })
   const [data, previous] = await Promise.all([
-    getFashionData(supabase, user.id),
+    getFashionData(supabase, ownerId),
     db.from('pml_dim_fashion_suggestion').select('ds_name').eq('id_user', user.id),
   ])
   if (previous.error) return NextResponse.json({ error: 'No he podido leer tus marcas' }, { status: 500 })
@@ -129,6 +135,20 @@ export async function POST(request: Request) {
       ds_city: b.city?.trim().slice(0, 80) || null,
       ds_address: b.address?.trim().slice(0, 200) || null,
     }))
+  // Lo buscado a partir de la ropa de otra persona se enseña, pero no se guarda en la lista de nadie.
+  if (readOnly) {
+    const suggestions: FashionSuggestion[] = rows.map((r, i) => ({
+      id: `${i}-${nameKey(r.ds_name)}`,
+      name: r.ds_name,
+      reason: r.ds_reason,
+      url: r.ds_url,
+      priceTiers: r.ds_price_tiers,
+      categories: r.js_categories,
+      city: r.ds_city,
+      address: r.ds_address,
+    }))
+    return NextResponse.json({ added: suggestions.length, suggestions })
+  }
   if (rows.length) {
     const { error } = await db.from('pml_dim_fashion_suggestion').insert(rows)
     if (error) return NextResponse.json({ error: 'No he podido guardar las recomendaciones' }, { status: 500 })
