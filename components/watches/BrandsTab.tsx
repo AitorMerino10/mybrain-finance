@@ -36,7 +36,7 @@ export function BrandsTab({ data, onOpen }: { data: WatchData; onOpen: (brand: W
           {data.brands.length === 0 ? 'Aún no tienes marcas. Pulsa Apuntar para añadir la primera.' : 'Ninguna marca coincide.'}
         </p>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {brands.map((b) => {
             const modelCount = data.models.filter((m) => m.brandId === b.id).length
             const incomplete = !b.countryCode || !b.type || b.minPrice == null

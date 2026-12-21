@@ -28,7 +28,7 @@ export function ModelsTab({ data, userId, onOpen }: { data: WatchData; userId: s
           {data.models.length === 0 ? 'Aún no tienes modelos. Pulsa Apuntar para añadir el primero.' : 'Ningún modelo coincide.'}
         </p>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {models.map((m) => {
             const price = formatPrice(m.price)
             const movement = MOVEMENTS.find((x) => x.value === m.movement)?.label

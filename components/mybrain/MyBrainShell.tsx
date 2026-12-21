@@ -134,11 +134,11 @@ function MyBrainShellInner({ userId, userName, sections, children }: MyBrainShel
           className="sticky top-0 z-40 bg-[#183A2B]"
           style={{ paddingTop: 'env(safe-area-inset-top)' }}
         >
-          <div className="mx-auto flex h-16 max-w-6xl items-center px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto flex h-16 max-w-[1440px] items-center px-4 sm:px-6 lg:px-8">
             <AppSwitcher current="relojes" idSuffix="-relojes" />
           </div>
         </header>
-        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">{children}</div>
+        <div className="px-4 py-6 sm:px-6 lg:px-8">{children}</div>
         <MyBrainRouteTransitionOverlay />
       </div>
     )
