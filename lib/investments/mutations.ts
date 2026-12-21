@@ -91,13 +91,13 @@ export async function updateOperation(id: string, input: OperationInput) {
 
 export async function updateInstrument(
   id: string,
-  input: { name: string; kindId: string; isin: string | null; ticker: string | null; terPct: number | null; plan: string | null },
+  input: { name: string; kindId: string; isin: string | null; ticker: string | null; terPct: number | null; priceSymbol: string | null; interestPct: number | null; plan: string | null },
 ) {
   check(
     await withTimeout(
       supabase
         .from('pml_dim_inv_instrument')
-        .update({ ds_name: input.name, id_kind: input.kindId, ds_isin: input.isin, ds_ticker: input.ticker, nu_ter_pct: input.terPct, ds_plan: input.plan })
+        .update({ ds_name: input.name, id_kind: input.kindId, ds_isin: input.isin, ds_ticker: input.ticker, nu_ter_pct: input.terPct, ds_price_symbol: input.priceSymbol, nu_interest_pct: input.interestPct, ds_plan: input.plan })
         .eq('id_instrument', id),
     ),
   )

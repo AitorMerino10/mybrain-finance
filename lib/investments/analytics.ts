@@ -1,5 +1,5 @@
 import type { InvestmentData, OperationType, Position } from './types'
-import { buildLedgers, positionKey } from './positions'
+import { buildLedgers, positionKey, weekBefore } from './positions'
 
 export type Scope = 'current' | 'all'
 export type Filters = { group: string; scope: Scope; from: string; to: string }
@@ -33,7 +33,7 @@ export const inDates = (date: string, from: string, to: string) => (!from || dat
 const FLOW_IN: OperationType[] = ['buy', 'subscription', 'transfer_in', 'deposit']
 const FLOW_OUT: OperationType[] = ['sell', 'redemption', 'transfer_out', 'withdrawal']
 
-/** Fechas de referencia a partir de la serie: semana anterior, fin del mes pasado y fin del año pasado. */
+/** Fechas de referencia a partir de la serie: 7 días antes, fin del mes pasado y fin del año pasado. */
 export function referenceDates(dates: string[]) {
   if (dates.length === 0) return { last: null, week: null, month: null, year: null }
   const last = dates[dates.length - 1]
@@ -42,7 +42,7 @@ export function referenceDates(dates: string[]) {
   const prevMonthEnd = new Date(Date.UTC(y, m - 1, 0)).toISOString().slice(0, 10)
   return {
     last,
-    week: dates.length > 1 ? dates[dates.length - 2] : null,
+    week: lastBefore(weekBefore(last)),
     month: lastBefore(prevMonthEnd),
     year: lastBefore(`${y - 1}-12-31`),
   }
@@ -126,7 +126,7 @@ export function buildMetrics(data: InvestmentData, positions: Position[], dates:
       origin: { eur: p.pnlEur, pct: p.pnlPct },
       year: at ? change(reader, p.key, ref.year, at) : { eur: null, pct: null },
       month: at ? change(reader, p.key, ref.month, at) : { eur: null, pct: null },
-      week: at ? change(reader, p.key, ref.week, at) : { eur: null, pct: null },
+      week: at ? change(reader, p.key, weekBefore(at), at) : { eur: null, pct: null },
     }
   })
 }

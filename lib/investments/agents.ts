@@ -7,7 +7,7 @@ export const taskUrl = (taskId: string) => `https://claude.ai/code/routines/${ta
 export const AGENTS: Record<AgentKey, { label: string; description: string; schedule: string; taskId: string }> = {
   portfolio: {
     label: 'Análisis de la cartera',
-    description: 'Analiza el mercado y la cartera; el lunes guarda la foto semanal de precios. Revisa cada posición contra su tesis y nuestras reglas: mantener, comprar o vender.',
+    description: 'Analiza el mercado y la cartera. Revisa cada posición contra su tesis y nuestras reglas: mantener, comprar o vender.',
     schedule: 'Lunes y viernes',
     taskId: 'trig_01H5FivUQLBsGiiBULSPAt8P',
   },

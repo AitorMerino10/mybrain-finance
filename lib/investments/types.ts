@@ -43,6 +43,10 @@ export type Instrument = {
   currency: string
   terPct: number | null
   incentivePct: number | null
+  /** Código de Yahoo Finance para el precio diario (si no hay, el ticker o el ISIN) */
+  priceSymbol: string | null
+  /** Interés anual de las cuentas remuneradas */
+  interestPct: number | null
   plan: string | null
   note: string | null
   isWatchlist: boolean
@@ -134,9 +138,6 @@ export type Position = {
   valueDate: string | null
   pnlEur: number | null
   pnlPct: number | null
-  /** Variación desde la valoración anterior (normalmente, la semana pasada) */
-  weekChangeEur: number | null
-  weekChangePct: number | null
   dividendsEur: number
   costsEur: number
 }

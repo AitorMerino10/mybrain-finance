@@ -134,7 +134,7 @@ export function SummaryTab({
           <span className="flex items-center gap-1.5">
             <span className="h-0 w-4 border-t border-dashed border-[#5E636E]" /> Lo que hemos metido
           </span>
-          <span>Toca un punto para ver qué pasó esa semana.</span>
+          <span>Toca un punto para ver qué cambió desde el punto anterior.</span>
         </p>
         {breakdown && <Breakdown b={breakdown} onClose={() => setSelected(null)} />}
       </Card>
@@ -158,7 +158,7 @@ export function SummaryTab({
           <PositionsTable rows={sorted} total={total} data={data} onEditValue={onEditValue} onEditInstrument={onEditInstrument} onShowSignals={onShowSignals} />
         )}
         <p className="mt-3 text-[11.5px] text-[#5E636E]">
-          Cómo leer los %: «Desde compra» compara con lo que pagaste. «Este año», con el valor a 31 de diciembre (o con la compra, si es de este año). «Este mes», con el cierre del mes pasado. «Esta semana», con la semana anterior. Si metiste o sacaste dinero entre medias, no cuenta como ganancia.
+          Cómo leer los %: «Desde compra» compara con lo que pagaste. «Este año», con el valor a 31 de diciembre (o con la compra, si es de este año). «Este mes», con el cierre del mes pasado. «Esta semana», con el valor de 7 días antes. Los precios se actualizan cada noche; los fondos van uno o dos días por detrás. Si metiste o sacaste dinero entre medias, no cuenta como ganancia.
         </p>
       </Card>
 
@@ -389,7 +389,7 @@ function Breakdown({ b, onClose }: { b: ReturnType<typeof pointBreakdown>; onClo
           <p className="text-[15px] font-semibold" style={{ fontFamily: DISPLAY }}>
             {fmtDate(b.date)} · {fmtEur(b.total)}
           </p>
-          <p className="text-[12px] text-[#5E636E]">{b.prev ? `Lo que cambió en la semana y lo que ganamos en total hasta ese día` : 'Primer punto de la serie'}</p>
+          <p className="text-[12px] text-[#5E636E]">{b.prev ? `Lo que cambió desde el punto anterior y lo que ganamos en total hasta ese día` : 'Primer punto de la serie'}</p>
         </div>
         <button type="button" onClick={onClose} className="text-[12px] text-[#5E636E] underline">
           Cerrar
@@ -403,7 +403,7 @@ function Breakdown({ b, onClose }: { b: ReturnType<typeof pointBreakdown>; onClo
       </div>
       {b.ops.length > 0 && (
         <div className="mt-3">
-          <p className="text-[11px] uppercase tracking-[0.06em] text-[#5E636E]">Compras y ventas de esa semana</p>
+          <p className="text-[11px] uppercase tracking-[0.06em] text-[#5E636E]">Compras y ventas desde el punto anterior</p>
           <ul className="mt-1 flex flex-col gap-0.5 text-[12.5px] text-[#3A3F48]">
             {b.ops.map((o) => (
               <li key={o.id}>
@@ -419,7 +419,7 @@ function Breakdown({ b, onClose }: { b: ReturnType<typeof pointBreakdown>; onClo
             <tr className="text-[11px] uppercase tracking-[0.06em] text-[#5E636E]">
               <th className="py-1 text-left font-medium">Inversión</th>
               <th className="py-1 text-right font-medium">Valor</th>
-              <th className="py-1 text-right font-medium">Cambio en la semana</th>
+              <th className="py-1 text-right font-medium">Cambio</th>
               <th className="py-1 text-right font-medium">Ganancia acumulada</th>
             </tr>
           </thead>
@@ -473,13 +473,16 @@ export function EvolutionChart({
   const pad = (max - min) * 0.12 || max * 0.02
   const id = useMemo(() => `invFill${Math.random().toString(36).slice(2, 8)}`, [])
   const multiYear = points[0].date.slice(0, 4) !== points[points.length - 1].date.slice(0, 4)
+  // Eje de tiempo real: el histórico es semanal y lo nuevo, diario
+  const timed = points.map((p) => ({ ...p, t: Date.parse(`${p.date}T12:00:00Z`) }))
+  const dayOf = (t: unknown) => new Date(Number(t)).toISOString().slice(0, 10)
   return (
     <div className={`${height} w-full ${onPointClick ? 'cursor-pointer' : ''}`}>
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart
-          data={points}
+          data={timed}
           margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-          onClick={onPointClick ? (state) => state?.activeLabel != null && onPointClick(String(state.activeLabel)) : undefined}
+          onClick={onPointClick ? (state) => state?.activeLabel != null && onPointClick(dayOf(state.activeLabel)) : undefined}
         >
           <defs>
             <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
@@ -489,8 +492,11 @@ export function EvolutionChart({
           </defs>
           <CartesianGrid stroke="rgba(18,20,24,0.06)" vertical={false} />
           <XAxis
-            dataKey="date"
-            tickFormatter={(d) => fmtDate(d, multiYear ? { month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short' })}
+            dataKey="t"
+            type="number"
+            scale="time"
+            domain={['dataMin', 'dataMax']}
+            tickFormatter={(t) => fmtDate(dayOf(t), multiYear ? { month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short' })}
             tick={{ fontSize: 11, fill: C.muted }}
             axisLine={false}
             tickLine={false}
@@ -506,10 +512,10 @@ export function EvolutionChart({
           />
           <Tooltip
             formatter={(v, name) => [fmtEur(Number(v)), name === 'value' ? 'Valor' : 'Metido']}
-            labelFormatter={(d) => fmtDate(String(d))}
+            labelFormatter={(d) => fmtDate(dayOf(d))}
             contentStyle={{ borderRadius: 12, border: '1px solid rgba(18,20,24,0.1)', fontSize: 12 }}
           />
-          {selected && <ReferenceLine x={selected} stroke={C.ink} strokeDasharray="2 3" />}
+          {selected && <ReferenceLine x={Date.parse(`${selected}T12:00:00Z`)} stroke={C.ink} strokeDasharray="2 3" />}
           <Area type="monotone" dataKey="value" stroke={C.ink} strokeWidth={2} fill={`url(#${id})`} activeDot={{ r: 5 }} />
           <Line type="stepAfter" dataKey="invested" stroke={C.muted} strokeDasharray="4 4" dot={false} strokeWidth={1.5} />
         </ComposedChart>
