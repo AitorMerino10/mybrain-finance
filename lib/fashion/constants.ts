@@ -6,7 +6,7 @@ export const PRICE_TIERS: { value: PriceTier; label: string }[] = [
   { value: 'alto', label: 'Alto' },
 ]
 
-/** "Medio" o "Bajo / Medio", siempre de menos a más. */
+/** Normalmente un solo valor; algunas marcas antiguas tienen dos ("Bajo / Medio"). */
 export function priceLabel(tiers: PriceTier[]) {
   return PRICE_TIERS.filter((t) => tiers.includes(t.value))
     .map((t) => t.label)
@@ -19,18 +19,18 @@ export function toPriceTiers(value: unknown): PriceTier[] {
 }
 
 /**
- * Tonos de las categorías: fondo suave, texto oscuro del mismo tono y color del pin.
+ * Color de cada categoría en el mapa y en Configuración: `pin` es la chincheta y `fg` su letra.
  * Las claves son las que guarda la base de datos; no describen el color (van de amarillo a teja).
  */
-export const FASHION_COLORS: Record<FashionColor, { label: string; bg: string; fg: string; pin: string }> = {
-  rosa: { label: 'Naranja', bg: '#FBE0C4', fg: '#7F3A08', pin: '#F0A05A' },
-  lavanda: { label: 'Teja', bg: '#F4D3C3', fg: '#782F17', pin: '#D67C58' },
-  salvia: { label: 'Oliva', bg: '#E8E8C8', fg: '#474A16', pin: '#B3B566' },
-  mantequilla: { label: 'Amarillo', bg: '#FBECB5', fg: '#604900', pin: '#F0C94F' },
-  cielo: { label: 'Arena', bg: '#ECE3D3', fg: '#53432C', pin: '#C4AC86' },
-  melocoton: { label: 'Albaricoque', bg: '#FDE6CF', fg: '#83420F', pin: '#F7BE8C' },
-  menta: { label: 'Mostaza', bg: '#F1E0AE', fg: '#594206', pin: '#D3A936' },
-  malva: { label: 'Tostado', bg: '#E6D2C0', fg: '#5B361B', pin: '#A97850' },
+export const FASHION_COLORS: Record<FashionColor, { label: string; fg: string; pin: string }> = {
+  rosa: { label: 'Naranja', fg: '#7F3A08', pin: '#F0A05A' },
+  lavanda: { label: 'Teja', fg: '#782F17', pin: '#D67C58' },
+  salvia: { label: 'Oliva', fg: '#474A16', pin: '#B3B566' },
+  mantequilla: { label: 'Amarillo', fg: '#604900', pin: '#F0C94F' },
+  cielo: { label: 'Arena', fg: '#53432C', pin: '#C4AC86' },
+  melocoton: { label: 'Albaricoque', fg: '#83420F', pin: '#F7BE8C' },
+  menta: { label: 'Mostaza', fg: '#594206', pin: '#D3A936' },
+  malva: { label: 'Tostado', fg: '#5B361B', pin: '#A97850' },
 }
 
 export const FASHION_COLOR_KEYS = Object.keys(FASHION_COLORS) as FashionColor[]

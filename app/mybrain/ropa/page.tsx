@@ -9,7 +9,7 @@ import { getFashionData } from '@/lib/fashion/data'
 
 export const dynamic = 'force-dynamic'
 
-export const viewport: Viewport = { themeColor: '#F9DFA6' }
+export const viewport: Viewport = { themeColor: '#F2CFA5' }
 
 export default async function RopaPage({ searchParams }: { searchParams: { ver?: string | string[] } }) {
   const { supabase, user } = await requireMyBrainUser()

@@ -1,7 +1,7 @@
 'use client'
 
 import type { FashionBrand, FashionCategory } from '@/lib/fashion/types'
-import { CategoryTag, DISPLAY, PinIcon, PriceTag, cardClass } from './ui'
+import { CategoryTag, PinIcon, PriceTag, cardClass } from './ui'
 
 export function storeSummary(brand: FashionBrand) {
   const cities = Array.from(new Set(brand.stores.map((s) => s.city)))
@@ -13,11 +13,11 @@ export function BrandCard({ brand, categories, onOpen }: { brand: FashionBrand; 
   const cities = storeSummary(brand)
   return (
     <button type="button" onClick={onOpen} className={`${cardClass} flex w-full flex-col gap-3 p-5 text-left transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.99]`}>
-      <span className="break-words text-[23px] font-medium leading-[1.15]" style={{ fontFamily: DISPLAY }}>
+      <span className="break-words text-[20px] font-semibold leading-tight">
         {brand.name}
       </span>
       {brand.note && <span className="text-[15px] leading-snug text-[#5F5042]">{brand.note}</span>}
-      <span className="flex flex-wrap gap-x-4 gap-y-1.5">
+      <span className="flex flex-wrap gap-1.5">
         {categories
           .filter((c) => brand.categoryIds.includes(c.id))
           .map((c) => (

@@ -25,10 +25,10 @@ const COPY: Record<SharedSection, { share: string; hint: string; title: string; 
     viewing: (name) => `Estás viendo las inversiones de ${name}`,
   },
   ropa: {
-    title: 'Ver la ropa de',
-    share: 'Compartir mi ropa',
+    title: 'Ver la moda de',
+    share: 'Compartir mi moda',
     hint: 'Tu familia podrá ver tus marcas y tiendas, pero no cambiarlas.',
-    viewing: (name) => `Estás viendo la ropa de ${name}`,
+    viewing: (name) => `Estás viendo la moda de ${name}`,
   },
 }
 

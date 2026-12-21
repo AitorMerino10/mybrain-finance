@@ -13,6 +13,7 @@ import { SettingsTab, Welcome } from './SettingsTab'
 import { SuggestionsTab } from './SuggestionsTab'
 import { NO_FILTERS, brandMatches, type Filters } from './filters'
 import { BODY, DISPLAY, primaryButton } from './ui'
+import { ReloadProvider, useFashionData } from './useFashionData'
 
 const TABS = [
   { key: 'marcas', label: 'Marcas' },
@@ -24,7 +25,7 @@ type TabKey = (typeof TABS)[number]['key']
 
 /** `readOnly`: es la ropa de otra persona de la familia; se mira pero no se toca. */
 export default function FashionClient({
-  data,
+  data: initial,
   readOnly = false,
   ownerId,
   ownerName,
@@ -35,6 +36,7 @@ export default function FashionClient({
   ownerName: string
 }) {
   const router = useRouter()
+  const { data, reload } = useFashionData(initial, ownerId)
   const pathname = usePathname()
   const raw = useSearchParams().get('tab')
   const [tab, setTabState] = useState<TabKey>(TABS.find((t) => t.key === raw)?.key ?? 'marcas')
@@ -62,24 +64,25 @@ export default function FashionClient({
   const brands = data.brands.filter((b) => brandMatches(b, active))
 
   return (
+    <ReloadProvider value={reload}>
     <div className="min-h-[calc(100dvh-4rem)] text-[#2B211A]" style={{ fontFamily: BODY }}>
-      <div className="bg-[#F9DFA6]">
+      <div className="bg-[#F2CFA5]">
         <div className="mx-auto w-full max-w-6xl px-4 pt-5 sm:px-6 lg:px-8">
-          <h1 className="text-[44px] font-medium leading-none tracking-[-0.01em]" style={{ fontFamily: DISPLAY }}>
-            Ropa
+          <h1 className="text-[46px] font-semibold leading-none tracking-[-0.01em]" style={{ fontFamily: DISPLAY }}>
+            Moda
           </h1>
           <p className="mt-2 text-[17px] leading-snug text-[#5F5042]">
             {SPLASHES.ropa.slogan}
           </p>
           {!isNew && (
-            <nav aria-label="Partes de Ropa" className="-mx-4 mt-5 flex gap-6 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:gap-7 sm:px-0 [&::-webkit-scrollbar]:hidden">
+            <nav aria-label="Partes de Moda" className="-mx-4 mt-5 flex gap-6 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:gap-7 sm:px-0 [&::-webkit-scrollbar]:hidden">
               {TABS.map((t) => (
                 <button
                   key={t.key}
                   type="button"
                   onClick={() => setTab(t.key)}
                   aria-current={tab === t.key ? 'page' : undefined}
-                  className={`min-h-[44px] shrink-0 border-b-[3px] text-[16px] ${tab === t.key ? 'border-[#A9470F] font-medium text-[#8F3D0E]' : 'border-transparent text-[#5F5042] hover:text-[#8F3D0E]'}`}
+                  className={`min-h-[44px] shrink-0 border-b-[3px] text-[16px] ${tab === t.key ? 'border-[#873709] font-medium text-[#873709]' : 'border-transparent text-[#5F5042] hover:text-[#8F3D0E]'}`}
                 >
                   {t.label}
                 </button>
@@ -94,7 +97,7 @@ export default function FashionClient({
         {isNew ? (
           <Welcome />
         ) : tab === 'descubrir' ? (
-          <SuggestionsTab data={data} owner={readOnly ? { id: ownerId, name: ownerName } : undefined} found={found} onFound={setFound} onSave={(suggestion) => setTarget({ id: null, suggestion })} />
+          <SuggestionsTab data={data} owner={readOnly ? { id: ownerId, name: ownerName } : undefined} found={found} onFound={setFound} onEdit={(id) => setTarget({ id })} />
         ) : tab === 'config' ? (
           <SettingsTab data={data} ownerName={readOnly ? ownerName : undefined} onGoMine={() => router.push(`${pathname}?tab=config`)} />
         ) : (
@@ -130,5 +133,6 @@ export default function FashionClient({
 
       <BrandSheet target={target} data={data} readOnly={readOnly} onClose={closeBrand} />
     </div>
+    </ReloadProvider>
   )
 }

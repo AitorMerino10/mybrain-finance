@@ -1,13 +1,13 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { FASHION_COLORS, normalizeText } from '@/lib/fashion/constants'
 import { saveStorePoint } from '@/lib/fashion/mutations'
 import type { FashionBrand, FashionData, FashionStore } from '@/lib/fashion/types'
 import { isGoogleMapsConfigured, loadGoogleMaps } from '@/lib/google-maps'
 import { type Filters } from './filters'
-import { DISPLAY, Pill } from './ui'
+import { BODY, Pill } from './ui'
+import { useReload } from './useFashionData'
 
 type Point = { latitude: number; longitude: number }
 type Row = { brand: FashionBrand; store: FashionStore; point: Point | null }
@@ -51,7 +51,7 @@ export function MapTab({
   readOnly?: boolean
   onOpen: (brandId: string) => void
 }) {
-  const router = useRouter()
+  const reload = useReload()
   const [city, setCity] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
   const [mapError, setMapError] = useState<string | null>(isGoogleMapsConfigured ? null : 'Falta configurar la clave de Google Maps.')
@@ -177,13 +177,13 @@ export function MapTab({
       setFound({ ...known })
       if (readOnly) writeCache(cache)
       if (failed) setLocateError(true)
-      if (saved) router.refresh()
+      if (saved) reload()
     })().catch((err) => {
       console.error('[ropa] mapa', err)
       setLocating(0)
       setLocateError(true)
     })
-  }, [ready, readOnly, data.brands, router])
+  }, [ready, readOnly, data.brands, reload])
 
   useEffect(() => {
     const map = mapRef.current
@@ -204,7 +204,7 @@ export function MapTab({
         pin.style.cssText = `position:absolute;inset:0 0 auto 0;width:36px;height:36px;box-sizing:border-box;background:${color.pin};border:2.5px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 3px 8px rgba(43,33,26,.35)`
         const letter = document.createElement('div')
         letter.textContent = normalizeText(brand.name).charAt(0).toUpperCase()
-        letter.style.cssText = `position:absolute;top:0;left:0;width:36px;height:36px;display:flex;align-items:center;justify-content:center;font:700 19px ${DISPLAY};color:${color.fg}`
+        letter.style.cssText = `position:absolute;top:0;left:0;width:36px;height:36px;display:flex;align-items:center;justify-content:center;font:700 19px ${BODY};color:${color.fg}`
         el.append(pin, letter)
         const marker = new AdvancedMarkerElement({ map, position: { lat: point.latitude, lng: point.longitude }, content: el, title: `${brand.name} · ${store.address ?? store.city}` })
         marker.addListener('click', () => onOpenRef.current(brand.id))
@@ -239,7 +239,7 @@ export function MapTab({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="relative overflow-hidden rounded-xl bg-[#EDE3D1] ring-1 ring-[#E4D7C1]">
+      <div className="relative overflow-hidden rounded-xl bg-[#EFE6DA] ring-1 ring-[#E6DACB]">
         <div ref={divRef} className="h-[380px] w-full sm:h-[500px]" />
         {mapError && <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-[15px] text-[#6F5F50]">{mapError}</div>}
         {locateError && (
@@ -272,13 +272,13 @@ export function MapTab({
           <div className="grid gap-x-6 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
             {list.map(([c, items]) => (
               <section key={c}>
-                <h2 className="mb-2 text-[22px] font-medium" style={{ fontFamily: DISPLAY }}>
+                <h2 className="mb-2 text-[20px] font-semibold">
                   {c}
                 </h2>
-                <ul className="divide-y divide-[#EDE3D1] overflow-hidden rounded-xl bg-white ring-1 ring-[#EDE3D1]">
+                <ul className="divide-y divide-[#EFE6DA] overflow-hidden rounded-xl bg-white ring-1 ring-[#EFE6DA]">
                   {items.map(({ brand, store }) => (
                     <li key={store.id}>
-                      <button type="button" onClick={() => onOpen(brand.id)} className="block w-full px-4 py-3 text-left hover:bg-[#FDF5E3]">
+                      <button type="button" onClick={() => onOpen(brand.id)} className="block w-full px-4 py-3 text-left hover:bg-[#FBF5EC]">
                         <span className="block text-[16px]">{brand.name}</span>
                         <span className="block text-[14px] text-[#6F5F50]">{store.address ?? 'Dirección por completar'}</span>
                       </button>

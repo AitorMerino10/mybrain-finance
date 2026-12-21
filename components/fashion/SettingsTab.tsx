@@ -1,11 +1,11 @@
 'use client'
 
 import { useCallback, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { DEFAULT_CATEGORIES, FASHION_COLORS, FASHION_COLOR_KEYS } from '@/lib/fashion/constants'
 import { createCategories, deleteCategory, updateCategory } from '@/lib/fashion/mutations'
 import type { FashionCategory, FashionColor, FashionData } from '@/lib/fashion/types'
-import { DISPLAY, ErrorText, Pill, Sheet, cardClass, inputClass, primaryButton, softButton } from './ui'
+import { ErrorText, Pill, Sheet, cardClass, inputClass, primaryButton, softButton } from './ui'
+import { useReload } from './useFashionData'
 
 function ColorPicker({ value, onChange }: { value: FashionColor; onChange: (c: FashionColor) => void }) {
   return (
@@ -32,7 +32,7 @@ export function SettingsTab({ data, ownerName, onGoMine }: { data: FashionData; 
   return (
     <section className="flex max-w-2xl flex-col gap-4">
       <div>
-        <h2 className="text-[28px] font-medium leading-tight" style={{ fontFamily: DISPLAY }}>
+        <h2 className="text-[24px] font-semibold tracking-[-0.01em] leading-tight">
           Categorías
         </h2>
         <p className="mt-1 text-[16px] text-[#5F5042]">
@@ -41,7 +41,7 @@ export function SettingsTab({ data, ownerName, onGoMine }: { data: FashionData; 
             : 'Son solo tuyas: cambia el nombre o el color, quita las que no uses o añade otras.'}
         </p>
       </div>
-      <ul className={`${cardClass} divide-y divide-[#EDE3D1] overflow-hidden`}>
+      <ul className={`${cardClass} divide-y divide-[#EFE6DA] overflow-hidden`}>
         {data.categories.map((c) => {
           const count = data.brands.filter((b) => b.categoryIds.includes(c.id)).length
           const row = (
@@ -58,7 +58,7 @@ export function SettingsTab({ data, ownerName, onGoMine }: { data: FashionData; 
               {readOnly ? (
                 <div className="flex min-h-[56px] items-center gap-3 px-4 py-3">{row}</div>
               ) : (
-                <button type="button" onClick={() => setEditing(c)} className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left hover:bg-[#FDF5E3]">
+                <button type="button" onClick={() => setEditing(c)} className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left hover:bg-[#FBF5EC]">
                   {row}
                   <span className="shrink-0 text-[15px] text-[#A9470F] underline underline-offset-4">Editar</span>
                 </button>
@@ -79,19 +79,19 @@ export function SettingsTab({ data, ownerName, onGoMine }: { data: FashionData; 
 }
 
 function CategoryForm({ category, data, onDone }: { category: FashionCategory | null; data: FashionData; onDone: () => void }) {
-  const router = useRouter()
+  const reload = useReload()
   const unused = FASHION_COLOR_KEYS.find((k) => !data.categories.some((c) => c.color === k)) ?? 'rosa'
   const [name, setName] = useState(category?.name ?? '')
   const [color, setColor] = useState<FashionColor>(category?.color ?? unused)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function run(action: () => Promise<void>) {
+  async function run(action: () => Promise<unknown>) {
     setBusy(true)
     setError(null)
     try {
       await action()
-      router.refresh()
+      reload()
       onDone()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se ha podido guardar')
@@ -136,7 +136,7 @@ function CategoryForm({ category, data, onDone }: { category: FashionCategory | 
 
 /** Primera vez: cada persona elige con qué categorías empieza. */
 export function Welcome() {
-  const router = useRouter()
+  const reload = useReload()
   const [chosen, setChosen] = useState<string[]>(DEFAULT_CATEGORIES.map((c) => c.name))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -146,7 +146,7 @@ export function Welcome() {
     setError(null)
     try {
       await createCategories(DEFAULT_CATEGORIES.filter((c) => chosen.includes(c.name)).map((c, order) => ({ name: c.name, color: c.color, order })))
-      router.refresh()
+      reload()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se ha podido guardar')
       setBusy(false)
@@ -155,14 +155,14 @@ export function Welcome() {
 
   return (
     <section className="mx-auto flex w-full max-w-lg flex-col gap-5 py-6">
-      <h2 className="text-[28px] font-medium leading-tight" style={{ fontFamily: DISPLAY }}>
+      <h2 className="text-[24px] font-semibold tracking-[-0.01em] leading-tight">
         ¿Qué te gusta apuntar?
       </h2>
       <p className="text-[17px] text-[#5F5042]">Deja marcadas las categorías que vayas a usar. Luego puedes añadir otras o cambiarles el nombre.</p>
       <ul className="flex flex-col gap-3">
         {DEFAULT_CATEGORIES.map((c) => (
           <li key={c.name} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <Pill color={c.color} active={chosen.includes(c.name)} onClick={() => setChosen(chosen.includes(c.name) ? chosen.filter((x) => x !== c.name) : [...chosen, c.name])}>
+            <Pill active={chosen.includes(c.name)} onClick={() => setChosen(chosen.includes(c.name) ? chosen.filter((x) => x !== c.name) : [...chosen, c.name])}>
               {c.name}
             </Pill>
             <span className="text-[14px] text-[#6F5F50]">{c.hint}</span>

@@ -41,7 +41,7 @@ export function FilterBar({
           onClick={() => setOpen(!open)}
           aria-expanded={open}
           className={`inline-flex h-12 shrink-0 items-center gap-2 rounded-lg border px-4 text-[15px] ${
-            count ? 'border-[#2B211A] bg-[#2B211A] text-white' : 'border-[#E4D7C1] bg-white text-[#2B211A] hover:bg-[#FDF5E3]'
+            count ? 'border-[#2B211A] bg-[#2B211A] text-white' : 'border-[#E6DACB] bg-white text-[#2B211A] hover:bg-[#FBF5EC]'
           }`}
         >
           Filtros{count ? ` · ${count}` : ''}
@@ -53,7 +53,6 @@ export function FilterBar({
           {data.categories.map((c) => (
             <Pill
               key={c.id}
-              color={c.color}
               active={filters.categoryIds.includes(c.id)}
               onClick={() => onChange({ ...filters, categoryIds: toggle(filters.categoryIds, c.id) })}
             >
@@ -64,7 +63,7 @@ export function FilterBar({
       </div>
 
       {open && (
-        <div className="flex flex-col gap-5 rounded-xl bg-[#FDF5E3] p-5">
+        <div className="flex flex-col gap-5 rounded-xl bg-[#FBF5EC] p-5">
           <Group title="Precio">
             <div className="flex flex-wrap gap-2">
               {PRICE_TIERS.map((t) => (
