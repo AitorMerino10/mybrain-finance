@@ -94,7 +94,6 @@ export function buildPositions(data: InvestmentData): { open: Position[]; closed
     const instrument = instruments.get(l.instrumentId)!
     const vals = (valsByKey.get(key) ?? []).sort((a, b) => a.date.localeCompare(b.date))
     const last = l.open ? vals[vals.length - 1] ?? null : null
-    const prev = l.open && vals.length > 1 ? vals[vals.length - 2] : null
     const value = last?.valueEur ?? null
     const pos: Position = {
       key,
@@ -106,8 +105,6 @@ export function buildPositions(data: InvestmentData): { open: Position[]; closed
       valueDate: last?.date ?? null,
       pnlEur: value != null && l.invested > 0 ? round(value - l.invested) : null,
       pnlPct: value != null && l.invested > 0 ? (value - l.invested) / l.invested : null,
-      weekChangeEur: last && prev ? round(last.valueEur - prev.valueEur) : null,
-      weekChangePct: last && prev && prev.valueEur > 0 ? (last.valueEur - prev.valueEur) / prev.valueEur : null,
       dividendsEur: round(l.dividends),
       costsEur: round(l.costs),
     }
@@ -166,6 +163,9 @@ export function netFlows(data: InvestmentData, from: string | null, to: string) 
   }, 0)
 }
 
+/** «Esta semana» compara con el valor de 7 días antes. */
+export const weekBefore = (date: string) => new Date(Date.parse(`${date}T12:00:00Z`) - 7 * 86400000).toISOString().slice(0, 10)
+
 export type PeriodResult = { key: string; label: string; from: string | null; gainEur: number | null; pct: number | null }
 
 /**
@@ -181,7 +181,6 @@ export function buildPeriods(data: InvestmentData, series: { date: string; value
   const prevYearEnd = `${Number(year) - 1}-12-31`
   const [y, m] = month.split('-').map(Number)
   const prevMonthEnd = new Date(Date.UTC(y, m - 1, 0)).toISOString().slice(0, 10)
-  const prev = series.length > 1 ? series[series.length - 2] : null
 
   const period = (key: string, label: string, start: { date: string; value: number } | null, allTime = false): PeriodResult => {
     if (allTime) {
@@ -200,7 +199,7 @@ export function buildPeriods(data: InvestmentData, series: { date: string; value
     period('all', 'Desde que empezamos', null, true),
     period('year', `En ${year}`, before(prevYearEnd) ?? series[0]),
     period('month', 'Este mes', before(prevMonthEnd)),
-    period('week', 'Esta semana', prev),
+    period('week', 'Esta semana', before(weekBefore(last.date))),
   ]
 }
 

@@ -32,6 +32,8 @@ export function mapInstrument(i: Row, kindById: Map<string, KindDef>): Instrumen
     currency: String(i.ds_currency ?? 'EUR'),
     terPct: num(i.nu_ter_pct),
     incentivePct: num(i.nu_incentive_pct),
+    priceSymbol: str(i.ds_price_symbol),
+    interestPct: num(i.nu_interest_pct),
     plan: str(i.ds_plan),
     note: str(i.ds_note),
     isWatchlist: Boolean(i.is_watchlist),
@@ -108,7 +110,7 @@ export async function getInvestmentData(client: SupabaseClient<never> | Supabase
   const [instruments, operations, valuations, theses, rules, signals, reports, privateEvents, topics] = await Promise.all([
     supabase.from('pml_dim_inv_instrument').select('*').eq('id_user', userId).order('ds_name'),
     supabase.from('gnp_fct_inv_operation').select('*').eq('id_user', userId).order('dt_operation', { ascending: false }).order('dt_created', { ascending: false }),
-    // Ya hay casi 1000 valoraciones (una por posición y semana): sin paginar, Supabase cortaría las más recientes
+    // Hay una valoración por posición y día: sin paginar, Supabase cortaría las más recientes
     allRows(() => supabase.from('gnp_fct_inv_valuation').select('*').eq('id_user', userId).order('dt_valuation').order('id_instrument').order('id_broker')),
     supabase.from('pml_dim_inv_thesis').select('*').eq('id_user', userId),
     supabase.from('pml_cfg_inv_rule').select('*').eq('id_user', userId).order('nu_order'),

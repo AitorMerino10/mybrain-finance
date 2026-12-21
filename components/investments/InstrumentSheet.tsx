@@ -6,7 +6,7 @@ import type { Instrument, KindDef } from '@/lib/investments/types'
 import { updateInstrument } from '@/lib/investments/mutations'
 import { Field, Sheet, inputClass, primaryButton } from './ui'
 
-/** Editar los datos de una inversión: nombre, tipo, ISIN, ticker, coste anual y plan. */
+/** Editar los datos de una inversión: nombre, tipo, ISIN, ticker, coste anual, de dónde sale el precio y plan. */
 export function InstrumentSheet({ instrument, kinds, onClose }: { instrument: Instrument | null; kinds: KindDef[]; onClose: () => void }) {
   const router = useRouter()
   const [name, setName] = useState('')
@@ -14,6 +14,8 @@ export function InstrumentSheet({ instrument, kinds, onClose }: { instrument: In
   const [isin, setIsin] = useState('')
   const [ticker, setTicker] = useState('')
   const [ter, setTer] = useState('')
+  const [symbol, setSymbol] = useState('')
+  const [interest, setInterest] = useState('')
   const [plan, setPlan] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -25,6 +27,8 @@ export function InstrumentSheet({ instrument, kinds, onClose }: { instrument: In
     setIsin(instrument.isin ?? '')
     setTicker(instrument.ticker ?? '')
     setTer(instrument.terPct != null ? String(instrument.terPct).replace('.', ',') : '')
+    setSymbol(instrument.priceSymbol ?? '')
+    setInterest(instrument.interestPct != null ? String(instrument.interestPct).replace('.', ',') : '')
     setPlan(instrument.plan ?? '')
     setError(null)
   }, [instrument])
@@ -34,6 +38,8 @@ export function InstrumentSheet({ instrument, kinds, onClose }: { instrument: In
     if (!name.trim()) return setError('Falta el nombre.')
     const terNum = ter.trim() ? Number(ter.trim().replace(',', '.')) : null
     if (terNum != null && !Number.isFinite(terNum)) return setError('El coste anual no es un número.')
+    const interestNum = interest.trim() ? Number(interest.trim().replace(',', '.')) : null
+    if (interestNum != null && !(interestNum >= 0 && interestNum <= 100)) return setError('El interés anual tiene que ser un número entre 0 y 100.')
     setSaving(true)
     setError(null)
     try {
@@ -43,6 +49,8 @@ export function InstrumentSheet({ instrument, kinds, onClose }: { instrument: In
         isin: isin.trim().toUpperCase() || null,
         ticker: ticker.trim().toUpperCase() || null,
         terPct: terNum,
+        priceSymbol: symbol.trim() || null,
+        interestPct: interestNum,
         plan: plan.trim() || null,
       })
       onClose()
@@ -53,6 +61,8 @@ export function InstrumentSheet({ instrument, kinds, onClose }: { instrument: In
       setSaving(false)
     }
   }
+
+  const base = kinds.find((k) => k.id === kind)?.base
 
   return (
     <Sheet open={instrument != null} onClose={onClose} title="Editar inversión">
@@ -78,6 +88,15 @@ export function InstrumentSheet({ instrument, kinds, onClose }: { instrument: In
         <Field label="Coste anual del fondo (%)" hint="El TER o gastos corrientes. Déjalo vacío en acciones.">
           <input inputMode="decimal" className={inputClass} value={ter} onChange={(e) => setTer(e.target.value)} />
         </Field>
+        {base === 'cash_account' ? (
+          <Field label="Interés anual (%)" hint="Para estimar el saldo cada día. Si lo cambia el banco, cámbialo aquí.">
+            <input inputMode="decimal" className={inputClass} value={interest} onChange={(e) => setInterest(e.target.value)} />
+          </Field>
+        ) : base !== 'unlisted' ? (
+          <Field label="Código en Yahoo Finance" hint="De aquí sale el precio de cada día. Vacío: se usa el ticker o se busca por ISIN.">
+            <input className={inputClass} value={symbol} onChange={(e) => setSymbol(e.target.value)} />
+          </Field>
+        ) : null}
         <Field label="Plan">
           <input className={inputClass} value={plan} onChange={(e) => setPlan(e.target.value)} placeholder="Qué queremos hacer con ella" />
         </Field>

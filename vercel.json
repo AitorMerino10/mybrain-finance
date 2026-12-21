@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "inversiones-cierre": {
+      "schedule": "40 22 * * 1-5",
+      "timezone": "Europe/Madrid",
+      "path": "/api/cron/inversiones",
+      "requestMethod": "GET"
+    },
+    "inversiones-fondos": {
+      "schedule": "40 9 * * 1-6",
+      "timezone": "Europe/Madrid",
+      "path": "/api/cron/inversiones",
+      "requestMethod": "GET"
+    }
+  }
+}
