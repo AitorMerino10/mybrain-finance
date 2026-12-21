@@ -25,14 +25,8 @@ export async function POST(req: NextRequest) {
   } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
 
-  let { idFamily } = (await req.json().catch(() => ({}))) as { idFamily?: string }
-  // Desde Inversiones (que no va por familia) no llega: se mantiene la de la clave actual o, si no hay, la primera familia de la persona
-  if (!idFamily) {
-    const { data: current } = await supabase.from('pml_cfg_widget_token').select('id_family').eq('id_user', user.id).maybeSingle()
-    const { data: first } = current ? { data: null } : await supabase.from('pml_rel_user_family').select('id_family').eq('id_user', user.id).limit(1).maybeSingle()
-    idFamily = current?.id_family ?? first?.id_family
-  }
-  if (!idFamily) return NextResponse.json({ error: 'No perteneces a ninguna familia' }, { status: 400 })
+  const { idFamily } = (await req.json().catch(() => ({}))) as { idFamily?: string }
+  if (!idFamily) return NextResponse.json({ error: 'idFamily requerido' }, { status: 400 })
 
   const { data: member } = await supabase
     .from('pml_rel_user_family')

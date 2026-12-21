@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { CopyButton } from '@/components/WidgetSettings'
-import { buildWidgetScript } from '@/lib/widget-script'
 import { buildInvestmentsWidgetScript } from '@/lib/widget-script-inversiones'
 import { Card, CardTitle, ghostButton } from './ui'
 
@@ -12,8 +11,7 @@ const when = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'nunca'
 
 /**
- * Inversiones → Configuración → Widget del iPhone. Usa la misma clave de solo lectura que el widget de gastos
- * (Configuración de Finance): crear una nueva aquí invalida la anterior en los dos scripts.
+ * Inversiones → Configuración → Widget del iPhone. Clave de solo lectura propia, independiente de la del widget de gastos.
  */
 export function WidgetCard() {
   const [info, setInfo] = useState<TokenInfo>(null)
@@ -25,7 +23,7 @@ export function WidgetCard() {
 
   const load = useCallback(async () => {
     try {
-      const response = await fetch('/api/widget/token')
+      const response = await fetch('/api/widget/inversiones/token')
       const json = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(json.error || 'No se pudo cargar la clave')
       setInfo(json.token)
@@ -42,11 +40,11 @@ export function WidgetCard() {
   }, [load])
 
   const generate = async () => {
-    if (info && !window.confirm('Se creará una clave nueva: los widgets con la anterior (también el de gastos) dejarán de funcionar hasta que pegues el script otra vez. ¿Seguir?')) return
+    if (info && !window.confirm('Se creará una clave nueva y el widget de inversiones con la anterior dejará de funcionar hasta que pegues el script otra vez. ¿Seguir?')) return
     setBusy(true)
     setError(null)
     try {
-      const response = await fetch('/api/widget/token', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+      const response = await fetch('/api/widget/inversiones/token', { method: 'POST' })
       const json = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(json.error || `No se pudo crear la clave (error ${response.status})`)
       setNewToken(json.token)
@@ -58,12 +56,24 @@ export function WidgetCard() {
     }
   }
 
+  const revoke = async () => {
+    if (!window.confirm('El widget de inversiones dejará de mostrar datos hasta que crees otra clave. ¿Borrarla?')) return
+    setBusy(true)
+    try {
+      await fetch('/api/widget/inversiones/token', { method: 'DELETE' })
+      setNewToken(null)
+      await load()
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <Card className="lg:col-span-2">
       <CardTitle>Widget del iPhone</CardTitle>
       <p className="-mt-1 mb-3 text-[12.5px] text-[#5E636E]">
         Cómo va la cartera este año, este mes y esta semana, desde la pantalla de bloqueo o de inicio. <strong>Solo porcentajes, nunca euros.</strong> Usa la app
-        gratuita Scriptable y una clave de solo lectura (la misma que el widget de gastos).
+        gratuita Scriptable y una clave de solo lectura, independiente de la del widget de gastos.
       </p>
 
       {error && <p className="mb-3 rounded-xl bg-[rgba(196,85,63,0.10)] p-3 text-[13px] text-[#A3442F]">{error}</p>}
@@ -82,14 +92,19 @@ export function WidgetCard() {
               <p className="text-[12px] font-semibold text-[#0F5546]">Copia el script ahora: la clave solo se muestra esta vez</p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <CopyButton value={buildInvestmentsWidgetScript(`${origin}/api/widget/inversiones`, newToken)} label="Copiar script de inversiones" />
-                <CopyButton value={buildWidgetScript(`${origin}/api/widget`, newToken)} label="Copiar también el de gastos" />
               </div>
-              <p className="mt-2 text-[12px] text-[#0F5546]">Si usas el widget de gastos, pega también su script: la clave anterior ya no vale.</p>
             </div>
           )}
-          <button onClick={generate} disabled={busy} className={`${ghostButton} mt-3`}>
-            {info ? 'Crear una clave nueva' : 'Crear clave'}
-          </button>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button onClick={generate} disabled={busy} className={ghostButton}>
+              {info ? 'Crear una clave nueva' : 'Crear clave'}
+            </button>
+            {info && (
+              <button onClick={revoke} disabled={busy} className={ghostButton}>
+                Borrar clave
+              </button>
+            )}
+          </div>
         </>
       )}
 
