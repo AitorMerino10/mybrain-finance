@@ -15,8 +15,8 @@ export function setThemeColor(color: string) {
 type Splash = { bg: string; fg: string; accent: string; name: string; slogan: string; italic: boolean }
 const SPLASHES: Record<SplashSection, Splash> = {
   finance: { bg: '#121418', fg: '#F2F2F0', accent: '#90EBD6', name: 'finance', slogan: SPLASH_SLOGAN, italic: false },
-  relojes: { bg: '#183A2B', fg: '#F4EFE3', accent: '#C9A55C', name: 'watches', slogan: 'La única pasión que nunca se atrasa', italic: true },
-  inversiones: { bg: '#0E1A2E', fg: '#EEF1F5', accent: '#8EC5FF', name: 'inversiones', slogan: 'Cada euro, con su historia', italic: false },
+  relojes: { bg: '#183A2B', fg: '#F4EFE3', accent: '#C9A55C', name: 'watches', slogan: 'No es lujo ni estatus: es la historia que hay detrás', italic: true },
+  inversiones: { bg: '#0E1A2E', fg: '#EEF1F5', accent: '#8EC5FF', name: 'inversiones', slogan: 'Es el mercado, amigo', italic: false },
 }
 
 function Half({ color }: { color: string }) {

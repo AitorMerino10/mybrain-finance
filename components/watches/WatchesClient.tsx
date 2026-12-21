@@ -62,7 +62,7 @@ export default function WatchesClient({ data, userId }: { data: WatchData; userI
                 Watches
               </h1>
               <p className="mt-1.5 text-[17px] italic text-[#C9D3C8]" style={{ fontFamily: SERIF }}>
-                La única pasión que nunca se atrasa
+                No es lujo ni estatus: es la historia que hay detrás
               </p>
             </div>
             <div className="flex items-end gap-4">

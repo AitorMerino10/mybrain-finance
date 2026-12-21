@@ -2,7 +2,7 @@ export const SPLASH_TITLE = 'mybrain'
 /** Lema general de la app (pantalla de arranque) */
 export const APP_SLOGAN = 'Tu cabeza, ordenada'
 /** Lema de la sección Finance */
-export const SPLASH_SLOGAN = 'Tus finanzas, en familia'
+export const SPLASH_SLOGAN = 'Entiende tu dinero, planifica sin sorpresas'
 
 /** iPhones (pantalla en puntos y densidad). iOS enseña la imagen de arranque que coincide con el dispositivo. */
 export const IPHONE_SCREENS = [
