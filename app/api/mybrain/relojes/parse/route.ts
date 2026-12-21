@@ -15,6 +15,10 @@ import type { WatchCaptureProposal } from '@/lib/watches/types'
 
 export const maxDuration = 30
 
+// Fijo en el código (no en OPENAI_MODEL): los parámetros de la petición dependen del modelo.
+// Con razonamiento activo, los gpt-6 rechazan `temperature`.
+const WATCH_PARSE_MODEL = 'gpt-6-luna'
+
 const SYSTEM_PROMPT = [
   'You fill in a personal wristwatch catalogue. The input is a short note written by the user (Spanish), and sometimes the text of a web page about a watch.',
   'Return ONLY a JSON object with these keys:',
@@ -136,8 +140,8 @@ export async function POST(request: Request) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({
-      model: process.env.OPENAI_MODEL || 'gpt-4.1-mini',
-      temperature: 0,
+      model: WATCH_PARSE_MODEL,
+      reasoning_effort: 'low',
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
@@ -145,7 +149,11 @@ export async function POST(request: Request) {
       ],
     }),
   })
-  if (!response.ok) return NextResponse.json({ error: 'La IA no ha respondido' }, { status: 502 })
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '')
+    console.error('[watch-parse] OpenAI', response.status, detail.slice(0, 500))
+    return NextResponse.json({ error: 'La IA no ha respondido' }, { status: 502 })
+  }
 
   const payload = await response.json().catch(() => null)
   let raw: Record<string, unknown> = {}
