@@ -1,212 +1,77 @@
 'use client'
 
 import { useState } from 'react'
-import type { AgentKey, InvestmentData, Report, Signal, Topic } from '@/lib/investments/types'
+import type { AgentKey, InvestmentData, Report, Topic } from '@/lib/investments/types'
 import { AGENTS, taskUrl } from '@/lib/investments/agents'
-import { Card, CardTitle, DISPLAY, Empty, Pill, ToggleChip, fmtDate } from './ui'
+import { Card, CardTitle, DISPLAY, Empty, ToggleChip, fmtDate } from './ui'
+import { ClaudeLink, SignalDeck, SignalListItem, type SignalActions } from './SignalDeck'
+import { Markdown } from './SignalText'
 
-const ACTION: Record<Signal['action'], { label: string; tone: 'up' | 'down' | 'mint' | 'warn' | 'neutral' | 'ink' }> = {
-  buy: { label: 'Comprar', tone: 'up' },
-  hold: { label: 'Mantener', tone: 'mint' },
-  sell: { label: 'Vender', tone: 'down' },
-  watch: { label: 'Vigilar', tone: 'warn' },
-  none: { label: 'Info', tone: 'neutral' },
-}
-const IMPACT: Record<Signal['impact'], { label: string; tone: 'up' | 'down' | 'neutral' | 'warn' }> = {
-  positive: { label: '▲ Al alza', tone: 'up' },
-  negative: { label: '▼ A la baja', tone: 'down' },
-  neutral: { label: 'Neutral', tone: 'neutral' },
-  mixed: { label: 'Mixto', tone: 'warn' },
-}
-const CONF: Record<Signal['confidence'], string> = {
-  low: 'confianza baja',
-  medium: 'confianza media',
-  high: 'confianza alta',
-}
-
-export type SignalPatch = { isRead?: boolean; isArchived?: boolean }
-export type SignalActions = {
-  onSignal: (s: Signal, patch: SignalPatch) => void
-  onFollow: (s: Signal, subject: string | null) => void
-  onTopic: (
-    t: Topic,
-    patch: {
-      title?: string
-      note?: string | null
-      status?: 'following' | 'closed'
-    },
-  ) => void
-}
+export type { SignalActions, SignalPatch } from './SignalDeck'
 
 export function AgentTab({ data, actions }: { data: InvestmentData; actions: SignalActions }) {
-  const { onSignal } = actions
-  const [agent, setAgent] = useState<AgentKey | 'all'>('all')
-  const [onlyUnread, setOnlyUnread] = useState(false)
-
-  const lastByAgent = (key: AgentKey) => {
-    const dates = [...data.reports.filter((r) => r.agent === key).map((r) => r.date), ...data.signals.filter((s) => s.agent === key).map((s) => s.date)]
-    return dates.sort().pop() ?? null
-  }
   const latestPortfolio = data.reports.find((r) => r.agent === 'portfolio') ?? null
   const latestMarket = data.reports.find((r) => r.agent === 'market') ?? null
   const olderReports = data.reports.filter((r) => r.id !== latestPortfolio?.id && r.id !== latestMarket?.id)
-  const signals = data.signals.filter((s) => (agent === 'all' || s.agent === agent) && (!onlyUnread || !s.isRead))
-  const unread = data.signals.filter((s) => !s.isRead).length
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-        {(Object.keys(AGENTS) as AgentKey[]).map((key) => {
-          const last = lastByAgent(key)
-          return (
-            <div key={key} className="rounded-xl bg-white px-3 py-2" title={AGENTS[key].description}>
-              <div className="flex items-center justify-between gap-2">
-                <p className="truncate text-[13px] font-semibold" style={{ fontFamily: DISPLAY }}>
-                  {AGENTS[key].label}
-                </p>
-                <a
-                  href={taskUrl(AGENTS[key].taskId)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title="Abre la tarea en Claude: pulsa «Run now» para lanzarla"
-                  className="shrink-0 rounded-full bg-[#0E1A2E] px-2.5 py-1 text-[11px] font-semibold text-white"
-                >
-                  ▶ Lanzar
-                </a>
-              </div>
-              <p className="truncate text-[11px] text-[#5E636E]">
-                {AGENTS[key].schedule} ·{' '}
-                {last ? `última ${fmtDate(last, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'aún no ha trabajado'}
-              </p>
-            </div>
-          )
-        })}
-      </div>
+    <div className="flex flex-col gap-8">
+      <SignalDeck data={data} actions={actions} />
 
-      <TopicsSection data={data} actions={actions} />
-
-      {latestPortfolio && <ReportCard report={latestPortfolio} collapsed />}
-      {latestMarket && <ReportCard report={latestMarket} collapsed />}
-      {olderReports.length > 0 && <OlderReports reports={olderReports} />}
-
-      <Card id="senales">
-        <CardTitle right={unread > 0 ? <Pill tone="ink">{unread} sin leer</Pill> : null}>Señales</CardTitle>
-        <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
-          <ToggleChip active={agent === 'all'} onClick={() => setAgent('all')}>
-            Todas
-          </ToggleChip>
-          {(Object.keys(AGENTS) as AgentKey[]).map((key) => (
-            <ToggleChip key={key} active={agent === key} onClick={() => setAgent(key)}>
-              {AGENTS[key].label}
-            </ToggleChip>
-          ))}
-          <ToggleChip active={onlyUnread} onClick={() => setOnlyUnread((v) => !v)}>
-            Sin leer
-          </ToggleChip>
+      {(latestPortfolio || latestMarket || olderReports.length > 0) && (
+        <div className="flex flex-col gap-3">
+          <h2 className="px-1 text-[24px] font-semibold leading-tight text-[#121418]" style={{ fontFamily: DISPLAY }}>
+            Informes
+          </h2>
+          {latestPortfolio && <ReportCard report={latestPortfolio} collapsed />}
+          {latestMarket && <ReportCard report={latestMarket} collapsed />}
+          {olderReports.length > 0 && <OlderReports reports={olderReports} />}
         </div>
-        {signals.length === 0 ? (
-          <Empty>Sin señales todavía. Los agentes irán dejando aquí lo que encuentren.</Empty>
-        ) : (
-          <ul className="flex flex-col gap-2.5">
-            {signals.map((s) => (
-              <SignalItem key={s.id} s={s} data={data} actions={actions} />
-            ))}
-          </ul>
-        )}
-      </Card>
+      )}
+
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <TopicsSection data={data} actions={actions} />
+        <AgentsCard data={data} />
+      </div>
     </div>
   )
 }
 
-export function SignalItem({ s, data, actions, hideFollow = false }: { s: Signal; data: InvestmentData; actions: SignalActions; hideFollow?: boolean }) {
-  const { onSignal, onFollow } = actions
-  const inst = s.instrumentId ? data.instruments.find((i) => i.id === s.instrumentId) : undefined
-  const subject = inst?.name ?? s.subject
-  const held = Boolean(inst && !inst.isWatchlist)
-  const thesis = s.instrumentId ? (data.theses.find((t) => t.instrumentId === s.instrumentId)?.thesis ?? null) : null
-  const topic = s.topicId ? (data.topics.find((t) => t.id === s.topicId) ?? null) : null
-  const following = topic?.status === 'following'
+function AgentsCard({ data }: { data: InvestmentData }) {
+  const lastByAgent = (key: AgentKey) => {
+    const dates = [...data.reports.filter((r) => r.agent === key).map((r) => r.date), ...data.signals.filter((s) => s.agent === key).map((s) => s.date)]
+    return dates.sort().pop() ?? null
+  }
   return (
-    <li className={`rounded-xl border p-3 ${s.isRead ? 'border-[rgba(18,20,24,0.06)] bg-[#FAFAF8]' : 'border-[rgba(18,20,24,0.12)] bg-white'}`}>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Pill tone={ACTION[s.action].tone}>{ACTION[s.action].label}</Pill>
-        <Pill tone={IMPACT[s.impact].tone}>{IMPACT[s.impact].label}</Pill>
-        {subject && <span className="text-[12px] font-semibold">{subject}</span>}
-        <span className="ml-auto text-[11px] text-[#5E636E]">{fmtDate(s.date, { day: 'numeric', month: 'short' })}</span>
-        {!hideFollow && (
-          <button
-            type="button"
-            onClick={() => (following && topic ? actions.onTopic(topic, { status: 'closed' }) : onFollow(s, subject))}
-            aria-pressed={following}
-            aria-label={following ? 'Dejar de seguir' : 'Seguir este tema'}
-            title={following ? 'Siguiendo · pulsa para dejar de seguir' : 'Seguir este tema'}
-            className={`-my-1 flex h-8 w-8 items-center justify-center rounded-full text-[20px] leading-none transition-colors ${
-              following ? 'text-[#E3A33B]' : 'text-[#A6AAB2] hover:text-[#E3A33B]'
-            }`}
-          >
-            {following ? '★' : '☆'}
-          </button>
-        )}
-      </div>
-      <p className="mt-1.5 text-[14px] font-semibold leading-snug">{s.title}</p>
-      <p className="mt-1 whitespace-pre-line text-[13px] leading-snug text-[#3A3F48]">{s.summary}</p>
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-[#5E636E]">
-        <span>{CONF[s.confidence]}</span>
-        {s.horizon && <span>· {s.horizon}</span>}
-        {s.urls
-          .filter((u) => /^https?:\/\//i.test(u))
-          .slice(0, 3)
-          .map((u) => (
-            <a key={u} href={u} target="_blank" rel="noopener noreferrer" className="underline">
-              {hostOf(u)}
-            </a>
-          ))}
-        <span className="ml-auto flex flex-wrap gap-3">
-          <ClaudeLink prompt={signalPrompt(s, subject, held, thesis)} />
-          <button type="button" className="font-medium underline" onClick={() => onSignal(s, { isRead: !s.isRead })}>
-            {s.isRead ? 'Marcar sin leer' : 'Leída'}
-          </button>
-          <button type="button" className="font-medium underline" onClick={() => onSignal(s, { isArchived: true })}>
-            Archivar
-          </button>
-        </span>
-      </div>
-    </li>
+    <Card>
+      <CardTitle>Agentes</CardTitle>
+      <ul className="flex flex-col divide-y divide-[rgba(18,20,24,0.07)]">
+        {(Object.keys(AGENTS) as AgentKey[]).map((key) => {
+          const last = lastByAgent(key)
+          return (
+            <li key={key} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0" title={AGENTS[key].description}>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13.5px] font-semibold">{AGENTS[key].label}</p>
+                <p className="truncate text-[11.5px] text-[#5E636E]">
+                  {AGENTS[key].schedule} ·{' '}
+                  {last ? `última ${fmtDate(last, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'aún no ha trabajado'}
+                </p>
+              </div>
+              <a
+                href={taskUrl(AGENTS[key].taskId)}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Abre la tarea en Claude: pulsa «Run now» para lanzarla"
+                className="shrink-0 rounded-full border border-[rgba(18,20,24,0.14)] px-3 py-1.5 text-[12px] font-semibold text-[#0E1A2E]"
+              >
+                ▶ Lanzar
+              </a>
+            </li>
+          )
+        })}
+      </ul>
+    </Card>
   )
-}
-
-const CLAUDE_MAX = 6000
-
-/** Abre un chat nuevo en Claude con el contexto ya escrito, para seguir el análisis desde ahí. */
-function ClaudeLink({ prompt, label = 'Hablarlo con Claude ↗' }: { prompt: string; label?: string }) {
-  const q = prompt.length > CLAUDE_MAX ? `${prompt.slice(0, CLAUDE_MAX)}\n[…recortado]` : prompt
-  return (
-    <a
-      href={`https://claude.ai/new?q=${encodeURIComponent(q)}`}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="font-semibold text-[#0E1A2E] underline decoration-[#8EC5FF] decoration-2 underline-offset-2"
-    >
-      {label}
-    </a>
-  )
-}
-
-function signalPrompt(s: Signal, subject: string | null, held: boolean, thesis: string | null) {
-  const lines = [
-    'Quiero profundizar en esta señal que ha encontrado mi agente de inversiones. Ayúdame a entenderla, contrasta las fuentes y dime qué haría sentido hacer.',
-    '',
-    `Señal: ${s.title}`,
-    `Fecha: ${s.date.slice(0, 10)} · Agente: ${AGENTS[s.agent].label}`,
-    subject ? `Sobre: ${subject}${held ? ' (la tengo en cartera)' : ''}` : null,
-    `Impacto: ${IMPACT[s.impact].label.replace(/[▲▼]\s*/, '')} · Acción sugerida: ${ACTION[s.action].label} · ${CONF[s.confidence]}${s.horizon ? ` · horizonte: ${s.horizon}` : ''}`,
-    '',
-    'Resumen del agente:',
-    s.summary,
-    thesis ? `\nMi tesis para esta posición: ${thesis}` : null,
-    s.urls.length ? `\nFuentes:\n${s.urls.map((u) => `- ${u}`).join('\n')}` : null,
-  ]
-  return lines.filter((l) => l !== null).join('\n')
 }
 
 function reportPrompt(r: Report) {
@@ -289,12 +154,60 @@ function OlderReports({ reports }: { reports: Report[] }) {
   )
 }
 
-function hostOf(u: string) {
-  try {
-    return new URL(u).hostname.replace(/^www\./, '')
-  } catch {
-    return 'enlace'
+type Section = { title: string | null; body: string }
+
+/** Parte el informe por sus títulos # y ## para pintar cada apartado como un bloque. */
+function sections(body: string): Section[] {
+  const out: Section[] = []
+  let current: Section = { title: null, body: '' }
+  for (const line of body.split('\n')) {
+    const m = line.trim().match(/^#{1,2}\s+(.*)$/)
+    if (m) {
+      if (current.title || current.body.trim()) out.push(current)
+      current = { title: m[1].replace(/\*\*/g, ''), body: '' }
+    } else current.body += `${line}\n`
   }
+  if (current.title || current.body.trim()) out.push(current)
+  return out
+}
+
+const isSummary = (t: string | null) => !t || /resumen|30 segundos|en breve|lo esencial/i.test(t)
+
+function ReportBody({ body, preview = false }: { body: string; preview?: boolean }) {
+  const all = sections(body)
+  const first = all.length > 0 && isSummary(all[0].title) ? all[0] : null
+  const rest = first ? all.slice(1) : all
+  if (preview) {
+    const show = first ?? rest[0]
+    if (!show) return null
+    return (
+      <div className="mt-3 rounded-2xl bg-[#F4F6F9] px-4 py-3">
+        <Markdown text={show.body} size="sm" />
+      </div>
+    )
+  }
+  return (
+    <div className="mt-4 flex flex-col gap-3">
+      {first && (
+        <div className="rounded-2xl bg-[#0E1A2E] px-5 py-4 sm:px-6">
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#8EC5FF]">{first.title ?? 'Resumen'}</p>
+          <Markdown text={first.body} size="md" dark />
+        </div>
+      )}
+      <div className="gap-3 lg:columns-2 2xl:columns-3 [&>section]:mb-3 [&>section]:break-inside-avoid">
+        {rest.map((sec, i) => (
+          <section key={i} className="rounded-2xl border border-[rgba(18,20,24,0.08)] bg-white px-4 py-3.5">
+            {sec.title && (
+              <h3 className="mb-1 text-[16px] font-semibold text-[#121418]" style={{ fontFamily: DISPLAY }}>
+                {sec.title}
+              </h3>
+            )}
+            <Markdown text={sec.body} size="sm" />
+          </section>
+        ))}
+      </div>
+    </div>
+  )
 }
 
 function ReportCard({ report, collapsed = false, nested = false }: { report: Report; collapsed?: boolean; nested?: boolean }) {
@@ -303,23 +216,25 @@ function ReportCard({ report, collapsed = false, nested = false }: { report: Rep
   return (
     <Wrap>
       <button type="button" className="flex w-full items-center justify-between gap-3 text-left" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-        <div>
+        <div className="min-w-0">
           <p className="text-[11.5px] text-[#5E636E]">
             {AGENTS[report.agent].label} · {fmtDate(report.date)}
           </p>
-          <h2 className={nested ? 'text-[14.5px] font-semibold' : 'text-[17px] font-semibold'} style={{ fontFamily: DISPLAY }}>
+          <h2 className={nested ? 'text-[14.5px] font-semibold' : 'text-[19px] font-semibold leading-snug'} style={{ fontFamily: DISPLAY }}>
             {report.title}
           </h2>
         </div>
-        <span className="text-[#5E636E]">{open ? '−' : '+'}</span>
+        <span className="shrink-0 rounded-full border border-[rgba(18,20,24,0.14)] px-3 py-1.5 text-[12px] font-medium text-[#3A3F48]">{open ? 'Cerrar' : 'Leer'}</span>
       </button>
-      {open && (
+      {open ? (
         <>
-          <Markdown text={report.body} />
-          <p className="mt-3 text-[12px]">
+          <ReportBody body={report.body} />
+          <p className="mt-4 text-[12.5px]">
             <ClaudeLink prompt={reportPrompt(report)} label="Comentar este informe con Claude ↗" />
           </p>
         </>
+      ) : (
+        !nested && <ReportBody body={report.body} preview />
       )}
     </Wrap>
   )
@@ -327,41 +242,6 @@ function ReportCard({ report, collapsed = false, nested = false }: { report: Rep
 
 function NestedBox({ children }: { children: React.ReactNode }) {
   return <div className="rounded-xl border border-[rgba(18,20,24,0.08)] bg-[#FAFAF8] p-3">{children}</div>
-}
-
-/** Markdown mínimo: títulos (#), listas (- ) y negritas (**). Se pinta como texto, nunca como HTML. */
-function Markdown({ text }: { text: string }) {
-  const lines = text.split('\n')
-  return (
-    <div className="mt-3 flex flex-col gap-1.5 text-[13.5px] leading-relaxed text-[#2A2E36]">
-      {lines.map((line, i) => {
-        const t = line.trim()
-        if (!t) return <div key={i} className="h-1" />
-        if (t.startsWith('#')) {
-          return (
-            <h3 key={i} className="mt-2 text-[14.5px] font-semibold text-[#121418]" style={{ fontFamily: DISPLAY }}>
-              {t.replace(/^#+\s*/, '')}
-            </h3>
-          )
-        }
-        if (/^[-*]\s/.test(t)) {
-          return (
-            <p key={i} className="flex gap-2 pl-1">
-              <span aria-hidden>•</span>
-              <span>{bold(t.replace(/^[-*]\s/, ''))}</span>
-            </p>
-          )
-        }
-        return <p key={i}>{bold(t)}</p>
-      })}
-    </div>
-  )
-}
-
-function bold(t: string) {
-  return t
-    .split(/(\*\*[^*]+\*\*)/g)
-    .map((part, i) => (part.startsWith('**') && part.endsWith('**') ? <strong key={i}>{part.slice(2, -2)}</strong> : <span key={i}>{part}</span>))
 }
 
 /** Señales que cuelgan de un tema: las que los agentes ligaron y la de origen. */
@@ -379,7 +259,7 @@ function TopicsSection({ data, actions }: { data: InvestmentData; actions: Signa
       <div id="seguidos" className="flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[12.5px] text-[#5E636E]">
         <span className="text-[16px] text-[#E3A33B]">☆</span>
         <span>
-          <strong className="text-[#121418]">Seguidos:</strong> pulsa la estrella de una señal para que los agentes sigan investigando ese tema.
+          <strong className="text-[#121418]">Seguidos:</strong> pulsa «Seguir el tema» en una señal para que los agentes sigan investigando ese tema.
         </span>
       </div>
     )
@@ -538,7 +418,7 @@ function TopicItem({ t, data, actions }: { t: Topic; data: InvestmentData; actio
           ) : (
             <ul className="flex flex-col gap-2">
               {signals.map((s) => (
-                <SignalItem key={s.id} s={s} data={data} actions={actions} hideFollow />
+                <SignalListItem key={s.id} s={s} data={data} actions={actions} hideFollow />
               ))}
             </ul>
           )}
@@ -558,9 +438,9 @@ export function InstrumentSignals({ instrumentId, data, actions }: { instrumentI
       {signals.length === 0 ? (
         <Empty>Los agentes aún no han guardado señales de esta inversión.</Empty>
       ) : (
-        <ul className="flex flex-col gap-2.5">
+        <ul className="flex flex-col gap-3">
           {signals.map((s) => (
-            <SignalItem key={s.id} s={s} data={data} actions={actions} />
+            <SignalListItem key={s.id} s={s} data={data} actions={actions} />
           ))}
         </ul>
       )}

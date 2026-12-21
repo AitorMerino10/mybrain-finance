@@ -9,7 +9,7 @@ import { deleteOperation, followSignal, setSignalState, updateTopic } from '@/li
 import { BrokerSplit, SummaryTab } from './SummaryTab'
 import { OperationsTab } from './OperationsTab'
 import { DividendsTab } from './DividendsTab'
-import { AgentTab, InstrumentSignals, type SignalActions } from './AgentTab'
+import { AgentTab, InstrumentSignals, type SignalActions, type SignalPatch } from './AgentTab'
 import { ThesisTab } from './ThesisTab'
 import { CaptureSheet, type ValuationEdit } from './CaptureSheet'
 import { InstrumentSheet } from './InstrumentSheet'
@@ -33,7 +33,7 @@ const TABS = [
 ] as const
 type TabKey = (typeof TABS)[number]['key']
 
-export default function InvestmentsClient({ data, userId }: { data: InvestmentData; userId: string }) {
+export default function InvestmentsClient({ data: serverData, userId }: { data: InvestmentData; userId: string }) {
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
@@ -46,6 +46,19 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
   const [editValuation, setEditValuation] = useState<ValuationEdit | null>(null)
   const [editInstrument, setEditInstrument] = useState<Instrument | null>(null)
   const [signalsFor, setSignalsFor] = useState<string | null>(null)
+  // Cambios de las señales que se ven al momento (deslizar una tarjeta no espera a Supabase).
+  const [signalPatches, setSignalPatches] = useState<Record<string, SignalPatch>>({})
+  const data = useMemo<InvestmentData>(() => {
+    if (Object.keys(signalPatches).length === 0) return serverData
+    const signals = serverData.signals
+      .filter((s) => !signalPatches[s.id]?.isArchived)
+      .map((s) => {
+        const p = signalPatches[s.id]
+        if (!p) return s
+        return { ...s, isRead: p.isRead ?? s.isRead, isFavorite: p.isFavorite ?? s.isFavorite }
+      })
+    return { ...serverData, signals }
+  }, [serverData, signalPatches])
 
   const setTab = (key: TabKey) => {
     setTabState(key)
@@ -87,11 +100,16 @@ export default function InvestmentsClient({ data, userId }: { data: InvestmentDa
       setError(e instanceof Error ? e.message : 'No se ha podido borrar.')
     }
   }
-  const onSignal = async (s: Signal, patch: { isRead?: boolean; isArchived?: boolean }) => {
+  const onSignal = async (s: Signal, patch: SignalPatch) => {
+    setSignalPatches((all) => ({ ...all, [s.id]: { ...all[s.id], ...patch } }))
     try {
       await setSignalState(s.id, patch)
       router.refresh()
     } catch (e) {
+      setSignalPatches((all) => {
+        const { [s.id]: _dropped, ...rest } = all
+        return rest
+      })
       setError(e instanceof Error ? e.message : 'No se ha podido guardar.')
     }
   }

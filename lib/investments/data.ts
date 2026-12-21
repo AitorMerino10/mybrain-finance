@@ -125,6 +125,7 @@ export async function getInvestmentData(client: SupabaseClient<never> | Supabase
       horizon: str(s.ds_horizon),
       urls: (s.ds_urls as string[] | null) ?? [],
       isRead: Boolean(s.is_read),
+      isFavorite: Boolean(s.is_favorite),
       topicId: str(s.id_topic),
     })),
     topics: rows(topics).map((t) => ({
