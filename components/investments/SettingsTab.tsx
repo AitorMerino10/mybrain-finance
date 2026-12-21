@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import type { InstrumentKind, InvestmentData } from '@/lib/investments/types'
 import { addBroker, addKind, deleteBroker, deleteKind, updateBroker, updateKind } from '@/lib/investments/mutations'
 import { Card, CardTitle, inputClass } from './ui'
+import { WidgetCard } from './WidgetCard'
 
 /** Cómo se comporta cada tipo en los cálculos. */
 export const BASE_LABEL: Record<InstrumentKind, string> = {
@@ -53,6 +54,7 @@ export function SettingsTab({ data, userId }: { data: InvestmentData; userId: st
         onDelete={(id) => deleteKind(id)}
         usesLabel="inversiones"
       />
+      <WidgetCard />
     </div>
   )
 }

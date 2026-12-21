@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { buildWidgetScript } from '@/lib/widget-script'
-import { buildInvestmentsWidgetScript } from '@/lib/widget-script-inversiones'
 
 type TokenInfo = { idFamily: string; createdAt: string; lastUsedAt: string | null } | null
 
@@ -11,7 +10,7 @@ function formatWhen(iso: string | null) {
   return new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
-function CopyButton({ value, label }: { value: string; label: string }) {
+export function CopyButton({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false)
   return (
     <button
@@ -39,7 +38,7 @@ export default function WidgetSettings({ idFamily }: { idFamily: string }) {
   const [busy, setBusy] = useState(false)
   const [newToken, setNewToken] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [origin, setOrigin] = useState('')
+  const [endpoint, setEndpoint] = useState('')
 
   const load = useCallback(async () => {
     try {
@@ -55,7 +54,7 @@ export default function WidgetSettings({ idFamily }: { idFamily: string }) {
   }, [])
 
   useEffect(() => {
-    setOrigin(window.location.origin)
+    setEndpoint(`${window.location.origin}/api/widget`)
     void load()
   }, [load])
 
@@ -97,7 +96,7 @@ export default function WidgetSettings({ idFamily }: { idFamily: string }) {
       <div>
         <h2 className="text-lg font-semibold text-gray-900">📱 Widget del iPhone</h2>
         <p className="text-sm text-gray-500">
-          Mira en la pantalla de bloqueo (o de inicio) cuánto llevas gastado este mes frente a tu presupuesto mensual y cómo van tus inversiones (solo en porcentajes, nunca en euros), sin abrir la app. Usa la app gratuita{' '}
+          Mira en la pantalla de bloqueo (o de inicio) cuánto llevas gastado este mes frente a tu presupuesto mensual, sin abrir la app. Usa la app gratuita{' '}
           <strong>Scriptable</strong> y una clave personal de <strong>solo lectura</strong>: con ella solo se puede ver este resumen, nunca cambiar nada. Cada persona de la
           familia crea la suya y ve sus propios números.
         </p>
@@ -113,17 +112,15 @@ export default function WidgetSettings({ idFamily }: { idFamily: string }) {
           <>
             <p className="mt-1 text-sm text-gray-500">
               {info
-                ? `Clave activa desde ${formatWhen(info.createdAt)} · último uso del widget: ${formatWhen(info.lastUsedAt)}. Por seguridad no se puede volver a ver: si necesitas un script otra vez (por ejemplo, el de inversiones), crea una clave nueva y vuelve a pegar los dos.`
+                ? `Clave activa desde ${formatWhen(info.createdAt)} · último uso del widget: ${formatWhen(info.lastUsedAt)}. Por seguridad no se puede volver a ver: si necesitas el script otra vez, crea una clave nueva. Es la misma clave que la del widget de inversiones: si lo usas, pega también su script otra vez (Inversiones → Configuración).`
                 : 'Todavía no tienes clave. Al crearla, el script ya la lleva dentro.'}
             </p>
             {newToken && (
               <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3">
-                <p className="text-xs font-semibold text-emerald-900">Copia los scripts ahora: la clave solo se muestra esta vez</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <CopyButton value={buildWidgetScript(`${origin}/api/widget`, newToken)} label="Copiar script de gastos" />
-                  <CopyButton value={buildInvestmentsWidgetScript(`${origin}/api/widget/inversiones`, newToken)} label="Copiar script de inversiones" />
+                <p className="text-xs font-semibold text-emerald-900">Copia el script ahora: la clave solo se muestra esta vez</p>
+                <div className="mt-2">
+                  <CopyButton value={buildWidgetScript(endpoint, newToken)} label="Copiar script para Scriptable" />
                 </div>
-                <p className="mt-2 text-xs text-emerald-900">Los dos usan la misma clave. Pega cada uno en un script distinto de Scriptable.</p>
               </div>
             )}
             <div className="mt-3 flex flex-wrap gap-2">
@@ -154,7 +151,6 @@ export default function WidgetSettings({ idFamily }: { idFamily: string }) {
           </li>
           <li>
             Ábrela, pulsa <strong>+</strong>, pega el script y ponle de nombre <strong>MyBrain</strong> (toca el título arriba). Pulsa ▶︎ para probarlo: debería salir tu mes.
-            Para el de inversiones, igual en otro script llamado <strong>MyBrain Inversiones</strong>.
           </li>
           <li>
             <strong>Pantalla de bloqueo:</strong> mantén pulsada la pantalla bloqueada → <strong>Personalizar</strong> → <strong>Pantalla bloqueada</strong> → toca la zona de
@@ -169,11 +165,6 @@ export default function WidgetSettings({ idFamily }: { idFamily: string }) {
         <p className="mt-3 text-xs text-gray-500">
           iOS decide cuándo refrescar los widgets, normalmente cada 15–30 minutos. Solo cuenta tus partidas mensuales (las anuales, como Viaje o Regalos, no
           entran). La rayita de la barra marca lo que tocaría llevar gastado a día de hoy.
-        </p>
-        <p className="mt-2 text-xs text-gray-500">
-          Inversiones: el tamaño pequeño y la pantalla de bloqueo enseñan el año, el mes y la semana de toda la cartera; el mediano añade cada tipo de inversión (sin
-          las no cotizadas) y el grande, además, lo que más sube y más baja en la semana. El círculo de la pantalla de bloqueo enseña el año: para ver otro periodo,
-          escribe <strong>mes</strong> o <strong>semana</strong> en el campo <strong>Parameter</strong> del widget.
         </p>
       </div>
     </div>
