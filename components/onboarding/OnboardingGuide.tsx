@@ -6,7 +6,7 @@ import { readOnboardingState, writeOnboardingState } from './onboarding-storage'
 
 type Platform = 'ios' | 'android'
 
-const STEP_COUNT = 7
+const STEP_COUNT = 8
 
 type Definition = { term: string; text: ReactNode }
 
@@ -192,11 +192,54 @@ function ShortcutVisual() {
   )
 }
 
+function WidgetVisual() {
+  return (
+    <Phone dark>
+      <p className="text-center text-[10px] text-white/60">Quedan 540 € · 62%</p>
+      <div className="mt-1 flex items-center justify-center gap-2">
+        <div className="flex h-11 w-11 flex-col items-center justify-center rounded-full border-[3px] border-[#90EBD6] bg-white/10 ring-2 ring-[#90EBD6]/40">
+          <span className="text-[11px] font-bold leading-none">62%</span>
+          <span className="text-[7px] text-white/70">mes</span>
+        </div>
+        <p className="text-4xl font-light tabular-nums">9:41</p>
+      </div>
+      <div className="mx-auto mt-2 w-[150px] rounded-lg bg-white/15 px-2 py-1.5 ring-2 ring-[#90EBD6]/40">
+        <p className="text-[10px] font-semibold">MyBrain · diciembre</p>
+        <p className="text-[9px]">860 € de 1.400 €</p>
+        <div className="mt-1 h-1.5 rounded-full bg-white/20">
+          <div className="relative h-1.5 w-[62%] rounded-full bg-[#90EBD6]" />
+        </div>
+      </div>
+      <div className="mt-5 rounded-2xl bg-white p-3 text-gray-900 shadow-lg">
+        <p className="text-[9px] text-gray-500">Mes de diciembre</p>
+        <p className="text-xl font-bold tabular-nums">540 €</p>
+        <p className="text-[9px] text-gray-500">quedan de 1.400 €</p>
+        {[
+          ['Fijo', '870 / 900', 'w-[96%] bg-[#0d9488]'],
+          ['Vida', '455 / 400', 'w-full bg-red-400'],
+        ].map(([name, amount, bar]) => (
+          <div key={name} className="mt-1.5">
+            <div className="flex justify-between text-[9px]">
+              <span className="font-medium">{name}</span>
+              <span className="tabular-nums text-gray-500">{amount}</span>
+            </div>
+            <div className="mt-0.5 h-1 rounded-full bg-gray-100">
+              <div className={`h-1 rounded-full ${bar}`} />
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 text-center text-[9px] text-white/60">Pantalla de bloqueo e inicio</p>
+    </Phone>
+  )
+}
+
 function SettingsVisual() {
   const rows = [
     ['🗂️', 'Verticales', 'Tus categorías y su orden'],
     ['🔔', 'Notificaciones', 'Qué avisos y a qué hora'],
     ['📲', 'Pagos con el móvil', 'Clave del atajo y tarjetas'],
+    ['📱', 'Widget del iPhone', 'Tu mes en la pantalla'],
     ['🔁', 'Recurrentes', 'Alquiler, luz, suscripciones…'],
     ['📖', 'Presupuestos', 'Partidas e importes'],
   ]
@@ -305,7 +348,7 @@ export default function OnboardingGuide({ idFamily }: { idFamily: string }) {
       intro: (
         <>
           Aquí apuntáis los gastos e ingresos de toda la familia para saber, sin esfuerzo, en qué se va el dinero. En 5 minutos lo dejas listo: instala la app,
-          conecta los pagos del móvil, ajusta tus categorías y entiende los presupuestos.
+          conecta los pagos del móvil, pon el widget, ajusta tus categorías y entiende los presupuestos.
         </>
       ),
       visual: <WelcomeVisual />,
@@ -487,6 +530,60 @@ export default function OnboardingGuide({ idFamily }: { idFamily: string }) {
       cta: { label: 'Abrir Pagos con el móvil', href: `/settings?${family}&section=pagos` },
     },
     {
+      id: 'widget',
+      emoji: '📱',
+      short: 'Widget',
+      title: 'Mira tu mes sin abrir la app',
+      intro: (
+        <>
+          Con un widget en la pantalla de bloqueo o de inicio del iPhone ves de un vistazo cuánto llevas gastado este mes frente a tu presupuesto mensual. Funciona con la app
+          gratuita <strong>Scriptable</strong> y cada persona de la familia ve sus propios números.
+        </>
+      ),
+      visual: <WidgetVisual />,
+      body: (
+        <div className="space-y-4">
+          <NumberedList
+            items={[
+              <>
+                Instala <strong>Scriptable</strong> desde la App Store (es gratis).
+              </>,
+              <>
+                En MyBrain ve a <strong>Configuración → Widget del iPhone</strong>, pulsa <strong>Crear clave</strong> y después <strong>Copiar script para Scriptable</strong>. El
+                script ya lleva tu clave dentro, y solo se puede copiar en ese momento.
+              </>,
+              <>
+                Abre Scriptable, pulsa <strong>+</strong>, pega el script y ponle de nombre <strong>MyBrain</strong> (tocando el título). Pulsa ▶︎ para probarlo: debería salir tu
+                mes.
+              </>,
+              <>
+                <strong>Pantalla de bloqueo:</strong> mantén pulsada la pantalla bloqueada → <strong>Personalizar</strong> → <strong>Pantalla bloqueada</strong> → toca la zona de
+                widgets → <strong>Scriptable</strong> → elige el círculo o el rectángulo. Toca el widget y en <strong>Script</strong> elige <strong>MyBrain</strong>.
+              </>,
+              <>
+                <strong>Pantalla de inicio (opcional):</strong> mantén pulsado el fondo → <strong>Editar</strong> → <strong>Añadir widget</strong> → <strong>Scriptable</strong>,
+                elige tamaño y, al tocarlo, el script <strong>MyBrain</strong>.
+              </>,
+            ]}
+          />
+          <Tip>
+            Tienes tres formatos: el <strong>círculo</strong> muestra el % del presupuesto gastado, el <strong>rectángulo</strong> lo gastado frente al presupuesto y la
+            <strong> línea sobre la hora</strong> lo que te queda. En la pantalla de inicio, los tamaños mediano y grande añaden el detalle por partida. La rayita de la barra marca lo que tocaría llevar gastado a día de hoy.
+          </Tip>
+          <Tip tone="amber">
+            Solo en iPhone. iOS decide cuándo refrescar los widgets (normalmente cada 15–30 minutos). Si creas una clave nueva, la anterior deja de funcionar y tendrás que pegar
+            el script otra vez.
+          </Tip>
+        </div>
+      ),
+      definitions: [
+        { term: 'Scriptable', text: 'Una app gratuita del iPhone que ejecuta pequeños scripts y los muestra como widgets. MyBrain te da el script hecho.' },
+        { term: 'Clave de solo lectura', text: 'La clave del widget solo sirve para ver tu resumen del mes: con ella no se puede cambiar nada. Es distinta de la del atajo de pagos.' },
+        { term: 'Presupuesto mensual', text: 'La suma de tus partidas mensuales. Las anuales (Viaje, Regalos…) no entran en el widget.' },
+      ],
+      cta: { label: 'Abrir Widget del iPhone', href: `/settings?${family}&section=widget` },
+    },
+    {
       id: 'ajustes',
       emoji: '⚙️',
       short: 'Configuración',
@@ -519,6 +616,12 @@ export default function OnboardingGuide({ idFamily }: { idFamily: string }) {
               title: 'Pagos con el móvil',
               text: 'La clave del atajo y de quién es cada tarjeta.',
               href: `/settings?${family}&section=pagos`,
+            },
+            {
+              icon: '📱',
+              title: 'Widget del iPhone',
+              text: 'Tu clave de solo lectura y el script para el widget de Scriptable.',
+              href: `/settings?${family}&section=widget`,
             },
           ].map((item) => (
             <Link key={item.title} href={item.href} className="group rounded-xl border border-gray-100 bg-gray-50 p-3 transition-colors hover:border-[#90EBD6] hover:bg-white">
