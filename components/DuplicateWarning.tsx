@@ -82,7 +82,7 @@ export function DuplicateNotice(props: DuplicateActionsProps) {
   return (
     <section role="status" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 sm:p-5">
       <h3 className="text-lg font-bold text-gray-900">Puede que ya exista</h3>
-      <p className="mb-3 mt-1 text-sm text-gray-700">Hay movimientos con el mismo importe en fechas cercanas. Revísalos antes de guardar.</p>
+      <p className="mb-3 mt-1 text-sm text-gray-700">Hay movimientos recientes con el mismo importe. Revísalos antes de guardar.</p>
       <DuplicateList duplicates={props.duplicates} pendingMatches={props.pendingMatches} familyMembers={props.familyMembers} />
       <div className="mt-3 empty:hidden sm:max-w-xs">
         <ResolveButton {...props} />

@@ -153,12 +153,16 @@ export default function TransactionForm({
 
   // Posibles duplicados: se buscan mientras se escribe y se vuelven a comprobar al guardar
   const [duplicates, setDuplicates] = useState<PossibleDuplicate[]>([])
-  const [showDuplicateDialog, setShowDuplicateDialog] = useState(false)
+  // Lo que se enseña al guardar: ahí la fecha ya es la definitiva (null = pop-up cerrado)
+  const [dialogMatches, setDialogMatches] = useState<{ duplicates: PossibleDuplicate[]; pending: PendingTransaction[] } | null>(null)
+  // La fecha arranca en hoy: hasta que se cambia no dice nada, y se busca solo por importe
+  const [dateChosen, setDateChosen] = useState(Boolean(initialValues))
   // Un precreado parecido solo importa si se está creando un gasto nuevo a mano
-  const similarPending =
+  const similarPendingFor = (date: string | null) =>
     transactionType === 'Expense' && !activePendingId
-      ? pendingItems.filter((item) => pendingMatches(item, formData.ft_amount, formData.dt_date))
+      ? pendingItems.filter((item) => pendingMatches(item, formData.ft_amount, date))
       : []
+  const similarPending = similarPendingFor(dateChosen ? formData.dt_date : null)
 
   useEffect(() => {
     setDuplicates([])
@@ -169,6 +173,7 @@ export default function TransactionForm({
         idType: formData.id_type,
         amount: formData.ft_amount,
         date: formData.dt_date,
+        dateChosen,
       })
         .then((found) => {
           if (!cancelled) setDuplicates(found)
@@ -179,7 +184,7 @@ export default function TransactionForm({
       cancelled = true
       clearTimeout(timer)
     }
-  }, [idFamily, formData.id_type, formData.ft_amount, formData.dt_date])
+  }, [idFamily, formData.id_type, formData.ft_amount, formData.dt_date, dateChosen])
 
   // Rellenar importe, fecha y nombre cuando vienen de un gasto pendiente
   useEffect(() => {
@@ -321,7 +326,7 @@ export default function TransactionForm({
   }
 
   const submit = async (duplicatesReviewed: boolean) => {
-    setShowDuplicateDialog(false)
+    setDialogMatches(null)
 
     // Validar formulario (solo requerir usuarios si hay más de uno en la familia)
     const requireUsers = familyMembers.length > 1
@@ -366,12 +371,13 @@ export default function TransactionForm({
           idType: formData.id_type,
           amount: formData.ft_amount,
           date: formData.dt_date,
+          dateChosen: true,
         }).catch(() => [] as PossibleDuplicate[]),
         new Promise<PossibleDuplicate[]>((resolve) => setTimeout(() => resolve([]), 4000)),
       ])
-      if (found.length > 0 || similarPending.length > 0) {
-        setDuplicates(found)
-        setShowDuplicateDialog(true)
+      const pending = similarPendingFor(formData.dt_date)
+      if (found.length > 0 || pending.length > 0) {
+        setDialogMatches({ duplicates: found, pending })
         setLoading(false)
         return
       }
@@ -483,6 +489,7 @@ export default function TransactionForm({
         selectedUsers: initialSelectedUsers,
         ds_comments: null,
       })
+      setDateChosen(false)
       setAmountInputValue('')
       setPlace(null)
       setRepeatEnabled(false)
@@ -657,7 +664,7 @@ export default function TransactionForm({
             items={pendingItems}
             activeId={activePendingId}
             amount={formData.ft_amount}
-            date={formData.dt_date}
+            date={dateChosen ? formData.dt_date : null}
             disabled={loading}
             onUse={(item) => onUsePending(item)}
             onClear={() => onUsePending(null)}
@@ -1005,9 +1012,10 @@ export default function TransactionForm({
                 type="date"
                 id="date"
                 value={formData.dt_date}
-                onChange={(e) =>
+                onChange={(e) => {
+                  setDateChosen(true)
                   setFormData((prev) => ({ ...prev, dt_date: e.target.value }))
-                }
+                }}
                 disabled={loading}
                 className="block w-full min-w-0 max-w-full appearance-none pl-12 pr-4 py-3.5 border border-gray-200 rounded-xl bg-white text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200 shadow-sm hover:border-gray-300 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500"
                 required
@@ -1240,12 +1248,12 @@ export default function TransactionForm({
         </div>
       </form>
 
-      {showDuplicateDialog && (
+      {dialogMatches && (
         <DuplicateDialog
-          duplicates={duplicates}
-          pendingMatches={similarPending}
+          duplicates={dialogMatches.duplicates}
+          pendingMatches={dialogMatches.pending}
           familyMembers={familyMembers}
-          onReview={() => setShowDuplicateDialog(false)}
+          onReview={() => setDialogMatches(null)}
           onCreateAnyway={() => void submit(true)}
           onUsePending={onUsePending}
           onDiscardPending={activePendingId ? onDiscardPending : undefined}

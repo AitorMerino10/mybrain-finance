@@ -9,7 +9,8 @@ interface PendingPickerProps {
   /** Precreado que se está completando ahora mismo en el formulario */
   activeId?: string | null
   amount: number
-  date: string
+  /** null: aún no se ha elegido la fecha */
+  date: string | null
   disabled?: boolean
   onUse: (item: PendingTransaction) => void
   /** Deja de completar el precreado y vuelve a un gasto nuevo */

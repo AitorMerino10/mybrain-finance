@@ -5,6 +5,9 @@ import type { PendingTransaction } from '@/lib/pending'
 /** Días de margen, antes y después: el banco suele apuntar el cargo uno o varios días más tarde que el pago. */
 export const DUPLICATE_WINDOW_DAYS = 3
 
+/** Mientras no se elige la fecha, basta el importe: se mira lo de las últimas semanas, que es lo que se tarda en apuntar los gastos. */
+export const RECENT_DAYS = 21
+
 export interface PossibleDuplicate {
   id: string
   date: string
@@ -34,12 +37,15 @@ function daysApart(a: string, b: string): number {
 
 const cents = (amount: number) => Math.round(Number(amount) * 100)
 
-/** Transacciones ya creadas en la familia con el mismo tipo e importe y fecha cercana (la más próxima primero). */
+/**
+ * Transacciones ya creadas en la familia con el mismo tipo e importe (la más próxima en fecha primero).
+ * Con `dateChosen`, solo a ±3 días de `date`; sin ella, `date` es hoy por defecto y se busca en las últimas semanas.
+ */
 export async function findPossibleDuplicates(
   supabase: SupabaseClient<Database>,
-  params: { idFamily: string; idType: string; amount: number; date: string }
+  params: { idFamily: string; idType: string; amount: number; date: string; dateChosen: boolean }
 ): Promise<PossibleDuplicate[]> {
-  const { idFamily, idType, amount, date } = params
+  const { idFamily, idType, amount, date, dateChosen } = params
   if (!idType || cents(amount) <= 0 || !isValidDate(date)) return []
 
   const { data, error } = await supabase
@@ -48,8 +54,9 @@ export async function findPossibleDuplicates(
     .eq('id_family', idFamily)
     .eq('id_type', idType)
     .eq('ft_amount', cents(amount) / 100)
-    .gte('dt_date', shiftDate(date, -DUPLICATE_WINDOW_DAYS))
+    .gte('dt_date', shiftDate(date, -(dateChosen ? DUPLICATE_WINDOW_DAYS : RECENT_DAYS)))
     .lte('dt_date', shiftDate(date, DUPLICATE_WINDOW_DAYS))
+    .order('dt_date', { ascending: false })
     .limit(10)
   if (error) throw error
   if (!data || data.length === 0) return []
@@ -77,12 +84,11 @@ export async function findPossibleDuplicates(
     .sort((a, b) => daysApart(a.date, date) - daysApart(b.date, date))
 }
 
-/** ¿Este precreado puede ser el mismo gasto que se está metiendo a mano? */
-export function pendingMatches(item: PendingTransaction, amount: number, date: string): boolean {
+/** ¿Este precreado puede ser el mismo gasto que se está metiendo a mano? Sin fecha elegida (null) basta el importe. */
+export function pendingMatches(item: PendingTransaction, amount: number, date: string | null): boolean {
   return (
     cents(amount) > 0 &&
     cents(item.ft_amount) === cents(amount) &&
-    isValidDate(date) &&
-    daysApart(item.dt_date, date) <= DUPLICATE_WINDOW_DAYS
+    (date === null || (isValidDate(date) && daysApart(item.dt_date, date) <= DUPLICATE_WINDOW_DAYS))
   )
 }
