@@ -41,6 +41,10 @@ import TagModal from './TagModal'
 import TagPicker from './TagPicker'
 import HelpTooltip from './HelpTooltip'
 import PlacePicker from './PlacePicker'
+import PendingPicker from './PendingPicker'
+import { DuplicateDialog, DuplicateNotice } from './DuplicateWarning'
+import { findPossibleDuplicates, pendingMatches, type PossibleDuplicate } from '@/lib/duplicates'
+import type { PendingTransaction } from '@/lib/pending'
 import { useHabitualExpenses, useUsualPlaces } from './useUsualPlaces'
 import { placesMatch, placeToTransactionFields, type HabitualExpense, type PlaceValue } from '@/lib/places'
 import {
@@ -74,7 +78,16 @@ interface TransactionFormProps {
     userIds?: string[]
   }
   /** Se llama justo después de crear la transacción (también con "Guardar y nueva") */
-  onCreated?: () => void
+  onCreated?: () => void | Promise<void>
+  /** Se llama al terminar "Guardar y crear otra", con el formulario ya vacío */
+  onSavedAndNew?: () => void
+  /** Gastos precreados (móvil y recurrentes) que se enseñan dentro del formulario */
+  pendingItems?: PendingTransaction[]
+  /** Precreado que se está completando */
+  activePendingId?: string | null
+  onUsePending?: (item: PendingTransaction | null) => void
+  /** Borra el precreado que se está completando porque el gasto ya existía */
+  onDiscardPending?: () => void
 }
 
 export default function TransactionForm({
@@ -85,6 +98,11 @@ export default function TransactionForm({
   onCancel,
   initialValues,
   onCreated,
+  onSavedAndNew,
+  pendingItems = [],
+  activePendingId = null,
+  onUsePending,
+  onDiscardPending,
 }: TransactionFormProps) {
   const [formData, setFormData] = useState<TransactionFormData>({
     id_type: '',
@@ -132,6 +150,36 @@ export default function TransactionForm({
   const [repeatEnabled, setRepeatEnabled] = useState(false)
   const [repeatEvery, setRepeatEvery] = useState(1)
   const [repeatDay, setRepeatDay] = useState<number | null>(null)
+
+  // Posibles duplicados: se buscan mientras se escribe y se vuelven a comprobar al guardar
+  const [duplicates, setDuplicates] = useState<PossibleDuplicate[]>([])
+  const [showDuplicateDialog, setShowDuplicateDialog] = useState(false)
+  // Un precreado parecido solo importa si se está creando un gasto nuevo a mano
+  const similarPending =
+    transactionType === 'Expense' && !activePendingId
+      ? pendingItems.filter((item) => pendingMatches(item, formData.ft_amount, formData.dt_date))
+      : []
+
+  useEffect(() => {
+    setDuplicates([])
+    let cancelled = false
+    const timer = setTimeout(() => {
+      findPossibleDuplicates(supabase, {
+        idFamily,
+        idType: formData.id_type,
+        amount: formData.ft_amount,
+        date: formData.dt_date,
+      })
+        .then((found) => {
+          if (!cancelled) setDuplicates(found)
+        })
+        .catch((error) => console.warn('No se pudieron buscar duplicados:', error))
+    }, 400)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [idFamily, formData.id_type, formData.ft_amount, formData.dt_date])
 
   // Rellenar importe, fecha y nombre cuando vienen de un gasto pendiente
   useEffect(() => {
@@ -267,8 +315,13 @@ export default function TransactionForm({
       ? formData.selectedUsers
       : [familyMembers[0]?.id_user].filter((id): id is string => Boolean(id))
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+    void submit(false)
+  }
+
+  const submit = async (duplicatesReviewed: boolean) => {
+    setShowDuplicateDialog(false)
 
     // Validar formulario (solo requerir usuarios si hay más de uno en la familia)
     const requireUsers = familyMembers.length > 1
@@ -304,6 +357,25 @@ export default function TransactionForm({
 
     setLoading(true)
     setErrors({})
+
+    if (!duplicatesReviewed) {
+      // Si la comprobación falla o tarda, se guarda igual: el aviso nunca debe impedir crear un gasto
+      const found = await Promise.race([
+        findPossibleDuplicates(supabase, {
+          idFamily,
+          idType: formData.id_type,
+          amount: formData.ft_amount,
+          date: formData.dt_date,
+        }).catch(() => [] as PossibleDuplicate[]),
+        new Promise<PossibleDuplicate[]>((resolve) => setTimeout(() => resolve([]), 4000)),
+      ])
+      if (found.length > 0 || similarPending.length > 0) {
+        setDuplicates(found)
+        setShowDuplicateDialog(true)
+        setLoading(false)
+        return
+      }
+    }
 
     try {
       // Asegurar que el valor se redondee correctamente a 2 decimales antes de enviar
@@ -375,7 +447,7 @@ export default function TransactionForm({
         throw transactionError
       }
       trackTestTransaction(created.id_transaction)
-      onCreated?.()
+      await onCreated?.()
       if (transactionType === 'Expense') checkBudgetAlerts(idFamily)
 
       // Reparto personalizado del ingreso entre partidas (si no se toca, se calcula con el presupuesto y no se guarda)
@@ -423,6 +495,7 @@ export default function TransactionForm({
       if (submitModeRef.current === 'saveAndNew') {
         submitModeRef.current = 'save'
         // El formulario ya está reseteado, simplemente nos quedamos abiertos
+        onSavedAndNew?.()
       } else {
         onSuccess?.()
       }
@@ -577,6 +650,18 @@ export default function TransactionForm({
               </p>
             )}
           </div>
+        )}
+
+        {transactionType === 'Expense' && onUsePending && (
+          <PendingPicker
+            items={pendingItems}
+            activeId={activePendingId}
+            amount={formData.ft_amount}
+            date={formData.dt_date}
+            disabled={loading}
+            onUse={(item) => onUsePending(item)}
+            onClear={() => onUsePending(null)}
+          />
         )}
 
         {/* Campo de importe destacado */}
@@ -1112,6 +1197,18 @@ export default function TransactionForm({
           </div>
         </div>
 
+        {/* Posibles duplicados: lo último que se ve antes de guardar */}
+        {(duplicates.length > 0 || similarPending.length > 0) && (
+          <DuplicateNotice
+            duplicates={duplicates}
+            pendingMatches={similarPending}
+            familyMembers={familyMembers}
+            disabled={loading}
+            onUsePending={onUsePending}
+            onDiscardPending={activePendingId ? onDiscardPending : undefined}
+          />
+        )}
+
         {/* Botones de acción */}
         <div className="flex flex-col sm:flex-row gap-3 pt-6 border-t border-gray-200">
           <button
@@ -1142,6 +1239,18 @@ export default function TransactionForm({
           )}
         </div>
       </form>
+
+      {showDuplicateDialog && (
+        <DuplicateDialog
+          duplicates={duplicates}
+          pendingMatches={similarPending}
+          familyMembers={familyMembers}
+          onReview={() => setShowDuplicateDialog(false)}
+          onCreateAnyway={() => void submit(true)}
+          onUsePending={onUsePending}
+          onDiscardPending={activePendingId ? onDiscardPending : undefined}
+        />
+      )}
 
       <CategoryModal
         isOpen={showCategoryModal}
