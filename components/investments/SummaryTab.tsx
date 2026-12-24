@@ -3,9 +3,11 @@
 import { Fragment, useMemo, useState } from 'react'
 import { Area, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { BrokerDef, Instrument, InvestmentData, KindDef, Position } from '@/lib/investments/types'
-import { buildEvolution, netFlows, positionSeries } from '@/lib/investments/positions'
+import { buildEvolution, netFlows, positionKey, positionSeries } from '@/lib/investments/positions'
 import { buildMetrics, inDates, pointBreakdown, worstFirst, type PositionMetrics } from '@/lib/investments/analytics'
-import { BrokerBadge, brokerOf, C, Card, CardTitle, DISPLAY, Empty, OP_LABEL, Pill, ToggleChip, fmtDate, fmtEur, fmtNum, fmtPct, fmtSigned, toneOf } from './ui'
+import { useHidden } from '@/lib/investments/hidden'
+import { toIndex } from '@/lib/investments/mask'
+import { BrokerBadge, brokerOf, C, Card, CardTitle, DISPLAY, Empty, OP_LABEL, Pill, ToggleChip, fmtDate, fmtEur, fmtNum, fmtPct, fmtShare, fmtSigned, toneOf } from './ui'
 
 const RANGES = [
   { key: '1m', label: '1 mes', days: 31 },
@@ -68,6 +70,7 @@ export function SummaryTab({
   onEditInstrument?: (i: Instrument) => void
   onShowSignals: (instrumentId: string) => void
 }) {
+  const hidden = useHidden()
   const [range, setRange] = useState<RangeKey>('all')
   const [selected, setSelected] = useState<string | null>(null)
   const [sort, setSort] = useState<SortKey>('worst')
@@ -82,6 +85,8 @@ export function SummaryTab({
   const shown = custom ? evolution.filter((p) => inDates(p.date, from, to)) : cut(evolution, range)
   const rangeGain = shown.length > 1 ? shown[shown.length - 1].value - shown[0].value - netFlows(data, shown[0].date, shown[shown.length - 1].date) : null
   const total = open.reduce((s, p) => s + (p.valueEur ?? p.investedEur), 0)
+  const points = hidden ? toIndex(shown, (a, b) => netFlows(data, a, b)) : shown
+  const rangePct = hidden && points.length > 1 ? points[points.length - 1].value / 100 - 1 : null
 
   const metrics = useMemo(() => buildMetrics(data, open, dates), [data, open, dates])
   const sorted = useMemo(() => {
@@ -102,12 +107,12 @@ export function SummaryTab({
           right={
             rangeGain != null ? (
               <span className="text-[13px] font-semibold" style={{ fontFamily: DISPLAY, color: toneOf(rangeGain) }}>
-                Ganancia en el periodo: {fmtSigned(rangeGain)}
+                Ganancia en el periodo: {hidden ? fmtPct(rangePct) : fmtSigned(rangeGain)}
               </span>
             ) : null
           }
         >
-          Evolución del valor
+          {hidden ? 'Evolución (índice, base 100)' : 'Evolución del valor'}
         </CardTitle>
         {custom ? (
           <p className="mb-3 text-[12.5px] text-[#5E636E]">
@@ -125,14 +130,14 @@ export function SummaryTab({
         {shown.length < 2 ? (
           <Empty>No hay suficientes fotos en estas fechas para dibujar la línea.</Empty>
         ) : (
-          <EvolutionChart points={shown} height="h-64" selected={selected} onPointClick={(d) => setSelected((cur) => (cur === d ? null : d))} />
+          <EvolutionChart points={points} height="h-64" selected={selected} onPointClick={(d) => setSelected((cur) => (cur === d ? null : d))} />
         )}
         <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-[#5E636E]">
           <span className="flex items-center gap-1.5">
-            <span className="h-0.5 w-4 bg-[#121418]" /> Lo que vale
+            <span className="h-0.5 w-4 bg-[#121418]" /> {hidden ? 'Rentabilidad' : 'Lo que vale'}
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-0 w-4 border-t border-dashed border-[#5E636E]" /> Lo que hemos metido
+            <span className="h-0 w-4 border-t border-dashed border-[#5E636E]" /> {hidden ? '100 = el primer día de la gráfica' : 'Lo que hemos metido'}
           </span>
           <span>Toca un punto para ver qué cambió desde el punto anterior.</span>
         </p>
@@ -176,12 +181,13 @@ export function SummaryTab({
                   <div className="min-w-0">
                     <p className="truncate text-[14px] font-medium">{p.instrument.name}</p>
                     <p className="text-[11.5px] text-[#5E636E]">
-                      {lastExit ? `Vendida el ${fmtDate(lastExit)}` : 'Cerrada'} · comprada por {fmtEur(bought)}
+                      {lastExit ? `Vendida el ${fmtDate(lastExit)}` : 'Cerrada'}
+                      {!hidden && ` · comprada por ${fmtEur(bought)}`}
                     </p>
                   </div>
                   <div className="text-right text-sm" style={{ fontFamily: DISPLAY }}>
-                    <span style={{ color: toneOf(realized) }}>{fmtSigned(realized)}</span>
-                    <p className="text-[11px] text-[#5E636E]">{bought > 0 ? fmtPct(realized / bought) : 'resultado'}</p>
+                    <span style={{ color: toneOf(realized) }}>{hidden ? fmtPct(bought > 0 ? realized / bought : null) : fmtSigned(realized)}</span>
+                    {!hidden && <p className="text-[11px] text-[#5E636E]">{bought > 0 ? fmtPct(realized / bought) : 'resultado'}</p>}
                   </div>
                 </li>
               )
@@ -222,15 +228,20 @@ function PositionsTable({
   onEditInstrument?: (i: Instrument) => void
   onShowSignals: (instrumentId: string) => void
 }) {
+  const hidden = useHidden()
   const [expanded, setExpanded] = useState<string | null>(null)
   return (
     <div className="-mx-4 overflow-x-auto sm:-mx-5">
-      <table className="w-full min-w-[720px] border-collapse text-left">
+      <table className={`w-full ${hidden ? 'min-w-[540px]' : 'min-w-[720px]'} border-collapse text-left`}>
         <thead>
           <tr className="text-[11px] uppercase tracking-[0.06em] text-[#5E636E]">
             <th className="sticky left-0 z-10 bg-white shadow-[6px_0_8px_-6px_rgba(18,20,24,0.18)] px-4 py-2 font-medium sm:px-5">Inversión · % de la cartera</th>
-            <th className="px-2 py-2 text-right font-medium">Valor actual</th>
-            <th className="px-2 py-2 text-right font-medium">Valor de compra</th>
+            {!hidden && (
+              <>
+                <th className="px-2 py-2 text-right font-medium">Valor actual</th>
+                <th className="px-2 py-2 text-right font-medium">Valor de compra</th>
+              </>
+            )}
             {PERIODS.map((p) => (
               <th key={p.key} className="px-2 py-2 text-right font-medium last:pr-4 sm:last:pr-5">
                 {p.short}
@@ -256,21 +267,25 @@ function PositionsTable({
                       {p.instrument.kindName} · {fmtPct(weight).replace('+', '')}
                     </p>
                   </td>
-                  <td className="px-2 py-2.5 text-right text-[14px] font-semibold" style={{ fontFamily: DISPLAY }}>
-                    {fmtEur(m.value)}
-                  </td>
-                  <td className="px-2 py-2.5 text-right text-[13px] text-[#3A3F48]" style={{ fontFamily: DISPLAY }}>
-                    {fmtEur(m.invested)}
-                  </td>
+                  {!hidden && (
+                    <>
+                      <td className="px-2 py-2.5 text-right text-[14px] font-semibold" style={{ fontFamily: DISPLAY }}>
+                        {fmtEur(m.value)}
+                      </td>
+                      <td className="px-2 py-2.5 text-right text-[13px] text-[#3A3F48]" style={{ fontFamily: DISPLAY }}>
+                        {fmtEur(m.invested)}
+                      </td>
+                    </>
+                  )}
                   {PERIODS.map((per) => (
                     <td key={per.key} className="px-2 py-2.5 text-right last:pr-4 sm:last:pr-5">
-                      <PctCell pct={m[per.key].pct} eur={m[per.key].eur} />
+                      <PctCell pct={m[per.key].pct} eur={hidden ? null : m[per.key].eur} />
                     </td>
                   ))}
                 </tr>
                 {isOpen && (
                   <tr>
-                    <td colSpan={7} className="px-4 pb-3 sm:px-5">
+                    <td colSpan={hidden ? 5 : 7} className="px-4 pb-3 sm:px-5">
                       <PositionDetail p={p} data={data} onEditValue={onEditValue} onEditInstrument={onEditInstrument} onShowSignals={onShowSignals} />
                     </td>
                   </tr>
@@ -297,17 +312,23 @@ function PositionDetail({
   onEditInstrument?: (i: Instrument) => void
   onShowSignals: (instrumentId: string) => void
 }) {
-  const series = useMemo(() => positionSeries(data, p.key), [data, p.key])
+  const hidden = useHidden()
+  const series = useMemo(() => {
+    const points = positionSeries(data, p.key)
+    if (!hidden || points.length === 0) return points
+    const own = { ...data, operations: data.operations.filter((o) => positionKey(o.instrumentId, o.broker) === p.key) }
+    return toIndex(points, (a, b) => netFlows(own, a, b))
+  }, [data, p.key, hidden])
   const nSignals = data.signals.filter((s) => s.instrumentId === p.instrument.id).length
   return (
     <div className="rounded-xl bg-[#F7F7F5] p-3">
       {series.length >= 2 ? <EvolutionChart points={series} height="h-40" /> : <p className="text-[12.5px] text-[#5E636E]">Aún no hay suficientes fotos de esta posición.</p>}
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[#3A3F48]">
         <BrokerBadge broker={brokerOf(data.brokers, p.broker)} />
-        {p.quantity != null && p.quantity > 0 && <span>{fmtNum(p.quantity)} títulos</span>}
+        {!hidden && p.quantity != null && p.quantity > 0 && <span>{fmtNum(p.quantity)} títulos</span>}
         {p.valueDate && <span>Valor a {fmtDate(p.valueDate)}</span>}
-        {p.dividendsEur > 0 && <span>Dividendos {fmtEur(p.dividendsEur)}</span>}
-        {p.costsEur > 0 && <span>Comisiones {fmtEur(p.costsEur)}</span>}
+        {p.dividendsEur > 0 && <span>Dividendos {hidden ? `${fmtShare(p.investedEur > 0 ? p.dividendsEur / p.investedEur : null, 2)} de lo invertido` : fmtEur(p.dividendsEur)}</span>}
+        {p.costsEur > 0 && <span>Comisiones {hidden ? `${fmtShare(p.investedEur > 0 ? p.costsEur / p.investedEur : null, 2)} de lo invertido` : fmtEur(p.costsEur)}</span>}
         {p.instrument.terPct != null && p.instrument.terPct > 0 && <span>Coste anual {String(p.instrument.terPct).replace('.', ',')} %</span>}
         {p.instrument.isin && <span>{p.instrument.isin}</span>}
       </div>
@@ -380,14 +401,20 @@ function MoverLine({ name, pct }: { name: string; pct: number | null }) {
 }
 
 function Breakdown({ b, onClose }: { b: ReturnType<typeof pointBreakdown>; onClose: () => void }) {
+  const hidden = useHidden()
   const rows = [...b.rows].sort((x, y) => Math.abs(y.market) - Math.abs(x.market))
+  const marketPct = (r: { market: number; flows: number }, prev: number) => {
+    const base = prev + Math.max(0, r.flows)
+    return base > 0 ? r.market / base : null
+  }
   const vsInvested = b.total - b.invested
   return (
     <div className="mt-4 rounded-xl bg-[#F7F7F5] p-3 sm:p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-[15px] font-semibold" style={{ fontFamily: DISPLAY }}>
-            {fmtDate(b.date)} · {fmtEur(b.total)}
+            {fmtDate(b.date)}
+            {!hidden && ` · ${fmtEur(b.total)}`}
           </p>
           <p className="text-[12px] text-[#5E636E]">{b.prev ? `Lo que cambió desde el punto anterior y lo que ganamos en total hasta ese día` : 'Primer punto de la serie'}</p>
         </div>
@@ -395,19 +422,27 @@ function Breakdown({ b, onClose }: { b: ReturnType<typeof pointBreakdown>; onClo
           Cerrar
         </button>
       </div>
+      {hidden ? (
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <MiniStat label={b.prev ? `Subida o bajada desde el ${fmtDate(b.prev, { day: 'numeric', month: 'short' })}` : 'Subida o bajada'} value={fmtPct(marketPct(b, b.prevTotal))} color={toneOf(b.market)} />
+          <MiniStat label="Ganancia acumulada (vs. todo lo metido)" value={fmtPct(b.invested > 0 ? vsInvested / b.invested : null)} color={toneOf(vsInvested)} />
+        </div>
+      ) : (
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
         <MiniStat label={b.prev ? `Cambio desde el ${fmtDate(b.prev, { day: 'numeric', month: 'short' })}` : 'Cambio'} value={fmtSigned(b.total - b.prevTotal)} color={toneOf(b.total - b.prevTotal)} />
         <MiniStat label="De eso, dinero nuevo metido" value={fmtSigned(b.flows)} />
         <MiniStat label="De eso, por subidas o bajadas" value={fmtSigned(b.market)} color={toneOf(b.market)} />
         <MiniStat label="Ganancia acumulada (vs. todo lo metido)" value={fmtSigned(vsInvested)} color={toneOf(vsInvested)} sub={b.invested > 0 ? fmtPct(vsInvested / b.invested) : undefined} />
       </div>
+      )}
       {b.ops.length > 0 && (
         <div className="mt-3">
           <p className="text-[11px] uppercase tracking-[0.06em] text-[#5E636E]">Compras y ventas desde el punto anterior</p>
           <ul className="mt-1 flex flex-col gap-0.5 text-[12.5px] text-[#3A3F48]">
             {b.ops.map((o) => (
               <li key={o.id}>
-                {fmtDate(o.date, { day: 'numeric', month: 'short' })} · {OP_LABEL[o.type]} · {b.rows.find((r) => r.key.startsWith(o.instrumentId))?.name ?? ''} · {fmtEur(o.amountEur)}
+                {fmtDate(o.date, { day: 'numeric', month: 'short' })} · {OP_LABEL[o.type]} · {b.rows.find((r) => r.key.startsWith(o.instrumentId))?.name ?? ''}
+                {!hidden && ` · ${fmtEur(o.amountEur)}`}
               </li>
             ))}
           </ul>
@@ -418,7 +453,7 @@ function Breakdown({ b, onClose }: { b: ReturnType<typeof pointBreakdown>; onClo
           <thead>
             <tr className="text-[11px] uppercase tracking-[0.06em] text-[#5E636E]">
               <th className="py-1 text-left font-medium">Inversión</th>
-              <th className="py-1 text-right font-medium">Valor</th>
+              <th className="py-1 text-right font-medium">{hidden ? 'Peso' : 'Valor'}</th>
               <th className="py-1 text-right font-medium">Cambio</th>
               <th className="py-1 text-right font-medium">Ganancia acumulada</th>
             </tr>
@@ -429,13 +464,13 @@ function Breakdown({ b, onClose }: { b: ReturnType<typeof pointBreakdown>; onClo
               return (
                 <tr key={r.key} className="border-t border-[rgba(18,20,24,0.06)]">
                   <td className="max-w-[200px] truncate py-1.5 pr-2">{r.name}</td>
-                  <td className="py-1.5 text-right" style={{ fontFamily: DISPLAY }}>{fmtEur(r.value)}</td>
+                  <td className="py-1.5 text-right" style={{ fontFamily: DISPLAY }}>{hidden ? fmtShare(b.total > 0 ? r.value / b.total : null) : fmtEur(r.value)}</td>
                   <td className="py-1.5 text-right" style={{ color: toneOf(r.market) }}>
-                    {fmtSigned(r.market)}
-                    {r.flows !== 0 && <span className="text-[#5E636E]"> (además metiste {fmtEur(r.flows)})</span>}
+                    {hidden ? fmtPct(marketPct(r, r.prevValue)) : fmtSigned(r.market)}
+                    {!hidden && r.flows !== 0 && <span className="text-[#5E636E]"> (además metiste {fmtEur(r.flows)})</span>}
                   </td>
                   <td className="py-1.5 text-right" style={{ color: toneOf(vsInv) }}>
-                    {vsInv == null ? '—' : `${fmtSigned(vsInv)} · ${fmtPct(vsInv / r.invested)}`}
+                    {vsInv == null ? '—' : hidden ? fmtPct(vsInv / r.invested) : `${fmtSigned(vsInv)} · ${fmtPct(vsInv / r.invested)}`}
                   </td>
                 </tr>
               )
@@ -468,6 +503,7 @@ export function EvolutionChart({
   selected?: string | null
   onPointClick?: (date: string) => void
 }) {
+  const hidden = useHidden()
   const min = Math.min(...points.map((p) => Math.min(p.value, p.invested || p.value)))
   const max = Math.max(...points.map((p) => Math.max(p.value, p.invested)))
   const pad = (max - min) * 0.12 || max * 0.02
@@ -511,7 +547,13 @@ export function EvolutionChart({
             width={40}
           />
           <Tooltip
-            formatter={(v, name) => [fmtEur(Number(v)), name === 'value' ? 'Valor' : 'Metido']}
+            formatter={(v, name) =>
+              hidden
+                ? name === 'value'
+                  ? [`${Number(v).toLocaleString('es-ES', { maximumFractionDigits: 1 })} (${fmtPct(Number(v) / 100 - 1)})`, 'Índice']
+                  : ['100', 'Inicio']
+                : [fmtEur(Number(v)), name === 'value' ? 'Valor' : 'Metido']
+            }
             labelFormatter={(d) => fmtDate(dayOf(d))}
             contentStyle={{ borderRadius: 12, border: '1px solid rgba(18,20,24,0.1)', fontSize: 12 }}
           />
@@ -526,6 +568,7 @@ export function EvolutionChart({
 
 /** Reparto por bróker (va en el histórico, no en la principal). */
 export function BrokerSplit({ open, brokers }: { open: Position[]; brokers: BrokerDef[] }) {
+  const hidden = useHidden()
   const byBroker = brokers
     .map((b) => {
       const list = open.filter((p) => p.broker === b.id)
@@ -550,7 +593,8 @@ export function BrokerSplit({ open, brokers }: { open: Position[]; brokers: Brok
               <Pill>{b.count} posiciones</Pill>
             </span>
             <span style={{ fontFamily: DISPLAY }}>
-              {fmtEur(b.value)} <span className="text-[#5E636E]">· {fmtPct(b.value / total).replace('+', '')}</span>
+              {!hidden && `${fmtEur(b.value)} · `}
+              <span className={hidden ? '' : 'text-[#5E636E]'}>{fmtShare(b.value / total)}</span>
             </span>
           </li>
         ))}
@@ -561,6 +605,7 @@ export function BrokerSplit({ open, brokers }: { open: Position[]; brokers: Brok
 
 /** Reparto del dinero por tipo de inversión. */
 function KindSplit({ open, kinds }: { open: Position[]; kinds: KindDef[] }) {
+  const hidden = useHidden()
   const slices = kinds
     .map((k) => ({
       key: k.id,
@@ -587,14 +632,14 @@ function KindSplit({ open, kinds }: { open: Position[]; kinds: KindDef[] }) {
                   ))}
                 </Pie>
                 <Tooltip
-                  formatter={(v, name) => [`${fmtEur(Number(v))} · ${fmtPct(Number(v) / total).replace('+', '')}`, String(name)]}
+                  formatter={(v, name) => [`${hidden ? '' : `${fmtEur(Number(v))} · `}${fmtShare(Number(v) / total)}`, String(name)]}
                   contentStyle={{ borderRadius: 12, border: '1px solid rgba(18,20,24,0.1)', fontSize: 12 }}
                 />
               </PieChart>
             </ResponsiveContainer>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-[11px] text-[#5E636E]">Total</span>
-              <span className="text-[16px] font-semibold" style={{ fontFamily: DISPLAY }}>{fmtEur(total)}</span>
+              <span className="text-[11px] text-[#5E636E]">{hidden ? 'Tipos' : 'Total'}</span>
+              <span className="text-[16px] font-semibold" style={{ fontFamily: DISPLAY }}>{hidden ? slices.length : fmtEur(total)}</span>
             </div>
           </div>
           <ul className="mt-4 flex flex-col gap-2">
@@ -605,7 +650,8 @@ function KindSplit({ open, kinds }: { open: Position[]; kinds: KindDef[] }) {
                     <span className="truncate">{s.label}</span>
                   </span>
                   <span className="shrink-0" style={{ fontFamily: DISPLAY }}>
-                    {fmtEur(s.value)} <span className="text-[#5E636E]">· {fmtPct(s.value / total).replace('+', '')}</span>
+                    {!hidden && `${fmtEur(s.value)} · `}
+                    <span className={hidden ? '' : 'text-[#5E636E]'}>{fmtShare(s.value / total)}</span>
                   </span>
                 </li>
               ))}

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Instrument, InvestmentData, Operation, PrivateEvent } from '@/lib/investments/types'
 import { addOperation, addPrivateEvent, deletePrivateEvent, updatePrivateEvent, upsertValuation, type PrivateEventInput } from '@/lib/investments/mutations'
+import { useHidden } from '@/lib/investments/hidden'
 import { parseNum } from './CaptureSheet'
 import { C, Card, CardTitle, DISPLAY, Empty, Field, Pill, Sheet, ToggleChip, fmtDate, fmtEur, fmtNum, fmtPct, fmtSigned, inputClass, primaryButton, toneOf } from './ui'
 
@@ -51,6 +52,7 @@ export function privateSummary(data: InvestmentData, instrumentId: string) {
 }
 
 export function PrivateTab({ data, userId, readOnly = false, onEditOperation }: { data: InvestmentData; userId: string; readOnly?: boolean; onEditOperation: (op: Operation) => void }) {
+  const hidden = useHidden()
   const companies = data.instruments.filter((i) => i.kind === 'unlisted' && !i.isWatchlist)
   const [companyId, setCompanyId] = useState(companies[0]?.id ?? '')
   const [form, setForm] = useState<FormKind | null>(null)
@@ -62,6 +64,10 @@ export function PrivateTab({ data, userId, readOnly = false, onEditOperation }: 
 
   const sharesGain = s.sharesValue != null ? s.sharesValue - s.cost : null
   const totalGain = (sharesGain ?? 0) + (s.optionsGain ?? 0)
+  const sharesPct = sharesGain != null && s.cost > 0 ? sharesGain / s.cost : null
+  const strikePct = s.price != null && s.strikeAvg ? s.price / s.strikeAvg - 1 : null
+  const firstPrice = s.valuations.find((v) => v.priceEur)?.priceEur ?? null
+  const pricePct = s.price != null && firstPrice && s.valuations.length > 1 ? s.price / firstPrice - 1 : null
 
   return (
     <div className="flex flex-col gap-4">
@@ -79,6 +85,13 @@ export function PrivateTab({ data, userId, readOnly = false, onEditOperation }: 
         <CardTitle right={s.last ? <span className="text-xs text-[#5E636E]">Precio de {s.last.round ?? 'la última valoración'} · {fmtDate(s.last.date)}</span> : null}>
           {company.name}
         </CardTitle>
+        {hidden ? (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <Stat label="Acciones: ganancia sobre lo que costaron" value={fmtPct(sharesPct)} color={toneOf(sharesPct)} />
+            <Stat label="Opciones: precio actual sobre el de ejercicio" value={fmtPct(strikePct)} color={toneOf(strikePct)} />
+            <Stat label="Precio desde la primera valoración" value={fmtPct(pricePct)} color={toneOf(pricePct)} />
+          </div>
+        ) : (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Stat label="Último precio por acción" value={fmtPrice(s.price)} sub={s.last?.companyValuationEur ? `Empresa: ${fmtBig(s.last.companyValuationEur)}` : undefined} />
           <Stat label="Acciones compradas" value={s.held > 0 ? fmtNum(s.held) : '—'} sub={`Coste ${fmtEur(s.cost)}${s.avgCost ? ` · ${fmtPrice(s.avgCost)}/acción` : ''}`} />
@@ -90,6 +103,7 @@ export function PrivateTab({ data, userId, readOnly = false, onEditOperation }: 
             sub={s.price == null ? 'Falta una valoración' : `Acciones ${fmtSigned(sharesGain)} · opciones ${fmtSigned(s.optionsGain ?? 0)}`}
           />
         </div>
+        )}
         {s.missingQty && (
           <p className="mt-3 rounded-xl bg-[rgba(230,160,30,0.12)] p-3 text-[12.5px] text-[#6B4700]">
             A alguna compra le falta el nº de acciones, así que no se puede calcular lo que vale.{!readOnly && ' Edítala abajo para completarlo.'}
@@ -133,14 +147,16 @@ export function PrivateTab({ data, userId, readOnly = false, onEditOperation }: 
                         <Pill tone={isBuy ? 'mint' : 'ink'}>{isBuy ? 'Compra' : 'Venta'}</Pill>
                         <span className="text-[12px] text-[#5E636E]">{fmtDate(o.date)}</span>
                       </div>
-                      <p className="mt-1 text-[13px] text-[#3A3F48]">
-                        {o.quantity != null ? `${fmtNum(o.quantity)} acciones a ${fmtPrice(unit)}` : 'Nº de acciones sin apuntar'} · {fmtEur(o.amountEur, true)}
-                      </p>
+                      {!hidden && (
+                        <p className="mt-1 text-[13px] text-[#3A3F48]">
+                          {o.quantity != null ? `${fmtNum(o.quantity)} acciones a ${fmtPrice(unit)}` : 'Nº de acciones sin apuntar'} · {fmtEur(o.amountEur, true)}
+                        </p>
+                      )}
                     </div>
                     <div className="flex shrink-0 items-center gap-3">
                       {gain != null && (
                         <span className="text-right text-[13px]" style={{ fontFamily: DISPLAY, color: toneOf(gain) }}>
-                          {fmtSigned(gain)}
+                          {!hidden && fmtSigned(gain)}
                           <span className="block text-[11px]">{fmtPct(o.amountEur > 0 ? gain / o.amountEur : null)}</span>
                         </span>
                       )}
@@ -172,7 +188,7 @@ export function PrivateTab({ data, userId, readOnly = false, onEditOperation }: 
                         <span className="text-[12px] text-[#5E636E]">{fmtDate(e.date)}</span>
                       </div>
                       <p className="mt-1 text-[13px] text-[#3A3F48]">
-                        {fmtNum(e.shares)} opciones{e.priceEur != null ? ` a ${fmtPrice(e.priceEur)}` : ''}
+                        {hidden ? 'Opciones' : `${fmtNum(e.shares)} opciones${e.priceEur != null ? ` a ${fmtPrice(e.priceEur)}` : ''}`}
                         {e.vestingDate ? ` · consolidan el ${fmtDate(e.vestingDate)}` : ''}
                       </p>
                       {e.note && <p className="text-[12px] text-[#5E636E]">{e.note}</p>}
@@ -180,7 +196,7 @@ export function PrivateTab({ data, userId, readOnly = false, onEditOperation }: 
                     <div className="flex shrink-0 items-center gap-3">
                       {gain != null && (
                         <span className="text-[13px]" style={{ fontFamily: DISPLAY, color: toneOf(gain) }}>
-                          {fmtSigned(gain)}
+                          {hidden ? fmtPct(e.priceEur && s.price != null ? Math.max(0, s.price / e.priceEur - 1) : null) : fmtSigned(gain)}
                         </span>
                       )}
                       {!readOnly && <EditButton onClick={() => { setEditing(e); setForm(e.type === 'option_grant' ? 'grant' : 'exercise') }} />}
@@ -207,9 +223,11 @@ export function PrivateTab({ data, userId, readOnly = false, onEditOperation }: 
                     <p className="text-[14px] font-medium">
                       {v.round ?? 'Valoración'} <span className="text-[12px] font-normal text-[#5E636E]">· {fmtDate(v.date)}</span>
                     </p>
-                    <p className="text-[12.5px] text-[#3A3F48]">
-                      {fmtPrice(v.priceEur)} por acción{v.companyValuationEur ? ` · empresa ${fmtBig(v.companyValuationEur)}` : ''}
-                    </p>
+                    {!hidden && (
+                      <p className="text-[12.5px] text-[#3A3F48]">
+                        {fmtPrice(v.priceEur)} por acción{v.companyValuationEur ? ` · empresa ${fmtBig(v.companyValuationEur)}` : ''}
+                      </p>
+                    )}
                   </div>
                   <div className="flex shrink-0 items-center gap-3">
                     {change != null && (

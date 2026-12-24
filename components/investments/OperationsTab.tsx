@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react'
 import type { Broker, BrokerDef, InvestmentData, Operation, OperationType } from '@/lib/investments/types'
-import { BrokerBadge, brokerOf, C, Card, DISPLAY, Empty, OP_LABEL, Pill, ToggleChip, fmtDate, fmtEur, fmtNum, fmtSigned, inputClass, toneOf } from './ui'
+import { useHidden } from '@/lib/investments/hidden'
+import { BrokerBadge, brokerOf, C, Card, DISPLAY, Empty, OP_LABEL, Pill, ToggleChip, fmtDate, fmtEur, fmtNum, fmtPct, fmtShare, fmtSigned, inputClass, toneOf } from './ui'
 
 const GROUPS: { key: string; label: string; types: OperationType[] }[] = [
   { key: 'trades', label: 'Compras y ventas', types: ['buy', 'sell', 'subscription', 'redemption', 'transfer_in', 'transfer_out'] },
@@ -28,6 +29,7 @@ export function OperationsTab({
   from: string
   to: string
 }) {
+  const hidden = useHidden()
   const [group, setGroup] = useState('trades')
   const [broker, setBroker] = useState<Broker | 'all'>('all')
   const [query, setQuery] = useState('')
@@ -51,6 +53,8 @@ export function OperationsTab({
   const bought = list.filter((o) => IN.includes(o.type) && o.type !== 'deposit').reduce((s, o) => s + o.amountEur, 0)
   const sold = list.filter((o) => OUT.includes(o.type) && o.type !== 'withdrawal').reduce((s, o) => s + o.amountEur, 0)
   const realized = list.reduce((s, o) => s + (o.realizedPnlEur ?? 0), 0)
+  // Lo que costó lo vendido = importe de la venta − ganancia
+  const realizedCost = list.filter((o) => o.realizedPnlEur != null).reduce((s, o) => s + o.amountEur - (o.realizedPnlEur ?? 0), 0)
 
   return (
     <div className="flex flex-col gap-4">
@@ -69,7 +73,10 @@ export function OperationsTab({
         </div>
       </div>
 
-      {group === 'trades' && (
+      {group === 'trades' && hidden && (
+        <Stat label="Ganado o perdido al vender (sobre lo que costó)" value={realizedCost > 0 ? fmtPct(realized / realizedCost) : '—'} color={toneOf(realized)} />
+      )}
+      {group === 'trades' && !hidden && (
         <div className="grid grid-cols-3 gap-2">
           <Stat label="Total comprado" value={fmtEur(bought)} />
           <Stat label="Total vendido" value={fmtEur(sold)} />
@@ -121,7 +128,10 @@ function OperationRow({
   onShowSignals: () => void
   nSignals: number
 }) {
+  const hidden = useHidden()
   const [open, setOpen] = useState(false)
+  const ofAmount = (n: number) => (hidden ? `${fmtShare(op.amountEur > 0 ? n / op.amountEur : null, 2)} del importe` : fmtEur(n, true))
+  const cost = op.realizedPnlEur != null ? op.amountEur - op.realizedPnlEur : 0
   const sign = IN.includes(op.type) ? 'in' : OUT.includes(op.type) ? 'out' : 'other'
   const tone = op.type === 'buy' || op.type === 'subscription' ? 'mint' : op.type === 'sell' || op.type === 'redemption' ? 'ink' : 'neutral'
   return (
@@ -136,21 +146,23 @@ function OperationRow({
             </span>
           </div>
           <p className="mt-1 truncate text-[14px] font-medium" style={{ color: C.ink }}>{name}</p>
-          {op.quantity != null && (
+          {!hidden && op.quantity != null && (
             <p className="text-[12px] text-[#5E636E]">
               {fmtNum(op.quantity)} títulos{op.price != null ? ` a ${fmtNum(op.price)} ${op.priceCurrency ?? ''}` : ''}
             </p>
           )}
         </div>
         <div className="shrink-0 text-right" style={{ fontFamily: DISPLAY }}>
-          <p className="text-[14.5px] font-semibold">
-            {sign === 'out' ? '−' : sign === 'in' ? '' : ''}
-            {fmtEur(op.amountEur, true)}
-          </p>
-          {op.realizedPnlEur != null && (
-            <p className="text-[12px]" style={{ color: toneOf(op.realizedPnlEur) }}>{fmtSigned(op.realizedPnlEur, true)}</p>
+          {!hidden && (
+            <p className="text-[14.5px] font-semibold">
+              {sign === 'out' ? '−' : sign === 'in' ? '' : ''}
+              {fmtEur(op.amountEur, true)}
+            </p>
           )}
-          {op.type === 'dividend' && op.netEur != null && <p className="text-[12px] text-[#5E636E]">neto {fmtEur(op.netEur, true)}</p>}
+          {op.realizedPnlEur != null && (
+            <p className="text-[12px]" style={{ color: toneOf(op.realizedPnlEur) }}>{hidden ? fmtPct(cost > 0 ? op.realizedPnlEur / cost : null) : fmtSigned(op.realizedPnlEur, true)}</p>
+          )}
+          {!hidden && op.type === 'dividend' && op.netEur != null && <p className="text-[12px] text-[#5E636E]">neto {fmtEur(op.netEur, true)}</p>}
         </div>
       </button>
       {open && (
@@ -158,9 +170,9 @@ function OperationRow({
           <div className="flex flex-wrap gap-2">
             <BrokerBadge broker={brokerDef} />
           </div>
-          {op.feesEur > 0 && <p>Comisiones: {fmtEur(op.feesEur, true)}</p>}
-          {op.fxCostEur > 0 && <p>Margen de cambio: {fmtEur(op.fxCostEur, true)}</p>}
-          {op.taxEur > 0 && <p>Retenciones: {fmtEur(op.taxEur, true)}</p>}
+          {op.feesEur > 0 && <p>Comisiones: {ofAmount(op.feesEur)}</p>}
+          {op.fxCostEur > 0 && <p>Margen de cambio: {ofAmount(op.fxCostEur)}</p>}
+          {op.taxEur > 0 && <p>Retenciones: {ofAmount(op.taxEur)}</p>}
           {op.note && <p>{op.note}</p>}
           {op.source && <p className="text-[#5E636E]">Fuente: {op.source}</p>}
           <div className="mt-2 flex gap-4">
