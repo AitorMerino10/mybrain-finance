@@ -141,7 +141,16 @@ export async function addInstrument(userId: string, input: InstrumentInput): Pro
 
 export async function upsertValuation(
   userId: string,
-  input: { instrumentId: string; broker: Broker; date: string; valueEur: number; quantity: number | null; investedEur: number | null },
+  input: {
+    instrumentId: string
+    broker: Broker
+    date: string
+    valueEur: number
+    quantity: number | null
+    investedEur: number | null
+    /** Precio en su divisa, si no es en euros */
+    price?: { amount: number; currency: string }
+  },
 ) {
   check(
     await withTimeout(
@@ -153,8 +162,8 @@ export async function upsertValuation(
           dt_valuation: input.date,
           nu_value_eur: input.valueEur,
           nu_quantity: input.quantity,
-          nu_price: input.quantity ? Math.round((input.valueEur / input.quantity) * 10000) / 10000 : null,
-          ds_price_currency: input.quantity ? 'EUR' : null,
+          nu_price: input.price ? input.price.amount : input.quantity ? Math.round((input.valueEur / input.quantity) * 10000) / 10000 : null,
+          ds_price_currency: input.price ? input.price.currency : input.quantity ? 'EUR' : null,
           nu_invested_eur: input.investedEur,
           ds_source: 'Manual (mybrain)',
         },
@@ -162,6 +171,10 @@ export async function upsertValuation(
       ),
     ),
   )
+}
+
+export async function deleteValuation(instrumentId: string, broker: Broker, date: string) {
+  check(await withTimeout(supabase.from('gnp_fct_inv_valuation').delete().eq('id_instrument', instrumentId).eq('id_broker', broker).eq('dt_valuation', date)))
 }
 
 export async function setSignalState(id: string, patch: { isRead?: boolean; isArchived?: boolean; isFavorite?: boolean }) {
@@ -177,10 +190,14 @@ export type PrivateEventInput = {
   date: string
   type: 'option_grant' | 'option_exercise' | 'valuation'
   shares: number | null
+  currency: string
+  price: number | null
   priceEur: number | null
   companyValuationEur: number | null
   round: string | null
   vestingDate: string | null
+  vestingMonths: number | null
+  cliffMonths: number | null
   note: string | null
 }
 
@@ -189,10 +206,14 @@ const privateRow = (input: PrivateEventInput) => ({
   dt_event: input.date,
   ds_type: input.type,
   nu_shares: input.shares,
+  ds_currency: input.currency,
+  nu_price: input.price,
   nu_price_eur: input.priceEur,
   nu_company_valuation_eur: input.companyValuationEur,
   ds_round: input.round,
   dt_vesting: input.vestingDate,
+  nu_vesting_months: input.vestingMonths,
+  nu_cliff_months: input.cliffMonths,
   ds_note: input.note,
 })
 
@@ -206,6 +227,80 @@ export async function updatePrivateEvent(id: string, input: PrivateEventInput) {
 
 export async function deletePrivateEvent(id: string) {
   check(await withTimeout(supabase.from('gnp_fct_inv_private_event').delete().eq('id_event', id)))
+}
+
+export type OptionPurchaseInput = {
+  instrumentId: string
+  broker: Broker
+  date: string
+  currency: string
+  /** Opciones compradas de cada paquete, con su precio de ejercicio en la divisa */
+  lines: { grantId: string; shares: number; price: number }[]
+  paidEur: number
+  benefitInKindEur: number | null
+  benefitTaxEur: number | null
+  taxNote: string | null
+  note: string | null
+  isDateApprox: boolean
+}
+
+/**
+ * Guarda una compra de opciones: una sola operación con lo pagado y sus impuestos, y una línea por paquete.
+ * Al editar, las líneas nuevas entran antes de quitar las viejas para no quedarnos sin ninguna si algo falla.
+ */
+export async function saveOptionPurchase(userId: string, input: OptionPurchaseInput, operationId: string | null = null) {
+  const quantity = input.lines.reduce((s, l) => s + l.shares, 0)
+  const total = input.lines.reduce((s, l) => s + l.shares * l.price, 0)
+  const row = {
+    id_instrument: input.instrumentId,
+    id_broker: input.broker,
+    dt_operation: input.date,
+    is_date_approx: input.isDateApprox,
+    ds_type: 'buy',
+    nu_quantity: quantity,
+    nu_price: quantity > 0 ? Math.round((total / quantity) * 1e6) / 1e6 : null,
+    ds_price_currency: input.currency,
+    nu_amount_eur: input.paidEur,
+    nu_benefit_in_kind_eur: input.benefitInKindEur,
+    nu_benefit_tax_eur: input.benefitTaxEur,
+    ds_tax_note: input.taxNote,
+    ds_note: input.note,
+  }
+  const lines = (id: string) =>
+    input.lines.map((l) => ({
+      id_user: userId,
+      id_instrument: input.instrumentId,
+      dt_event: input.date,
+      ds_type: 'option_exercise',
+      nu_shares: l.shares,
+      ds_currency: input.currency,
+      nu_price: l.price,
+      id_grant: l.grantId,
+      id_operation: id,
+    }))
+
+  if (operationId) {
+    const old = check(await withTimeout(supabase.from('gnp_fct_inv_private_event').select('id_event').eq('id_operation', operationId))) as { id_event: string }[]
+    check(await withTimeout(supabase.from('gnp_fct_inv_operation').update(row).eq('id_operation', operationId)))
+    check(await withTimeout(supabase.from('gnp_fct_inv_private_event').insert(lines(operationId))))
+    if (old.length > 0) check(await withTimeout(supabase.from('gnp_fct_inv_private_event').delete().in('id_event', old.map((e) => e.id_event))))
+    return
+  }
+  const created = check(
+    await withTimeout(
+      supabase
+        .from('gnp_fct_inv_operation')
+        .insert({ id_user: userId, ...row, ds_source: 'Manual (mybrain)' })
+        .select('id_operation')
+        .single(),
+    ),
+  ) as { id_operation: string }
+  try {
+    check(await withTimeout(supabase.from('gnp_fct_inv_private_event').insert(lines(created.id_operation))))
+  } catch (error) {
+    await deleteOperation(created.id_operation)
+    throw error
+  }
 }
 
 // Listas configurables: brókers y tipos de inversión
