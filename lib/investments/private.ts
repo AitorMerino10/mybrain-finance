@@ -60,8 +60,6 @@ export type GrantStatus = {
   locked: number
   next: { date: string; shares: number } | null
   end: string | null
-  availableGain: number | null
-  lockedGain: number | null
   pct: number | null
 }
 
@@ -122,7 +120,6 @@ export function privateSummary(data: InvestmentData, instrumentId: string, today
       const vested = vestedAt(grant, today)
       const available = Math.max(0, vested - mine)
       const locked = Math.max(0, total - Math.max(vested, mine))
-      const margin = price != null && strikeEur != null ? Math.max(0, price - strikeEur) : null
       return {
         grant,
         total,
@@ -134,23 +131,13 @@ export function privateSummary(data: InvestmentData, instrumentId: string, today
         locked,
         next: nextVesting(grant, today),
         end: grant.vestingMonths ? addMonths(grant.date, grant.vestingMonths) : grant.vestingDate,
-        availableGain: margin != null ? available * margin : null,
-        lockedGain: margin != null ? locked * margin : null,
         pct: price != null && strikeEur ? price / strikeEur - 1 : null,
       }
     })
   const sum = (pick: (g: GrantStatus) => number | null) => grants.reduce((s, g) => s + (pick(g) ?? 0), 0)
 
-  // Lo que se desbloquea en la próxima fecha, juntando todos los paquetes
-  const nextDate = grants.map((g) => g.next?.date).filter((d): d is string => Boolean(d)).sort()[0] ?? null
-  const nextGrants = grants.filter((g) => nextDate && g.next?.date === nextDate)
-  const next = nextDate
-    ? {
-        date: nextDate,
-        shares: nextGrants.reduce((s, g) => s + g.next!.shares, 0),
-        costEur: nextGrants.every((g) => g.strikeEur != null) ? nextGrants.reduce((s, g) => s + g.next!.shares * g.strikeEur!, 0) : null,
-      }
-    : null
+  const costOf = (count: (g: GrantStatus) => number) =>
+    grants.every((g) => count(g) === 0 || g.strikeEur != null) ? sum((g) => count(g) * (g.strikeEur ?? 0)) : null
 
   const purchases: Purchase[] = buys.map((op) => {
     const lines = exercises.filter((e) => e.operationId === op.id)
@@ -190,10 +177,10 @@ export function privateSummary(data: InvestmentData, instrumentId: string, today
     grants,
     granted: sum((g) => g.total),
     available: sum((g) => g.available),
-    availableGain: sum((g) => g.availableGain),
     locked: sum((g) => g.locked),
-    lockedGain: sum((g) => g.lockedGain),
-    next,
+    /** Lo que costaría comprarlas, en euros (null si falta algún precio o cambio) */
+    availableCost: costOf((g) => g.available),
+    lockedCost: costOf((g) => g.locked),
   }
 }
 
@@ -215,4 +202,52 @@ export function holdingAt(ops: HoldingOp[], date: string): { quantity: number; i
     }
   }
   return { quantity, investedEur: round(investedEur) }
+}
+
+export type UnlockPoint = {
+  /** AAAA-MM, o 'now' para lo que ya se puede comprar hoy */
+  key: string
+  shares: number
+  costEur: number
+  valueEur: number
+  gainEur: number
+  /** Todas las acciones a esa fecha, contando las que ya se tienen y comprando todo lo que se va desbloqueando */
+  total: { shares: number; costEur: number; valueEur: number; gainEur: number }
+}
+
+/** Mes a mes: qué se desbloquea, cuánto costaría comprarlo y cuánto valdría al último precio conocido. */
+export function unlockPlan(s: PrivateSummary, today = new Date().toISOString().slice(0, 10)): UnlockPoint[] {
+  const price = s.price
+  const grants = s.grants.filter((g) => g.strikeEur != null)
+  if (price == null || s.missingQty || grants.length < s.grants.length) return []
+  const points: UnlockPoint[] = []
+  let total = { shares: s.held, costEur: s.cost }
+  const push = (key: string, counts: number[]) => {
+    const shares = counts.reduce((a, n) => a + n, 0)
+    const costEur = counts.reduce((a, n, i) => a + n * grants[i].strikeEur!, 0)
+    if (shares > 0) total = { shares: total.shares + shares, costEur: total.costEur + costEur }
+    points.push({
+      key,
+      shares,
+      costEur,
+      valueEur: shares * price,
+      gainEur: shares * price - costEur,
+      total: { ...total, valueEur: total.shares * price, gainEur: total.shares * price - total.costEur },
+    })
+  }
+  if (s.available > 0) push('now', grants.map((g) => g.available))
+
+  const last = grants.map((g) => (g.locked > 0 ? g.end : null)).filter((d): d is string => Boolean(d)).sort().pop()
+  const monthStart = `${today.slice(0, 7)}-01`
+  let before = grants.map((g) => Math.max(g.vested, g.bought))
+  for (let m = 0; last && addMonths(monthStart, m) <= last; m++) {
+    const month = addMonths(monthStart, m)
+    const monthEnd = new Date(Date.parse(`${addMonths(month, 1)}T12:00:00Z`) - 86400000).toISOString().slice(0, 10)
+    const after = grants.map((g, i) => Math.max(before[i], vestedAt(g.grant, monthEnd)))
+    const counts = after.map((n, i) => n - before[i])
+    before = after
+    // El mes en curso solo sale si aún queda algo por desbloquear
+    if (m > 0 || counts.some((n) => n > 0)) push(month.slice(0, 7), counts)
+  }
+  return points
 }
