@@ -1,13 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useSectionRefresh } from '@/components/mybrain/useSectionData'
 import type { WatchList } from '@/lib/watches/types'
 import { addToList, removeListItem } from '@/lib/watches/mutations'
 import { ToggleChip } from './ui'
 
 export function ListMembership({ lists, target }: { lists: WatchList[]; target: { brandId?: string; modelId?: string } }) {
-  const router = useRouter()
+  const section = useSectionRefresh()
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   if (lists.length === 0) return <p className="text-sm text-[#56645A]">Todavía no tienes listas.</p>
@@ -30,7 +30,7 @@ export function ListMembership({ lists, target }: { lists: WatchList[]; target: 
                 try {
                   if (item) await removeListItem(item.id)
                   else await addToList(list.id, target, list.items.length)
-                  router.refresh()
+                  section.refresh()
                 } catch (e) {
                   setError(e instanceof Error ? e.message : 'No se pudo actualizar la lista')
                 } finally {

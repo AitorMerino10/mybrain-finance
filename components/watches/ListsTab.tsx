@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useSectionRefresh } from '@/components/mybrain/useSectionData'
 import { Reorder, useDragControls } from 'framer-motion'
 import type { WatchData, WatchListItem } from '@/lib/watches/types'
 import { addToList, createList, deleteList, removeListItem, renameList, reorderList } from '@/lib/watches/mutations'
@@ -92,7 +92,7 @@ export function ListsTab({
   onOpenModel: (id: string) => void
   onOpenBrand: (id: string) => void
 }) {
-  const router = useRouter()
+  const section = useSectionRefresh()
   const [activeId, setActiveId] = useState<string | null>(data.lists[0]?.id ?? null)
   const active = data.lists.find((l) => l.id === activeId) ?? data.lists[0] ?? null
   const [items, setItems] = useState<WatchListItem[]>(active?.items ?? [])
@@ -106,7 +106,7 @@ export function ListsTab({
     setError(null)
     try {
       await fn()
-      router.refresh()
+      section.refresh()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo guardar')
     }

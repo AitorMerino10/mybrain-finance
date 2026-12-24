@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useSectionRefresh } from '@/components/mybrain/useSectionData'
 import type { InstrumentKind, InvestmentData } from '@/lib/investments/types'
 import { addBroker, addKind, deleteBroker, deleteKind, updateBroker, updateKind } from '@/lib/investments/mutations'
 import { Card, CardTitle, inputClass } from './ui'
@@ -78,7 +78,7 @@ function ListEditor({
   onDelete: (id: string) => Promise<void>
   usesLabel: string
 }) {
-  const router = useRouter()
+  const section = useSectionRefresh()
   const [adding, setAdding] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const nextOrder = rows.reduce((m, r) => Math.max(m, r.order), 0) + 1
@@ -87,7 +87,7 @@ function ListEditor({
     setError(null)
     try {
       await fn()
-      router.refresh()
+      section.refresh()
       return true
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'No se ha podido guardar.'

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useSectionRefresh } from '@/components/mybrain/useSectionData'
 import type { Broker, InvestmentData, Operation, OperationType, Position } from '@/lib/investments/types'
 import { addInstrument, addOperation, updateOperation, upsertValuation } from '@/lib/investments/mutations'
 import { Field, OP_LABEL, Sheet, ToggleChip, inputClass, primaryButton } from './ui'
@@ -39,7 +39,7 @@ export function CaptureSheet({
   editOperation?: Operation | null
   editValuation?: ValuationEdit | null
 }) {
-  const router = useRouter()
+  const section = useSectionRefresh()
   const [mode, setMode] = useState<'operation' | 'valuation'>('operation')
   const [instrumentId, setInstrumentId] = useState('')
   const firstBroker = data.brokers[0]?.id ?? ''
@@ -168,7 +168,7 @@ export function CaptureSheet({
       }
       reset()
       onClose()
-      router.refresh()
+      section.refresh()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se ha podido guardar.')
     } finally {

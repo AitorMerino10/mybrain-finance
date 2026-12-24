@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useSectionRefresh } from '@/components/mybrain/useSectionData'
 import type { Instrument, InvestmentData, Operation, PrivateEvent } from '@/lib/investments/types'
 import { addPrivateEvent, deleteOperation, deletePrivateEvent, deleteValuation, saveOptionPurchase, updatePrivateEvent, upsertValuation, type PrivateEventInput } from '@/lib/investments/mutations'
 import { holdingAt, nativePrice, vestedAt, type HoldingOp, type PrivateSummary } from '@/lib/investments/private'
@@ -82,7 +82,7 @@ async function storeValue({ userId, company, data, broker, ops, points, date, be
 
 /** Paquetes de opciones y precios de la acción. */
 export function PrivateForm({ kind, editing, company, data, summary, userId, onClose }: FormProps & { kind: Exclude<FormKind, 'exercise'> | null; editing: PrivateEvent | null }) {
-  const router = useRouter()
+  const section = useSectionRefresh()
   const [date, setDate] = useState(today())
   const [shares, setShares] = useState('')
   const [currency, setCurrency] = useState('EUR')
@@ -163,8 +163,9 @@ export function PrivateForm({ kind, editing, company, data, summary, userId, onC
         const others = pricePoints({ ...summary, valuations: summary.valuations.filter((x) => x.id !== editing?.id) })
         await storeValue({ userId, company, data, broker, ops: summary.ops, points: [...others, { date, price: p, currency, rate: r }], date, before: editing?.date })
       }
+      // Primero los datos nuevos: el siguiente formulario se rellena con lo que queda por comprar
+      await section.refresh()
       onClose()
-      router.refresh()
     } catch (e) {
       setError(message(e, 'No se ha podido guardar.'))
     } finally {
@@ -176,8 +177,9 @@ export function PrivateForm({ kind, editing, company, data, summary, userId, onC
     if (!editing || !window.confirm('¿Borrar este registro?')) return
     try {
       await deletePrivateEvent(editing.id)
+      // Primero los datos nuevos: el siguiente formulario se rellena con lo que queda por comprar
+      await section.refresh()
       onClose()
-      router.refresh()
     } catch (e) {
       setError(message(e, 'No se ha podido borrar.'))
     }
@@ -249,7 +251,7 @@ export function PrivateForm({ kind, editing, company, data, summary, userId, onC
 
 /** Compra de opciones ya desbloqueadas: cuántas de cada paquete, lo pagado y los impuestos. */
 export function PurchaseForm({ open, editing, company, data, summary, userId, onClose }: FormProps & { open: boolean; editing: Operation | null }) {
-  const router = useRouter()
+  const section = useSectionRefresh()
   const [date, setDate] = useState(today())
   const [counts, setCounts] = useState<Record<string, string>>({})
   const [paid, setPaid] = useState('')
@@ -339,8 +341,9 @@ export function PurchaseForm({ open, editing, company, data, summary, userId, on
         date,
         before: editing?.date,
       })
+      // Primero los datos nuevos: el siguiente formulario se rellena con lo que queda por comprar
+      await section.refresh()
       onClose()
-      router.refresh()
     } catch (e) {
       setError(message(e, 'No se ha podido guardar.'))
     } finally {
@@ -353,8 +356,9 @@ export function PurchaseForm({ open, editing, company, data, summary, userId, on
     try {
       await deleteOperation(editing.id)
       await storeValue({ userId, company, data, broker: editing.broker, ops: summary.ops.filter((o) => o.id !== editing.id), points: pricePoints(summary), date: editing.date })
+      // Primero los datos nuevos: el siguiente formulario se rellena con lo que queda por comprar
+      await section.refresh()
       onClose()
-      router.refresh()
     } catch (e) {
       setError(message(e, 'No se ha podido borrar.'))
     }

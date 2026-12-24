@@ -98,6 +98,8 @@ export async function createTransaction(
     }
   }
 
+  // Se vacía otra vez al acabar: si alguna pantalla leyó a mitad del guardado, no se queda con datos a medias
+  invalidateTransactionsCache()
   return data
 }
 
@@ -348,10 +350,12 @@ export async function updateTransactionComplete(
 
     if (error) {
       console.error('Error al actualizar usuarios de transacción:', error)
+      invalidateTransactionsCache()
       throw error
     }
   }
 
+  invalidateTransactionsCache()
   return updated
 }
 
@@ -384,6 +388,7 @@ export async function deleteTransaction(
     console.error('Error al eliminar transacción:', error)
     throw error
   }
+  invalidateTransactionsCache()
 }
 
 /**

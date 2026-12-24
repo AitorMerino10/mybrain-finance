@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useSectionRefresh } from '@/components/mybrain/useSectionData'
 import type { WatchCaptureProposal, WatchData } from '@/lib/watches/types'
 import {
   BRAND_TYPES,
@@ -34,7 +34,7 @@ export function CaptureSheet({
   onClose: () => void
   onManual: () => void
 }) {
-  const router = useRouter()
+  const section = useSectionRefresh()
   const [text, setText] = useState('')
   const [step, setStep] = useState<'write' | 'review'>('write')
   const [busy, setBusy] = useState(false)
@@ -135,7 +135,7 @@ export function CaptureSheet({
     setError(null)
     try {
       await withTimeout(persist(), 30000)
-      router.refresh()
+      section.refresh()
       onClose()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo guardar')

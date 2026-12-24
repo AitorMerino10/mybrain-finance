@@ -1,14 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useSectionRefresh } from '@/components/mybrain/useSectionData'
 import type { WatchResource } from '@/lib/watches/types'
 import { RESOURCE_KINDS } from '@/lib/watches/constants'
 import { deleteResource, saveResource } from '@/lib/watches/mutations'
 import { Field, Sheet, ToggleChip, WebLink, ghostButton, inputClass, primaryButton, SERIF } from './ui'
 
 export function ResourcesPanel({ resources, readOnly = false }: { resources: WatchResource[]; readOnly?: boolean }) {
-  const router = useRouter()
+  const section = useSectionRefresh()
   const [editing, setEditing] = useState<WatchResource | 'new' | null>(null)
   const [name, setName] = useState('')
   const [kind, setKind] = useState('book')
@@ -29,7 +29,7 @@ export function ResourcesPanel({ resources, readOnly = false }: { resources: Wat
     try {
       await fn()
       setEditing(null)
-      router.refresh()
+      section.refresh()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo guardar')
     }

@@ -11,6 +11,8 @@ import {
   calculateMedianMonthlyBenefit,
   compareMultipleCases,
   deleteTransaction,
+  getTransaction,
+  getTransactionWithRelations,
   applyUserFilterToTransactions,
   type AnalyticsFilters,
   type MonthlySummary,
@@ -27,6 +29,7 @@ import { formatCurrency, formatDate } from '@/lib/format'
 import Link from 'next/link'
 import EditTransactionModal from './EditTransactionModal'
 import HelpTooltip from './HelpTooltip'
+import DetailsTable from './analytics/DetailsTable'
 import BudgetAnalyticsTab from './budget-analytics/BudgetAnalyticsTab'
 import LocalModeBanner from './LocalModeBanner'
 import {
@@ -181,7 +184,6 @@ export default function AnalyticsPageClient({
 
   // Cargar todos los datos al inicio (sin filtros)
   const loadAllData = useCallback(async () => {
-    setLoading(true)
     try {
       const filtersToUse: AnalyticsFilters = {
         idFamily,
@@ -222,6 +224,26 @@ export default function AnalyticsPageClient({
       setLoading(false)
     }
   }, [idFamily])
+
+  // Tras editar se relee de la base de datos solo ese movimiento, sin volver a descargar todo el histórico
+  const refreshTransaction = async (idTransaction: string) => {
+    try {
+      const fresh = await getTransactionWithRelations(supabase, idTransaction)
+      // Sin personas la lectura ha llegado incompleta: mejor recargar todo que enseñar algo a medias
+      if (!fresh?.users?.length) throw new Error('La transacción no se ha podido leer entera')
+      const names = new Map(familyMembers.map((member) => [member.id_user, member.ds_user]))
+      const users = fresh.users?.map((user) => ({ ...user, ds_user: user.ds_user ?? names.get(user.id_user) ?? null }))
+      setAllTransactionsRaw((prev) =>
+        prev
+          .map((item) => (item.id_transaction === idTransaction ? { ...item, ...fresh, users } : item))
+          // Mismo orden que la API: lo más reciente primero
+          .sort((a, b) => b.dt_date.localeCompare(a.dt_date) || a.id_transaction.localeCompare(b.id_transaction))
+      )
+    } catch (err) {
+      console.error('No se pudo releer la transacción editada, se recarga todo:', err)
+      await loadAllData()
+    }
+  }
 
   // Aplicar filtros en el frontend
   const applyFilters = useCallback(() => {
@@ -322,8 +344,12 @@ export default function AnalyticsPageClient({
 
     // Para sección Detalle - usar transacciones originales (sin recalcular ft_amount)
     setDetailsTransactions(filteredForDetails)
-    setDetailsPage(1)
   }, [allTransactionsRaw, filters])
+
+  // Al cambiar los filtros se vuelve a la primera página (al editar una fila, no)
+  useEffect(() => {
+    setDetailsPage(1)
+  }, [filters])
 
   // Cargar datos iniciales
   useEffect(() => {
@@ -593,6 +619,11 @@ export default function AnalyticsPageClient({
     })
   }
 
+  // Cambio guardado desde la tabla de Detalle: se actualiza esa transacción sin recargarlo todo
+  const handleTransactionSaved = (saved: TransactionWithRelations) => {
+    setAllTransactionsRaw((prev) => prev.map((t) => (t.id_transaction === saved.id_transaction ? saved : t)))
+  }
+
   // Borrar transacción
   const handleDeleteTransaction = async (idTransaction: string) => {
     if (!confirm('¿Estás seguro de que quieres borrar esta transacción?\n\nEsta acción es irreversible.')) {
@@ -601,8 +632,9 @@ export default function AnalyticsPageClient({
 
     try {
       await deleteTransaction(supabase, idTransaction)
-      // Recargar datos
-      await loadAllData()
+      // Se comprueba que ya no está en la base de datos antes de quitarla de la lista
+      if (await getTransaction(supabase, idTransaction)) throw new Error('La transacción sigue existiendo')
+      setAllTransactionsRaw((prev) => prev.filter((item) => item.id_transaction !== idTransaction))
     } catch (err) {
       console.error('Error al borrar transacción:', err)
       alert('Error al borrar la transacción. Por favor, inténtalo de nuevo.')
@@ -1309,7 +1341,12 @@ export default function AnalyticsPageClient({
           <div>
             <DetailsSection
             transactions={filteredDetails}
+            idFamily={idFamily}
+            familyMembers={familyMembers}
             categories={initialCategories}
+            tags={initialTags}
+            onTransactionSaved={handleTransactionSaved}
+            onReload={loadAllData}
             detailsTransactionTypeFilter={detailsTransactionTypeFilter}
             setDetailsTransactionTypeFilter={setDetailsTransactionTypeFilter}
             detailsSharingFilter={detailsSharingFilter}
@@ -1362,7 +1399,7 @@ export default function AnalyticsPageClient({
             onClose={() => setEditingTransaction(null)}
             onSave={() => {
               setEditingTransaction(null)
-              loadAllData()
+              refreshTransaction(editingTransaction.id_transaction)
             }}
           />
         )}
@@ -1576,7 +1613,12 @@ function transactionSearchText(t: TransactionWithRelations): string {
 // Componente de Sección Detalle
 function DetailsSection({
   transactions,
+  idFamily,
+  familyMembers,
   categories,
+  tags,
+  onTransactionSaved,
+  onReload,
   detailsTransactionTypeFilter,
   setDetailsTransactionTypeFilter,
   detailsSharingFilter,
@@ -1592,7 +1634,13 @@ function DetailsSection({
   setPageSize,
 }: {
   transactions: TransactionWithRelations[]
+  idFamily: string
+  familyMembers: FamilyMember[]
   categories: Category[]
+  tags: Tag[]
+  /** Un cambio hecho en la tabla ya está guardado: se actualiza solo esa transacción */
+  onTransactionSaved: (transaction: TransactionWithRelations) => void
+  onReload: () => void
   detailsTransactionTypeFilter: { income: boolean; expense: boolean }
   setDetailsTransactionTypeFilter: (value: { income: boolean; expense: boolean }) => void
   detailsSharingFilter: 'all' | 'solo' | 'shared'
@@ -1787,93 +1835,21 @@ function DetailsSection({
           </div>
         </div>
 
-        {/* Tabla de transacciones */}
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-gray-200">
-                <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700">Fecha</th>
-                <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700">Tipo</th>
-                <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700">Categoría</th>
-                <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700">Subcategoría</th>
-                <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700">Personas Afectadas</th>
-                <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700">Comentario</th>
-                <th className="text-right py-3 px-4 text-xs font-semibold text-gray-700">Importe</th>
-                <th className="text-right py-3 px-4 text-xs font-semibold text-gray-700">Importe por persona</th>
-                <th className="text-center py-3 px-4 text-xs font-semibold text-gray-700">Acciones</th>
-                                    </tr>
-                                  </thead>
-            <tbody>
-              {pagedTransactions.length === 0 ? (
-                <tr>
-                  <td colSpan={9} className="text-center py-8 text-sm text-gray-500">
-                    No hay transacciones
-                                          </td>
-                </tr>
-              ) : (
-                pagedTransactions.map(t => (
-                  <tr key={t.uniqueKey} className="border-b border-gray-100 hover:bg-gray-50">
-                    <td className="py-3 px-4 text-sm text-gray-900">{formatDate(t.dt_date, 'long')}</td>
-                    <td className="py-3 px-4 text-sm">
-                      <span className={`px-2 py-1 rounded text-xs font-medium ${
-                        t.transactionType === 'Income' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                      }`}>
-                        {t.transactionType === 'Income' ? 'Ingreso' : 'Gasto'}
-                      </span>
-                                          </td>
-                    <td className="py-3 px-4 text-sm text-gray-900">{t.category?.ds_category || '-'}</td>
-                    <td className="py-3 px-4 text-sm text-gray-900">{t.subcategory?.ds_subcategory || '-'}</td>
-                    <td className="py-3 px-4 text-sm text-gray-900">
-                      {t.users && t.users.length > 0 
-                        ? t.users.map(u => u.ds_user || 'Sin nombre').join(', ')
-                        : '-'
-                      }
-                                          </td>
-                    <td className="py-3 px-4 text-sm text-gray-900">
-                      {t.ds_comments || '-'}
-                      {t.ds_location_url && (
-                        <a href={t.ds_location_url} target="_blank" rel="noopener noreferrer" className="ml-1.5 no-underline" title={t.ds_place_name ? `${t.ds_place_name} · Ver en Google Maps` : 'Ver sitio del pago en Google Maps'} aria-label="Ver sitio del pago en Google Maps">
-                          📍
-                        </a>
-                      )}
-                    </td>
-                    <td className="py-3 px-4 text-sm text-right font-semibold text-gray-900">
-                      {formatCurrency(t.ft_amount || 0)}
-                                          </td>
-                    <td className="py-3 px-4 text-sm text-right font-semibold text-gray-700">
-                      {formatCurrency(t.ft_amount_user || 0)}
-                                          </td>
-                    <td className="py-3 px-4 text-center">
-                      <div className="flex items-center justify-center gap-3">
-                        <button
-                          onClick={() => setEditingTransaction(t)}
-                          className="text-gray-600 hover:text-gray-900 transition-colors"
-                          title="Editar"
-                        >
-                          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
-                          </svg>
-                        </button>
-                        <button
-                          onClick={() => onDeleteTransaction(t.id_transaction)}
-                          className="text-red-500 hover:text-red-700 transition-colors"
-                          title="Borrar"
-                        >
-                          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
-                          </svg>
-                        </button>
-                      </div>
-                                          </td>
-                                        </tr>
-                ))
-              )}
-                                  </tbody>
-                                </table>
-                              </div>
-                            </div>
-                </div>
-              )
+        {/* Tabla de transacciones: cada columna se edita en la propia tabla */}
+        <DetailsTable
+          rows={pagedTransactions}
+          idFamily={idFamily}
+          familyMembers={familyMembers}
+          categories={categories}
+          tags={tags}
+          onSaved={onTransactionSaved}
+          onReload={onReload}
+          onEdit={setEditingTransaction}
+          onDelete={onDeleteTransaction}
+        />
+      </div>
+    </div>
+  )
 }
 
 // Componente de Sección Comparador

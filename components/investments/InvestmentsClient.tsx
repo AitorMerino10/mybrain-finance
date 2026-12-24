@@ -1,7 +1,11 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { getInvestmentData } from '@/lib/investments/data'
+import { supabase } from '@/lib/supabase'
+import { SectionRefreshProvider, useSectionData } from '@/components/mybrain/useSectionData'
 import { tabUrl } from '@/lib/mybrain/section-share'
 import { SECTION_THEME_COLOR, setThemeColor } from '@/components/SectionSplash'
 import type { Instrument, InvestmentData, Operation, Position, Signal } from '@/lib/investments/types'
@@ -39,7 +43,7 @@ type TabKey = (typeof TABS)[number]['key']
 
 /** `readOnly`: son las inversiones de otra persona de la familia; se miran pero no se tocan. */
 export default function InvestmentsClient({
-  data: serverData,
+  data: initialData,
   userId,
   readOnly: isShared = false,
   initialHidden = false,
@@ -52,7 +56,9 @@ export default function InvestmentsClient({
   const hidden = useHiddenState(initialHidden)
   // Con el modo oculto no se edita: los formularios enseñan importes y los datos que se pintan no son los de verdad.
   const readOnly = isShared || hidden
-  const router = useRouter()
+  const { data: serverData, refresher } = useSectionData(initialData, `inversiones:${userId}`, () =>
+    getInvestmentData(supabase as unknown as SupabaseClient, userId, { readOnly: true })
+  )
   const pathname = usePathname()
   const params = useSearchParams()
   const raw = params.get('tab')
@@ -124,7 +130,7 @@ export default function InvestmentsClient({
     if (!window.confirm('¿Borrar esta operación?')) return
     try {
       await deleteOperation(op.id)
-      router.refresh()
+      refresher.refresh()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se ha podido borrar.')
     }
@@ -133,7 +139,7 @@ export default function InvestmentsClient({
     setSignalPatches((all) => ({ ...all, [s.id]: { ...all[s.id], ...patch } }))
     try {
       await setSignalState(s.id, patch)
-      router.refresh()
+      refresher.refresh()
     } catch (e) {
       setSignalPatches((all) => {
         const { [s.id]: _dropped, ...rest } = all
@@ -146,7 +152,7 @@ export default function InvestmentsClient({
   const run = async (fn: () => Promise<void>) => {
     try {
       await fn()
-      router.refresh()
+      refresher.refresh()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se ha podido guardar.')
     }
@@ -162,6 +168,7 @@ export default function InvestmentsClient({
   const groupName = filters.group === 'all' ? 'todo' : data.kinds.find((k) => k.id === filters.group)?.name
 
   return (
+    <SectionRefreshProvider value={refresher}>
     <HiddenProvider value={hidden}>
     <div className="min-h-[calc(100vh-4rem)] bg-[#EEF1F5] pb-32 text-[#121418]">
       <div className="mb-5 bg-[#0E1A2E] px-4 pt-6 text-white sm:px-6 lg:px-8">
@@ -305,5 +312,6 @@ export default function InvestmentsClient({
       </Sheet>
     </div>
     </HiddenProvider>
+    </SectionRefreshProvider>
   )
 }

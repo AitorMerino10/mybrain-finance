@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useSectionRefresh } from '@/components/mybrain/useSectionData'
 import type { WatchBrand, WatchData } from '@/lib/watches/types'
 import { BRAND_TYPES, DEFAULT_STYLES, WATCH_COUNTRIES } from '@/lib/watches/constants'
 import { deleteBrand, removeWatchPhoto, saveBrand, withTimeout } from '@/lib/watches/mutations'
@@ -27,7 +27,7 @@ export function BrandSheet({
   onOpenModel?: (id: string) => void
   onNewModel?: (brandId: string) => void
 }) {
-  const router = useRouter()
+  const section = useSectionRefresh()
   const [name, setName] = useState('')
   const [country, setCountry] = useState('')
   const [type, setType] = useState<string | null>(null)
@@ -72,7 +72,7 @@ export function BrandSheet({
           )
         })(),
       )
-      router.refresh()
+      section.refresh()
       onClose()
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'No se pudo guardar'
@@ -90,10 +90,11 @@ export function BrandSheet({
     try {
       await deleteBrand(brand.id)
       if (brand.photoPath) await removeWatchPhoto(brand.photoPath)
-      router.refresh()
+      section.refresh()
       onClose()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo borrar')
+    } finally {
       setSaving(false)
     }
   }

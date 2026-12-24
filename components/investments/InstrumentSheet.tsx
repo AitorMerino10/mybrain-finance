@@ -1,14 +1,14 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useSectionRefresh } from '@/components/mybrain/useSectionData'
 import type { Instrument, KindDef } from '@/lib/investments/types'
 import { updateInstrument } from '@/lib/investments/mutations'
 import { Field, Sheet, inputClass, primaryButton } from './ui'
 
 /** Editar los datos de una inversión: nombre, tipo, ISIN, ticker, coste anual, de dónde sale el precio y plan. */
 export function InstrumentSheet({ instrument, kinds, onClose }: { instrument: Instrument | null; kinds: KindDef[]; onClose: () => void }) {
-  const router = useRouter()
+  const section = useSectionRefresh()
   const [name, setName] = useState('')
   const [kind, setKind] = useState<string>('')
   const [isin, setIsin] = useState('')
@@ -54,7 +54,7 @@ export function InstrumentSheet({ instrument, kinds, onClose }: { instrument: In
         plan: plan.trim() || null,
       })
       onClose()
-      router.refresh()
+      section.refresh()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se ha podido guardar.')
     } finally {

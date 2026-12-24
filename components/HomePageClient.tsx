@@ -1,8 +1,8 @@
 'use client'
 
 import BrandLoader from '@/components/BrandLoader'
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState, useEffect, useRef } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { calculateMonthlySummary, type TransactionWithRelations } from '@/lib/transactions'
 import HomeBudgetOverview from './HomeBudgetOverview'
@@ -46,10 +46,13 @@ export default function HomePageClient({
   idFamily,
   idUser,
   firstName,
-  showNewTransaction = false,
-  openPendingId,
+  showNewTransaction: initialShowNewTransaction = false,
+  openPendingId: initialOpenPendingId,
 }: HomePageClientProps) {
-  const router = useRouter()
+  // Se leen de la URL en el navegador: al cerrar el formulario se limpia la URL sin volver a pedir la página al servidor
+  const searchParams = useSearchParams()
+  const showNewTransaction = searchParams ? searchParams.get('action') === 'new-transaction' : initialShowNewTransaction
+  const openPendingId = searchParams ? searchParams.get('pending') ?? undefined : initialOpenPendingId
   const [loading, setLoading] = useState(true)
   const [currentMonthBenefit, setCurrentMonthBenefit] = useState(0)
   const [previousMonthBenefit, setPreviousMonthBenefit] = useState(0)
@@ -60,6 +63,15 @@ export default function HomePageClient({
   const [recurringRules, setRecurringRules] = useState<Record<string, RecurringExpense>>({})
   const [cardAssignments, setCardAssignments] = useState<CardAssignment[]>([])
   const [familyMembers, setFamilyMembers] = useState<FamilyMember[]>([])
+  /** Sube cada vez que hay que releer los datos de Inicio porque se ha creado algo */
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [savedNotice, setSavedNotice] = useState(false)
+  /** Se ha creado algún movimiento con el formulario abierto (también con "Guardar y nueva") */
+  const createdRef = useRef(false)
+  /** Borrado del pendiente que se acaba de completar: se espera a que termine antes de releer los pendientes */
+  const pendingDeletion = useRef<Promise<void>>(Promise.resolve())
+  /** Inicio se queda montado (oculto) debajo del formulario para no tener que cargarlo de cero al volver */
+  const homeShown = useRef(false)
 
   /** Personas a las que se asigna por defecto un pendiente según la tarjeta con la que se pagó */
   const cardUserIds = (item: PendingTransaction): string[] => {
@@ -75,17 +87,31 @@ export default function HomePageClient({
     setShowTransactionForm(false)
     setSelectedTransactionType('Expense')
     setActivePending(null)
-    router.push(`/?family=${idFamily}`)
+    window.history.replaceState(null, '', `/?family=${idFamily}`)
+    window.scrollTo(0, 0)
+    // Los datos se releen por detrás, sin recargar la app
+    if (createdRef.current) {
+      createdRef.current = false
+      setRefreshKey((key) => key + 1)
+    }
   }
+
+  useEffect(() => {
+    if (!savedNotice) return
+    const timer = setTimeout(() => setSavedNotice(false), 2500)
+    return () => clearTimeout(timer)
+  }, [savedNotice])
 
   const removePending = async (item: PendingTransaction) => {
     const label = item.ds_merchant ? `${item.ds_merchant} (${formatCurrency(item.ft_amount)})` : formatCurrency(item.ft_amount)
-    if (!window.confirm(`¿Borrar el gasto pendiente de ${label}? No se ha contado en ningún número.`)) return
+    if (!window.confirm(`¿Borrar el gasto pendiente de ${label}? No se ha contado en ningún número.`)) return false
     try {
       await deletePendingTransaction(supabase, item.id_pending_transaction)
       setPending((prev) => prev.filter((row) => row.id_pending_transaction !== item.id_pending_transaction))
+      return true
     } catch (error) {
       console.error('No se pudo borrar el pendiente:', error)
+      return false
     }
   }
 
@@ -116,7 +142,7 @@ export default function HomePageClient({
   // Gastos pendientes (los que llegan desde el móvil)
   useEffect(() => {
     let cancelled = false
-    getPendingTransactions(supabase, idFamily, idUser).then((rows) => {
+    pendingDeletion.current.then(() => getPendingTransactions(supabase, idFamily, idUser)).then((rows) => {
       if (cancelled) return
       setPending(rows)
       // Si vienes de la notificación, se abre ese gasto directamente
@@ -130,7 +156,7 @@ export default function HomePageClient({
     return () => {
       cancelled = true
     }
-  }, [idFamily, idUser, openPendingId])
+  }, [idFamily, idUser, openPendingId, refreshKey])
 
   // Reglas de los pendientes recurrentes: dan los datos con los que se rellena el formulario
   useEffect(() => {
@@ -166,10 +192,9 @@ export default function HomePageClient({
   }, [showNewTransaction])
 
   useEffect(() => {
+    let cancelled = false
     const loadData = async () => {
       try {
-        setLoading(true)
-
         let transactions: TransactionWithRelations[] = []
 
         const transactionsResponse = await fetch('/api/analytics/transactions', {
@@ -193,6 +218,7 @@ export default function HomePageClient({
         if (!transactionsResponse.ok) {
           throw new Error(data.error || 'Error al cargar transacciones')
         }
+        if (cancelled) return
         transactions = (data.transactions || []) as TransactionWithRelations[]
 
         // Obtener mes actual y anterior
@@ -212,12 +238,15 @@ export default function HomePageClient({
       } catch (error) {
         console.error('Error al cargar datos:', error)
       } finally {
-        setLoading(false)
+        if (!cancelled) setLoading(false)
       }
     }
 
     loadData()
-  }, [idFamily, idUser])
+    return () => {
+      cancelled = true
+    }
+  }, [idFamily, idUser, refreshKey])
 
   // Skeleton component
   const SkeletonCard = () => (
@@ -237,12 +266,13 @@ export default function HomePageClient({
     </div>
   )
 
-  if (loading) {
+  // El formulario no necesita los datos de Inicio: se abre sin esperar a que carguen
+  if (loading && !showTransactionForm) {
     return <BrandLoader theme="finance" />
   }
+  if (!showTransactionForm) homeShown.current = true
 
-  // Si se está mostrando el formulario de transacción
-  if (showTransactionForm) {
+  const renderForm = () => {
     // Si no hay tipo seleccionado, usar 'Expense' por defecto
     const currentType = selectedTransactionType || 'Expense'
 
@@ -352,18 +382,27 @@ export default function HomePageClient({
                   }
                 : undefined
             }
-            onCreated={() => {
-              // El gasto ya existe de verdad: el pendiente deja de hacer falta
-              if (activePending) {
-                deletePendingTransaction(supabase, activePending.id_pending_transaction).catch((error) =>
-                  console.error('No se pudo borrar el pendiente completado:', error)
-                )
-              }
+            pendingItems={pending}
+            activePendingId={activePending?.id_pending_transaction}
+            onUsePending={setActivePending}
+            onDiscardPending={async () => {
+              if (activePending && (await removePending(activePending))) setActivePending(null)
             }}
+            onCreated={async () => {
+              // El gasto ya existe de verdad: el pendiente deja de hacer falta
+              createdRef.current = true
+              if (!activePending) return
+              const id = activePending.id_pending_transaction
+              pendingDeletion.current = deletePendingTransaction(supabase, id)
+                .then(() => setPending((prev) => prev.filter((row) => row.id_pending_transaction !== id)))
+                .catch((error) => console.error('No se pudo borrar el pendiente completado:', error))
+              await pendingDeletion.current
+            }}
+            // El siguiente gasto empieza de cero, sin arrastrar el precreado (ni su recurrente)
+            onSavedAndNew={() => setActivePending(null)}
             onSuccess={() => {
               closeForm()
-              // Recargar datos
-              setTimeout(() => window.location.reload(), 100)
+              setSavedNotice(true)
             }}
             onCancel={closeForm}
           />
@@ -374,7 +413,15 @@ export default function HomePageClient({
   }
 
   return (
-    <div className="space-y-6 sm:space-y-8 pt-4 sm:pt-6">
+    <>
+    {showTransactionForm && renderForm()}
+    {savedNotice && !showTransactionForm && (
+      <div role="status" className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-lg lg:bottom-6">
+        ✓ Movimiento guardado
+      </div>
+    )}
+    {homeShown.current && (
+    <div hidden={showTransactionForm} className="space-y-6 sm:space-y-8 pt-4 sm:pt-6">
       {/* Header con saludo */}
       <div className="mb-1 sm:mb-2">
         <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.18em] text-slate-400">
@@ -483,8 +530,10 @@ export default function HomePageClient({
       </div>
 
       {/* Seguimiento de presupuestos y controles */}
-      <HomeBudgetOverview idFamily={idFamily} idUser={idUser} />
+      <HomeBudgetOverview idFamily={idFamily} idUser={idUser} refreshKey={refreshKey} />
     </div>
+    )}
+    </>
   )
 }
 

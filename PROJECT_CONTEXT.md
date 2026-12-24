@@ -1010,6 +1010,7 @@ Todos los cálculos financieros ahora utilizan `ft_amount_user` de `pml_rel_tran
 - **Sección Detalle**:
   - **Columna "Importe"**: Muestra `ft_amount` (total de la transacción)
   - **Columna "Importe por persona"**: Muestra `ft_amount_user` (cantidad por persona)
+  - **Edición en la tabla** (`components/analytics/*`, `lib/transaction-inline-edit.ts`): cada columna se edita sin abrir el registro. Solo se escribe la columna que cambia, se relee la transacción guardada y se actualiza esa fila sin recargar la lista. Si falla un paso, se deshace lo hecho
   - **Lógica de filas**: Si hay múltiples usuarios filtrados y tienen el mismo `ft_amount_user`, muestra una sola fila. Si difieren, muestra una fila por cada `ft_amount_user` distinto.
 
 #### **Comparador**

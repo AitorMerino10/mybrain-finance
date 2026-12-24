@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Area,
   Bar,
@@ -26,16 +26,22 @@ export function useBudgetAnalyticsData(idFamily: string) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  // Si se cruzan dos cargas, solo cuenta la última: una respuesta antigua no puede pisar lo recién guardado
+  const turn = useRef(0)
+
   const load = useCallback(async (force = false) => {
+    const current = ++turn.current
     try {
       setLoading(true)
       setError(null)
-      setData(await loadBudgetAnalyticsData(supabase, idFamily, { force }))
+      const next = await loadBudgetAnalyticsData(supabase, idFamily, { force })
+      if (current === turn.current) setData(next)
     } catch (err) {
+      if (current !== turn.current) return
       console.error('Error al cargar la analítica de presupuestos:', err)
       setError((err as { message?: string })?.message || 'Error al cargar los datos')
     } finally {
-      setLoading(false)
+      if (current === turn.current) setLoading(false)
     }
   }, [idFamily])
 

@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react'
 import { SECTION_THEME_COLOR, setThemeColor } from '@/components/SectionSplash'
 import { usePathname, useSearchParams } from 'next/navigation'
 import type { WatchData } from '@/lib/watches/types'
+import { getWatchData } from '@/lib/watches/data'
+import { supabase } from '@/lib/supabase'
+import { SectionRefreshProvider, useSectionData } from '@/components/mybrain/useSectionData'
 import { tabUrl } from '@/lib/mybrain/section-share'
 import { BrandsTab } from './BrandsTab'
 import { ModelsTab } from './ModelsTab'
@@ -25,7 +28,9 @@ const TABS = [
 type TabKey = (typeof TABS)[number]['key'] | 'recursos'
 
 /** `readOnly`: son los relojes de otra persona de la familia; se miran pero no se tocan. */
-export default function WatchesClient({ data, userId, readOnly = false }: { data: WatchData; userId: string; readOnly?: boolean }) {
+export default function WatchesClient({ data: initialData, userId, readOnly = false }: { data: WatchData; userId: string; readOnly?: boolean }) {
+  // Aquí solo se lee: las fotos apuntadas como enlace las copia el servidor al abrir la sección
+  const { data, refresher } = useSectionData(initialData, `relojes:${userId}`, () => getWatchData(supabase, userId, { readOnly: true }))
   const pathname = usePathname()
   const params = useSearchParams()
   const raw = params.get('tab')
@@ -53,6 +58,7 @@ export default function WatchesClient({ data, userId, readOnly = false }: { data
   const model = modelSheet?.id ? data.models.find((m) => m.id === modelSheet.id) ?? null : null
 
   return (
+    <SectionRefreshProvider value={refresher}>
     <div
       className="-mx-4 -my-6 min-h-[calc(100vh-4rem)] bg-[#F4EFE3] px-4 pb-32 pt-5 text-[#1B2A22] sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
       style={{ fontFamily: DISPLAY }}
@@ -196,5 +202,6 @@ export default function WatchesClient({ data, userId, readOnly = false }: { data
         </>
       )}
     </div>
+    </SectionRefreshProvider>
   )
 }
