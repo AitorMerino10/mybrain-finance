@@ -59,6 +59,9 @@ export function mapOperation(o: Row): Operation {
     realizedPnlEur: num(o.nu_realized_pnl_eur),
     note: str(o.ds_note),
     source: str(o.ds_source),
+    benefitInKindEur: num(o.nu_benefit_in_kind_eur),
+    benefitTaxEur: num(o.nu_benefit_tax_eur),
+    taxNote: str(o.ds_tax_note),
   }
 }
 
@@ -69,6 +72,7 @@ export function mapValuation(v: Row): Valuation {
     date: String(v.dt_valuation),
     quantity: num(v.nu_quantity),
     price: num(v.nu_price),
+    priceCurrency: str(v.ds_price_currency),
     valueEur: Number(v.nu_value_eur ?? 0),
     investedEur: num(v.nu_invested_eur),
   }
@@ -183,10 +187,16 @@ export async function getInvestmentData(client: SupabaseClient<never> | Supabase
       date: String(e.dt_event),
       type: e.ds_type as PrivateEventType,
       shares: num(e.nu_shares),
+      currency: String(e.ds_currency ?? 'EUR'),
+      price: num(e.nu_price),
       priceEur: num(e.nu_price_eur),
       companyValuationEur: num(e.nu_company_valuation_eur),
       round: str(e.ds_round),
       vestingDate: str(e.dt_vesting),
+      vestingMonths: num(e.nu_vesting_months),
+      cliffMonths: num(e.nu_cliff_months),
+      grantId: str(e.id_grant),
+      operationId: str(e.id_operation),
       note: str(e.ds_note),
     })),
   }
