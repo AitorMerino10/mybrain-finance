@@ -13,7 +13,7 @@ interface DuplicateListProps {
 }
 
 /** Lista de lo que ya existe y se parece a lo que se está creando. */
-export function DuplicateList({ duplicates, pendingMatches, familyMembers }: DuplicateListProps) {
+function DuplicateList({ duplicates, pendingMatches, familyMembers }: DuplicateListProps) {
   const people = (ids: string[]) =>
     ids
       .map((id) => familyMembers.find((member) => member.id_user === id))
@@ -48,39 +48,68 @@ export function DuplicateList({ duplicates, pendingMatches, familyMembers }: Dup
   )
 }
 
-interface DuplicateDialogProps extends DuplicateListProps {
-  onCreateAnyway: () => void
-  onReview: () => void
+interface DuplicateActionsProps extends DuplicateListProps {
+  disabled?: boolean
   onUsePending?: (item: PendingTransaction) => void
   /** Solo al completar un precreado: el gasto ya existía, así que sobra el precreado */
   onDiscardPending?: () => void
 }
 
+const buttonClass = 'min-h-[44px] w-full rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-50'
+
+/** Atajo para resolver el duplicado sin crear nada (si lo hay). */
+function ResolveButton({ duplicates, pendingMatches, disabled, onUsePending, onDiscardPending }: DuplicateActionsProps) {
+  const className = `${buttonClass} bg-indigo-600 text-white hover:bg-indigo-700`
+  if (onUsePending && duplicates.length === 0 && pendingMatches.length === 1) {
+    return (
+      <button type="button" disabled={disabled} onClick={() => onUsePending(pendingMatches[0])} className={className}>
+        Usar el precreado
+      </button>
+    )
+  }
+  if (onDiscardPending && duplicates.length > 0) {
+    return (
+      <button type="button" disabled={disabled} onClick={onDiscardPending} className={className}>
+        Ya estaba: borrar el precreado
+      </button>
+    )
+  }
+  return null
+}
+
+/** Aviso dentro del formulario, justo encima de los botones de guardar. */
+export function DuplicateNotice(props: DuplicateActionsProps) {
+  return (
+    <section role="status" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 sm:p-5">
+      <h3 className="text-lg font-bold text-gray-900">Puede que ya exista</h3>
+      <p className="mb-3 mt-1 text-sm text-gray-700">Hay movimientos con el mismo importe en fechas cercanas. Revísalos antes de guardar.</p>
+      <DuplicateList duplicates={props.duplicates} pendingMatches={props.pendingMatches} familyMembers={props.familyMembers} />
+      <div className="mt-3 empty:hidden sm:max-w-xs">
+        <ResolveButton {...props} />
+      </div>
+    </section>
+  )
+}
+
+interface DuplicateDialogProps extends DuplicateActionsProps {
+  onCreateAnyway: () => void
+  onReview: () => void
+}
+
 /** Última comprobación al guardar: nada se crea hasta que la persona decide. */
-export function DuplicateDialog({ onCreateAnyway, onReview, onUsePending, onDiscardPending, ...list }: DuplicateDialogProps) {
-  const pendingToUse = list.duplicates.length === 0 && list.pendingMatches.length === 1 ? list.pendingMatches[0] : null
-  const secondary = 'min-h-[44px] w-full rounded-full px-5 py-2.5 text-sm font-semibold'
+export function DuplicateDialog({ onCreateAnyway, onReview, ...props }: DuplicateDialogProps) {
   return (
     <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 p-4 sm:items-center">
       <div role="alertdialog" aria-modal="true" aria-labelledby="duplicate-title" className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-2xl bg-amber-50 p-5 shadow-xl">
         <h3 id="duplicate-title" className="text-lg font-bold text-gray-900">Puede que ya exista</h3>
         <p className="mb-3 mt-1 text-sm text-gray-700">Hay movimientos con el mismo importe en fechas cercanas. Aún no se ha guardado nada.</p>
-        <DuplicateList {...list} />
+        <DuplicateList duplicates={props.duplicates} pendingMatches={props.pendingMatches} familyMembers={props.familyMembers} />
         <div className="mt-4 space-y-2">
-          {pendingToUse && onUsePending && (
-            <button type="button" onClick={() => onUsePending(pendingToUse)} className={`${secondary} bg-indigo-600 text-white hover:bg-indigo-700`}>
-              Usar el precreado
-            </button>
-          )}
-          {onDiscardPending && list.duplicates.length > 0 && (
-            <button type="button" onClick={onDiscardPending} className={`${secondary} bg-indigo-600 text-white hover:bg-indigo-700`}>
-              Ya estaba: borrar el precreado
-            </button>
-          )}
-          <button type="button" onClick={onReview} autoFocus className={`${secondary} bg-white text-gray-800 ring-1 ring-gray-200 hover:bg-gray-50`}>
+          <ResolveButton {...props} />
+          <button type="button" onClick={onReview} autoFocus className={`${buttonClass} bg-white text-gray-800 ring-1 ring-gray-200 hover:bg-gray-50`}>
             Volver y revisar
           </button>
-          <button type="button" onClick={onCreateAnyway} className={`${secondary} text-amber-900 hover:bg-amber-100`}>
+          <button type="button" onClick={onCreateAnyway} className={`${buttonClass} text-amber-900 hover:bg-amber-100`}>
             No es el mismo, crear igualmente
           </button>
         </div>

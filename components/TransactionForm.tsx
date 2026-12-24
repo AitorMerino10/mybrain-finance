@@ -42,7 +42,7 @@ import TagPicker from './TagPicker'
 import HelpTooltip from './HelpTooltip'
 import PlacePicker from './PlacePicker'
 import PendingPicker from './PendingPicker'
-import { DuplicateDialog, DuplicateList } from './DuplicateWarning'
+import { DuplicateDialog, DuplicateNotice } from './DuplicateWarning'
 import { findPossibleDuplicates, pendingMatches, type PossibleDuplicate } from '@/lib/duplicates'
 import type { PendingTransaction } from '@/lib/pending'
 import { useHabitualExpenses, useUsualPlaces } from './useUsualPlaces'
@@ -743,13 +743,6 @@ export default function TransactionForm({
           )}
         </div>
 
-        {duplicates.length > 0 && (
-          <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3">
-            <p className="mb-2 text-sm font-semibold text-amber-900">⚠️ Posible duplicado: ya hay algo igual en fechas cercanas</p>
-            <DuplicateList duplicates={duplicates} pendingMatches={[]} familyMembers={familyMembers} />
-          </div>
-        )}
-
         {transactionType === 'Expense' && habitualExpenses.length > 0 && (
           <div className="space-y-2">
             <p className="text-sm font-semibold text-gray-700">Gastos habituales</p>
@@ -1203,6 +1196,18 @@ export default function TransactionForm({
             />
           </div>
         </div>
+
+        {/* Posibles duplicados: lo último que se ve antes de guardar */}
+        {(duplicates.length > 0 || similarPending.length > 0) && (
+          <DuplicateNotice
+            duplicates={duplicates}
+            pendingMatches={similarPending}
+            familyMembers={familyMembers}
+            disabled={loading}
+            onUsePending={onUsePending}
+            onDiscardPending={activePendingId ? onDiscardPending : undefined}
+          />
+        )}
 
         {/* Botones de acción */}
         <div className="flex flex-col sm:flex-row gap-3 pt-6 border-t border-gray-200">
