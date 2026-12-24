@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
-type Refresher = { refresh: () => void }
+type Refresher = { refresh: () => void | Promise<void> }
 
 const RefreshContext = createContext<Refresher | null>(null)
 export const SectionRefreshProvider = RefreshContext.Provider
@@ -51,7 +51,7 @@ export function useSectionData<T>(initial: T, key: string, fetcher: () => Promis
     () => ({
       refresh: () => {
         changedAt.set(key, Date.now())
-        load()
+        return load()
       },
     }),
     [key, load]

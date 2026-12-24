@@ -1,5 +1,5 @@
 import type { AdminClient } from '@/lib/push'
-import { AUTO_SOURCE, computeDailyValues, type SavedValuation } from './daily-values'
+import { AUTO_SOURCE, computeDailyValues, type CompanyPrice, type SavedValuation } from './daily-values'
 import { allRows, mapInstrument, mapKind, mapOperation, type Row } from './data'
 import { buildLedgers } from './positions'
 import { fetchPrices, findSymbol, type PriceSeries } from './yahoo'
@@ -32,10 +32,11 @@ export async function updateDailyValuations(admin: AdminClient, { dryRun = false
 
   for (const idUser of users) {
     try {
-      const [kindRows, operationRows, valuationRows] = await Promise.all([
+      const [kindRows, operationRows, valuationRows, companyRows] = await Promise.all([
         db.from('pml_dim_inv_kind').select('*').eq('id_user', idUser),
         allRows(() => db.from('gnp_fct_inv_operation').select('*').eq('id_user', idUser).order('dt_operation').order('id_operation')),
         allRows(() => db.from('gnp_fct_inv_valuation').select('*').eq('id_user', idUser).order('dt_valuation').order('id_valuation')),
+        db.from('gnp_fct_inv_private_event').select('*').eq('id_user', idUser).eq('ds_type', 'valuation').order('dt_event'),
       ])
       const kindById = new Map((must<Row[]>(kindRows) ?? []).map(mapKind).map((k) => [k.id, k]))
       const instruments = instrumentRows.filter((i) => i.id_user === idUser).map((i) => mapInstrument(i, kindById))
@@ -49,6 +50,15 @@ export async function updateDailyValuations(admin: AdminClient, { dryRun = false
         price: v.nu_price == null ? null : Number(v.nu_price),
         source: v.ds_source == null ? null : String(v.ds_source),
       }))
+
+      const companyPrices = new Map<string, CompanyPrice[]>()
+      for (const e of must<Row[]>(companyRows) ?? []) {
+        const currency = String(e.ds_currency ?? 'EUR')
+        const price = e.nu_price ?? (currency === 'EUR' ? e.nu_price_eur : null)
+        if (price == null) continue
+        const id = String(e.id_instrument)
+        companyPrices.set(id, [...(companyPrices.get(id) ?? []), { date: String(e.dt_event), price: Number(price), currency }])
+      }
 
       const from = daysAgo(now, WINDOW_DAYS)
       // Hace falta el precio de lo que sigue abierto o se cerró dentro de la ventana
@@ -74,12 +84,13 @@ export async function updateDailyValuations(admin: AdminClient, { dryRun = false
         }),
       )
       const fx = new Map<string, PriceSeries>()
-      for (const currency of Array.from(new Set(Array.from(found.values(), (s) => s.currency)))) {
+      const companyCurrencies = Array.from(companyPrices.values()).flat().map((p) => p.currency)
+      for (const currency of Array.from(new Set([...Array.from(found.values(), (s) => s.currency), ...companyCurrencies]))) {
         if (currency !== 'EUR') fx.set(currency, await prices(`EUR${currency}=X`))
       }
       if (priced.length > 0 && found.size === 0) total.ok = false
 
-      const { rows, stale, warnings } = computeDailyValues({ instruments, operations, saved, prices: found, fx, from, today })
+      const { rows, stale, warnings } = computeDailyValues({ instruments, operations, saved, prices: found, companyPrices, fx, from, today })
       total.warnings.push(...warnings)
       if (!dryRun && rows.length > 0) {
         must(

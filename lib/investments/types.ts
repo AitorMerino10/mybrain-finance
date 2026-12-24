@@ -70,6 +70,10 @@ export type Operation = {
   realizedPnlEur: number | null
   note: string | null
   source: string | null
+  /** Al comprar opciones: ganancia en especie, lo pagado por ella (null = aún no se sabe) y su explicación */
+  benefitInKindEur: number | null
+  benefitTaxEur: number | null
+  taxNote: string | null
 }
 
 export type Valuation = {
@@ -78,6 +82,7 @@ export type Valuation = {
   date: string
   quantity: number | null
   price: number | null
+  priceCurrency: string | null
   valueEur: number
   investedEur: number | null
 }
@@ -151,10 +156,19 @@ export type PrivateEvent = {
   date: string
   type: PrivateEventType
   shares: number | null
+  /** Divisa del precio y precio en ella; priceEur es su equivalente en euros ese día, si se sabe */
+  currency: string
+  price: number | null
   priceEur: number | null
   companyValuationEur: number | null
   round: string | null
   vestingDate: string | null
+  /** Paquetes: meses hasta tenerlas todas y meses del primer tramo */
+  vestingMonths: number | null
+  cliffMonths: number | null
+  /** Compras: de qué paquete salen y con qué operación se pagaron */
+  grantId: string | null
+  operationId: string | null
   note: string | null
 }
 
