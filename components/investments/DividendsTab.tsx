@@ -2,9 +2,14 @@
 
 import { useMemo } from 'react'
 import type { InvestmentData, Position } from '@/lib/investments/types'
-import { C, Card, CardTitle, DISPLAY, Empty, Pill, fmtDate, fmtEur } from './ui'
+import { useHidden } from '@/lib/investments/hidden'
+import { C, Card, CardTitle, DISPLAY, Empty, Pill, fmtDate, fmtEur, fmtShare } from './ui'
 
 export function DividendsTab({ data, open }: { data: InvestmentData; open: Position[] }) {
+  const hidden = useHidden()
+  const portfolio = open.reduce((s, p) => s + (p.valueEur ?? p.investedEur), 0)
+  /** Importe, o con el modo oculto su % sobre `base` (por defecto, lo que vale hoy la cartera). */
+  const amount = (n: number, base = portfolio) => (hidden ? fmtShare(base > 0 ? n / base : null, 2) : fmtEur(n))
   const names = useMemo(() => new Map(data.instruments.map((i) => [i.id, i.name])), [data.instruments])
   const income = data.operations.filter((o) => o.type === 'dividend' || o.type === 'interest')
   const fees = data.operations.filter((o) => o.type === 'fee')
@@ -26,15 +31,16 @@ export function DividendsTab({ data, open }: { data: InvestmentData; open: Posit
       <Card id="costes">
         <CardTitle>Lo que nos cuesta</CardTitle>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Stat label="Comisiones de compra y venta (y cambio)" value={fmtEur(tradeCosts)} />
-          <Stat label="Comisiones de cobro de dividendos" value={fmtEur(allDivFees)} />
-          <Stat label="Custodia y otras" value={fmtEur(allFees)} />
-          <Stat label="Fondos: coste al año (estimado)" value={fmtEur(terYear)} />
+          <Stat label="Comisiones de compra y venta (y cambio)" value={amount(tradeCosts)} />
+          <Stat label="Comisiones de cobro de dividendos" value={amount(allDivFees)} />
+          <Stat label="Custodia y otras" value={amount(allFees)} />
+          <Stat label="Fondos: coste al año (estimado)" value={amount(terYear)} />
         </div>
+        {hidden && <p className="mt-2 text-[12px] text-[#5E636E]">En % de lo que vale hoy la cartera.</p>}
         {funds.length > 0 && (
           <p className="mt-2 text-[12px] text-[#5E636E]">
             El coste de los fondos no sale en ningún recibo: va dentro de su valor. Es el TER de cada fondo sobre lo que vale hoy
-            {incentiveYear > 0 ? `; de eso, unos ${fmtEur(incentiveYear)} al año van a Santander como incentivo` : ''}.
+            {incentiveYear > 0 ? `; de eso, unos ${amount(incentiveYear)} al año van a Santander como incentivo` : ''}.
           </p>
         )}
       </Card>
@@ -48,14 +54,15 @@ export function DividendsTab({ data, open }: { data: InvestmentData; open: Posit
         const net = divs.reduce((s, o) => s + (o.netEur ?? o.amountEur - o.feesEur - o.taxEur), 0)
         const interest = inc.filter((o) => o.type === 'interest').reduce((s, o) => s + o.amountEur, 0)
         const custody = fee.reduce((s, o) => s + o.amountEur, 0)
+        const netOf = (o: (typeof divs)[number]) => o.netEur ?? o.amountEur - o.feesEur - o.taxEur
         return (
           <div key={year} className="flex flex-col gap-3">
             <h2 className="text-[20px] font-semibold" style={{ fontFamily: DISPLAY }}>{year}</h2>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <Stat label="Dividendos brutos" value={fmtEur(gross)} />
-              <Stat label="Comisiones de cobro" value={`−${fmtEur(divFees)}`} />
-              <Stat label="Llegó a la cuenta" value={fmtEur(net)} />
-              <Stat label="Intereses" value={fmtEur(interest)} />
+              <Stat label="Dividendos brutos" value={amount(gross)} />
+              <Stat label={hidden ? 'Comisiones de cobro (de los dividendos)' : 'Comisiones de cobro'} value={`−${amount(divFees, gross)}`} />
+              <Stat label={hidden ? 'Llegó a la cuenta (de los dividendos)' : 'Llegó a la cuenta'} value={amount(net, gross)} />
+              <Stat label="Intereses" value={amount(interest)} />
             </div>
             {divs.length > 0 && (
               <Card>
@@ -71,8 +78,16 @@ export function DividendsTab({ data, open }: { data: InvestmentData; open: Posit
                         </p>
                       </div>
                       <div className="shrink-0 text-right" style={{ fontFamily: DISPLAY }}>
-                        <p>{fmtEur(o.amountEur, true)}</p>
-                        <p className="text-[12px]" style={{ color: C.muted }}>−{fmtEur(o.feesEur, true)} · neto {fmtEur(o.netEur, true)}</p>
+                        {hidden ? (
+                          <p className="text-[12px]" style={{ color: C.muted }}>
+                            comisión {fmtShare(o.amountEur > 0 ? o.feesEur / o.amountEur : null)} · neto {fmtShare(o.amountEur > 0 ? netOf(o) / o.amountEur : null)}
+                          </p>
+                        ) : (
+                          <>
+                            <p>{fmtEur(o.amountEur, true)}</p>
+                            <p className="text-[12px]" style={{ color: C.muted }}>−{fmtEur(o.feesEur, true)} · neto {fmtEur(o.netEur, true)}</p>
+                          </>
+                        )}
                       </div>
                     </li>
                   ))}
@@ -81,7 +96,7 @@ export function DividendsTab({ data, open }: { data: InvestmentData; open: Posit
             )}
             {fee.length > 0 && (
               <Card>
-                <CardTitle right={<span className="text-sm font-semibold" style={{ fontFamily: DISPLAY }}>−{fmtEur(custody, true)}</span>}>
+                <CardTitle right={<span className="text-sm font-semibold" style={{ fontFamily: DISPLAY }}>−{hidden ? amount(custody) : fmtEur(custody, true)}</span>}>
                   Comisiones de custodia y otras
                 </CardTitle>
                 <ul className="divide-y divide-[rgba(18,20,24,0.08)]">
@@ -91,7 +106,7 @@ export function DividendsTab({ data, open }: { data: InvestmentData; open: Posit
                         <p className="truncate font-medium">{names.get(o.instrumentId)}</p>
                         <p className="text-[12px] text-[#5E636E]">{fmtDate(o.date)} · {o.note}</p>
                       </div>
-                      <span className="shrink-0" style={{ fontFamily: DISPLAY }}>{fmtEur(o.amountEur, true)}</span>
+                      <span className="shrink-0" style={{ fontFamily: DISPLAY }}>{hidden ? amount(o.amountEur) : fmtEur(o.amountEur, true)}</span>
                     </li>
                   ))}
                 </ul>

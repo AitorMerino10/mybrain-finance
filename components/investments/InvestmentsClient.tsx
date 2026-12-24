@@ -17,6 +17,9 @@ import { InstrumentSheet } from './InstrumentSheet'
 import { PrivateTab } from './PrivateTab'
 import { SettingsTab } from './SettingsTab'
 import { DEFAULT_FILTERS, filterData, type Filters } from '@/lib/investments/analytics'
+import { HiddenProvider, useHiddenState } from '@/lib/investments/hidden'
+import { maskData } from '@/lib/investments/mask'
+import { HiddenToggle } from './HiddenMode'
 import { DISPLAY, Sheet, ToggleChip, fmtEur, fmtPct, fmtSigned, inputClass } from './ui'
 
 const GAIN = '#90EBD6'
@@ -35,13 +38,27 @@ const TABS = [
 type TabKey = (typeof TABS)[number]['key']
 
 /** `readOnly`: son las inversiones de otra persona de la familia; se miran pero no se tocan. */
-export default function InvestmentsClient({ data: serverData, userId, readOnly = false }: { data: InvestmentData; userId: string; readOnly?: boolean }) {
+export default function InvestmentsClient({
+  data: serverData,
+  userId,
+  readOnly: isShared = false,
+  initialHidden = false,
+}: {
+  data: InvestmentData
+  userId: string
+  readOnly?: boolean
+  initialHidden?: boolean
+}) {
+  const hidden = useHiddenState(initialHidden)
+  // Con el modo oculto no se edita: los formularios enseñan importes y los datos que se pintan no son los de verdad.
+  const readOnly = isShared || hidden
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
   const raw = params.get('tab')
   const tabs = readOnly ? TABS.filter((t) => t.key !== 'ajustes') : TABS
-  const [tab, setTabState] = useState<TabKey>(tabs.some((t) => t.key === raw) ? (raw as TabKey) : 'ahora')
+  const [chosenTab, setTabState] = useState<TabKey>(TABS.some((t) => t.key === raw) ? (raw as TabKey) : 'ahora')
+  const tab = tabs.some((t) => t.key === chosenTab) ? chosenTab : 'ahora'
   const [capture, setCapture] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS)
@@ -51,7 +68,7 @@ export default function InvestmentsClient({ data: serverData, userId, readOnly =
   const [signalsFor, setSignalsFor] = useState<string | null>(null)
   // Cambios de las señales que se ven al momento (deslizar una tarjeta no espera a Supabase).
   const [signalPatches, setSignalPatches] = useState<Record<string, SignalPatch>>({})
-  const data = useMemo<InvestmentData>(() => {
+  const patched = useMemo<InvestmentData>(() => {
     if (Object.keys(signalPatches).length === 0) return serverData
     const signals = serverData.signals
       .filter((s) => !signalPatches[s.id]?.isArchived)
@@ -62,6 +79,15 @@ export default function InvestmentsClient({ data: serverData, userId, readOnly =
       })
     return { ...serverData, signals }
   }, [serverData, signalPatches])
+  const data = useMemo(() => (hidden ? maskData(patched) : patched), [hidden, patched])
+  // Al ocultar (también desde otra pestaña) se cierra cualquier formulario abierto.
+  useEffect(() => {
+    if (!hidden) return
+    setCapture(false)
+    setEditOperation(null)
+    setEditValuation(null)
+    setEditInstrument(null)
+  }, [hidden])
 
   const setTab = (key: TabKey) => {
     setTabState(key)
@@ -132,30 +158,37 @@ export default function InvestmentsClient({ data: serverData, userId, readOnly =
   }
   const signalsInstrument = signalsFor ? data.instruments.find((i) => i.id === signalsFor) : undefined
 
+  const allTime = periods.find((p) => p.key === 'all')
+  const groupName = filters.group === 'all' ? 'todo' : data.kinds.find((k) => k.id === filters.group)?.name
+
   return (
+    <HiddenProvider value={hidden}>
     <div className="min-h-[calc(100vh-4rem)] bg-[#EEF1F5] pb-32 text-[#121418]">
       <div className="mb-5 bg-[#0E1A2E] px-4 pt-6 text-white sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-[1440px] flex-col gap-6">
           <header className="flex flex-col gap-1">
-            <h1 className="text-[15px] font-semibold uppercase tracking-[0.14em] text-[#A6AAB2]">Inversiones</h1>
-            <p className="text-[40px] font-bold leading-none tracking-tight sm:text-[48px]" style={{ fontFamily: DISPLAY }}>
-              {fmtEur(value)}
+            <div className="mb-1 flex items-center justify-between gap-3">
+              <h1 className="text-[15px] font-semibold uppercase tracking-[0.14em] text-[#A6AAB2]">Inversiones</h1>
+              <HiddenToggle />
+            </div>
+            <p className="text-[40px] font-bold leading-none tracking-tight sm:text-[48px]" style={{ fontFamily: DISPLAY, color: hidden ? toneDark(allTime?.pct ?? null) : undefined }}>
+              {hidden ? fmtPct(allTime?.pct) : fmtEur(value)}
             </p>
             <p className="text-[13px] text-[#A6AAB2]">
-              {filters.group === 'all' && filters.scope === 'current' ? 'Lo que vale hoy todo lo que tenemos' : `Lo que vale hoy · ${filters.group === 'all' ? 'todo' : data.kinds.find((k) => k.id === filters.group)?.name}`}
+              {hidden ? `Rentabilidad desde que empezamos · ${groupName}` : filters.group === 'all' && filters.scope === 'current' ? 'Lo que vale hoy todo lo que tenemos' : `Lo que vale hoy · ${groupName}`}
             </p>
           </header>
 
           {periods.length > 0 && <p className="-mb-3 text-[12px] text-[#A6AAB2]">Lo que hemos ganado o perdido, sin contar el dinero que metemos o sacamos</p>}
           {periods.length > 0 && (
-            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {periods.map((p) => (
+            <dl className={`grid gap-3 ${hidden ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'}`}>
+              {periods.filter((p) => !hidden || p.key !== 'all').map((p) => (
                 <div key={p.key} className="rounded-2xl bg-white/[0.07] px-4 py-3">
                   <dt className="text-[11px] uppercase tracking-[0.1em] text-[#A6AAB2]">{p.label}</dt>
                   <dd className="mt-1 text-[22px] font-semibold leading-tight" style={{ fontFamily: DISPLAY, color: toneDark(p.gainEur) }}>
-                    {p.gainEur == null ? '—' : fmtSigned(p.gainEur)}
+                    {hidden ? fmtPct(p.pct) : p.gainEur == null ? '—' : fmtSigned(p.gainEur)}
                   </dd>
-                  <dd className="text-[13px] font-medium" style={{ color: toneDark(p.pct) }}>{p.pct == null ? '' : fmtPct(p.pct)}</dd>
+                  {!hidden && <dd className="text-[13px] font-medium" style={{ color: toneDark(p.pct) }}>{p.pct == null ? '' : fmtPct(p.pct)}</dd>}
                 </div>
               ))}
             </dl>
@@ -182,7 +215,8 @@ export default function InvestmentsClient({ data: serverData, userId, readOnly =
         </div>
       </div>
 
-      <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-4 sm:px-6 lg:px-8">
+      {/* key: al cambiar de modo se monta de nuevo, para que ningún formulario se quede con textos tapados y los guarde. */}
+      <div key={hidden ? 'oculto' : 'normal'} className="mx-auto flex max-w-[1440px] flex-col gap-4 px-4 sm:px-6 lg:px-8">
         {error && (
           <p role="alert" className="rounded-xl bg-[rgba(196,85,63,0.08)] p-3 text-sm text-[#A3442F]">
             {error}
@@ -270,5 +304,6 @@ export default function InvestmentsClient({ data: serverData, userId, readOnly =
         {signalsFor && <InstrumentSignals instrumentId={signalsFor} data={data} actions={actions} />}
       </Sheet>
     </div>
+    </HiddenProvider>
   )
 }

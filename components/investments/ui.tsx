@@ -45,6 +45,9 @@ export const fmtEur = (n: number | null | undefined, decimals = false) => (n == 
 export const fmtSigned = (n: number | null | undefined, decimals = false) =>
   n == null ? '—' : `${n > 0 ? '+' : n < 0 ? '−' : ''}${(decimals ? eur2 : eur0).format(Math.abs(n))}`
 export const fmtPct = (n: number | null | undefined) => (n == null ? '—' : `${n > 0 ? '+' : n < 0 ? '−' : ''}${pct1.format(Math.abs(n))}`)
+/** Un % sin signo (pesos, costes…). */
+export const fmtShare = (n: number | null | undefined, decimals = 1) =>
+  n == null || !Number.isFinite(n) ? '—' : new Intl.NumberFormat('es-ES', { style: 'percent', minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(n)
 export const fmtNum = (n: number | null | undefined) => (n == null ? '—' : num.format(n))
 export const fmtDate = (d: string | null | undefined, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }) =>
   d ? new Date(d.length === 10 ? `${d}T12:00:00` : d).toLocaleDateString('es-ES', opts) : '—'
