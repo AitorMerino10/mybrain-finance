@@ -2,9 +2,11 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { SyncUserProfile } from "@/components/sync-user-profile";
 import PwaRegister from "@/components/PwaRegister";
+import PullToRefresh from "@/components/PullToRefresh";
 import SplashScreen from "@/components/SplashScreen";
 import SectionTransitionHost from "@/components/SectionTransition";
 import { splashStartupImages } from "@/lib/app-splash";
+import { skipSplashScript } from "@/lib/app-refresh";
 
 export const metadata: Metadata = {
   title: "MyBrain finance",
@@ -36,10 +38,12 @@ export default function RootLayout({
               "try{if(localStorage.getItem('mybrain:sidebar')==='collapsed')document.documentElement.dataset.sidebar='collapsed'}catch(e){}",
           }}
         />
+        <script dangerouslySetInnerHTML={{ __html: skipSplashScript }} />
         <SplashScreen />
         <SyncUserProfile />
         <PwaRegister />
         {children}
+        <PullToRefresh />
         <SectionTransitionHost />
       </body>
     </html>
