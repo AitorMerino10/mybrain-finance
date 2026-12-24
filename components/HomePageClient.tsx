@@ -80,12 +80,14 @@ export default function HomePageClient({
 
   const removePending = async (item: PendingTransaction) => {
     const label = item.ds_merchant ? `${item.ds_merchant} (${formatCurrency(item.ft_amount)})` : formatCurrency(item.ft_amount)
-    if (!window.confirm(`¿Borrar el gasto pendiente de ${label}? No se ha contado en ningún número.`)) return
+    if (!window.confirm(`¿Borrar el gasto pendiente de ${label}? No se ha contado en ningún número.`)) return false
     try {
       await deletePendingTransaction(supabase, item.id_pending_transaction)
       setPending((prev) => prev.filter((row) => row.id_pending_transaction !== item.id_pending_transaction))
+      return true
     } catch (error) {
       console.error('No se pudo borrar el pendiente:', error)
+      return false
     }
   }
 
@@ -352,14 +354,25 @@ export default function HomePageClient({
                   }
                 : undefined
             }
-            onCreated={() => {
+            pendingItems={pending}
+            activePendingId={activePending?.id_pending_transaction}
+            onUsePending={setActivePending}
+            onDiscardPending={async () => {
+              if (activePending && (await removePending(activePending))) setActivePending(null)
+            }}
+            onCreated={async () => {
               // El gasto ya existe de verdad: el pendiente deja de hacer falta
-              if (activePending) {
-                deletePendingTransaction(supabase, activePending.id_pending_transaction).catch((error) =>
-                  console.error('No se pudo borrar el pendiente completado:', error)
-                )
+              if (!activePending) return
+              const id = activePending.id_pending_transaction
+              try {
+                await deletePendingTransaction(supabase, id)
+                setPending((prev) => prev.filter((row) => row.id_pending_transaction !== id))
+              } catch (error) {
+                console.error('No se pudo borrar el pendiente completado:', error)
               }
             }}
+            // El siguiente gasto empieza de cero, sin arrastrar el precreado (ni su recurrente)
+            onSavedAndNew={() => setActivePending(null)}
             onSuccess={() => {
               closeForm()
               // Recargar datos
