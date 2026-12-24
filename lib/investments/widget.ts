@@ -79,7 +79,7 @@ export function summarizeInvestments(data: InvestmentData): Omit<InvestmentsWidg
     .map((k) => ({ kind: k, weight: weight(k.id) }))
     .filter((k) => k.weight > 0)
     .sort((a, b) => b.weight - a.weight)
-    .map(({ kind }) => ({ name: kind.name, ...periodsOf(filterData(data, { ...DEFAULT_FILTERS, group: kind.id }, openKeys)) }))
+    .map(({ kind }) => ({ name: kind.name, ...periodsOf(filterData(data, { ...DEFAULT_FILTERS, kinds: [kind.id] }, openKeys)) }))
 
   const weekly = buildMetrics(view, buildPositions(view).open, dates)
     .filter((m) => m.position.instrument.kind !== 'unlisted' && m.week.pct != null)
