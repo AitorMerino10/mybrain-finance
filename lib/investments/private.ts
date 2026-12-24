@@ -60,8 +60,6 @@ export type GrantStatus = {
   locked: number
   next: { date: string; shares: number } | null
   end: string | null
-  availableGain: number | null
-  lockedGain: number | null
   pct: number | null
 }
 
@@ -122,7 +120,6 @@ export function privateSummary(data: InvestmentData, instrumentId: string, today
       const vested = vestedAt(grant, today)
       const available = Math.max(0, vested - mine)
       const locked = Math.max(0, total - Math.max(vested, mine))
-      const margin = price != null && strikeEur != null ? Math.max(0, price - strikeEur) : null
       return {
         grant,
         total,
@@ -134,23 +131,13 @@ export function privateSummary(data: InvestmentData, instrumentId: string, today
         locked,
         next: nextVesting(grant, today),
         end: grant.vestingMonths ? addMonths(grant.date, grant.vestingMonths) : grant.vestingDate,
-        availableGain: margin != null ? available * margin : null,
-        lockedGain: margin != null ? locked * margin : null,
         pct: price != null && strikeEur ? price / strikeEur - 1 : null,
       }
     })
   const sum = (pick: (g: GrantStatus) => number | null) => grants.reduce((s, g) => s + (pick(g) ?? 0), 0)
 
-  // Lo que se desbloquea en la próxima fecha, juntando todos los paquetes
-  const nextDate = grants.map((g) => g.next?.date).filter((d): d is string => Boolean(d)).sort()[0] ?? null
-  const nextGrants = grants.filter((g) => nextDate && g.next?.date === nextDate)
-  const next = nextDate
-    ? {
-        date: nextDate,
-        shares: nextGrants.reduce((s, g) => s + g.next!.shares, 0),
-        costEur: nextGrants.every((g) => g.strikeEur != null) ? nextGrants.reduce((s, g) => s + g.next!.shares * g.strikeEur!, 0) : null,
-      }
-    : null
+  const costOf = (count: (g: GrantStatus) => number) =>
+    grants.every((g) => count(g) === 0 || g.strikeEur != null) ? sum((g) => count(g) * (g.strikeEur ?? 0)) : null
 
   const purchases: Purchase[] = buys.map((op) => {
     const lines = exercises.filter((e) => e.operationId === op.id)
@@ -190,10 +177,10 @@ export function privateSummary(data: InvestmentData, instrumentId: string, today
     grants,
     granted: sum((g) => g.total),
     available: sum((g) => g.available),
-    availableGain: sum((g) => g.availableGain),
     locked: sum((g) => g.locked),
-    lockedGain: sum((g) => g.lockedGain),
-    next,
+    /** Lo que costaría comprarlas, en euros (null si falta algún precio o cambio) */
+    availableCost: costOf((g) => g.available),
+    lockedCost: costOf((g) => g.locked),
   }
 }
 
