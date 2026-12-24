@@ -18,7 +18,12 @@ export function createAdminClient(): AdminClient | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !key) return null
-  return createClient<Database>(url, key, { auth: { autoRefreshToken: false, persistSession: false } })
+  return createClient<Database>(url, key, {
+    auth: { autoRefreshToken: false, persistSession: false },
+    // Next 14 guarda en su caché de datos los fetch del servidor aunque la ruta sea force-dynamic: sin esto,
+    // los widgets y los avisos leían datos de hace días (y una clave borrada seguía valiendo). Siempre a la BD.
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
+  })
 }
 
 let vapidConfigured = false
