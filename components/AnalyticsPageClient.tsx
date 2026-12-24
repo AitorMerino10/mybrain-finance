@@ -11,6 +11,8 @@ import {
   calculateMedianMonthlyBenefit,
   compareMultipleCases,
   deleteTransaction,
+  getTransaction,
+  getTransactionWithRelations,
   applyUserFilterToTransactions,
   type AnalyticsFilters,
   type MonthlySummary,
@@ -181,7 +183,6 @@ export default function AnalyticsPageClient({
 
   // Cargar todos los datos al inicio (sin filtros)
   const loadAllData = useCallback(async () => {
-    setLoading(true)
     try {
       const filtersToUse: AnalyticsFilters = {
         idFamily,
@@ -222,6 +223,26 @@ export default function AnalyticsPageClient({
       setLoading(false)
     }
   }, [idFamily])
+
+  // Tras editar se relee de la base de datos solo ese movimiento, sin volver a descargar todo el histórico
+  const refreshTransaction = async (idTransaction: string) => {
+    try {
+      const fresh = await getTransactionWithRelations(supabase, idTransaction)
+      // Sin personas la lectura ha llegado incompleta: mejor recargar todo que enseñar algo a medias
+      if (!fresh?.users?.length) throw new Error('La transacción no se ha podido leer entera')
+      const names = new Map(familyMembers.map((member) => [member.id_user, member.ds_user]))
+      const users = fresh.users?.map((user) => ({ ...user, ds_user: user.ds_user ?? names.get(user.id_user) ?? null }))
+      setAllTransactionsRaw((prev) =>
+        prev
+          .map((item) => (item.id_transaction === idTransaction ? { ...item, ...fresh, users } : item))
+          // Mismo orden que la API: lo más reciente primero
+          .sort((a, b) => b.dt_date.localeCompare(a.dt_date) || a.id_transaction.localeCompare(b.id_transaction))
+      )
+    } catch (err) {
+      console.error('No se pudo releer la transacción editada, se recarga todo:', err)
+      await loadAllData()
+    }
+  }
 
   // Aplicar filtros en el frontend
   const applyFilters = useCallback(() => {
@@ -601,8 +622,9 @@ export default function AnalyticsPageClient({
 
     try {
       await deleteTransaction(supabase, idTransaction)
-      // Recargar datos
-      await loadAllData()
+      // Se comprueba que ya no está en la base de datos antes de quitarla de la lista
+      if (await getTransaction(supabase, idTransaction)) throw new Error('La transacción sigue existiendo')
+      setAllTransactionsRaw((prev) => prev.filter((item) => item.id_transaction !== idTransaction))
     } catch (err) {
       console.error('Error al borrar transacción:', err)
       alert('Error al borrar la transacción. Por favor, inténtalo de nuevo.')
@@ -1362,7 +1384,7 @@ export default function AnalyticsPageClient({
             onClose={() => setEditingTransaction(null)}
             onSave={() => {
               setEditingTransaction(null)
-              loadAllData()
+              refreshTransaction(editingTransaction.id_transaction)
             }}
           />
         )}

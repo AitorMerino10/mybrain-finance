@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useSectionRefresh } from '@/components/mybrain/useSectionData'
 import type { Instrument, InvestmentData, Operation, PrivateEvent } from '@/lib/investments/types'
 import { addOperation, addPrivateEvent, deletePrivateEvent, updatePrivateEvent, upsertValuation, type PrivateEventInput } from '@/lib/investments/mutations'
 import { useHidden } from '@/lib/investments/hidden'
@@ -297,7 +297,7 @@ function PrivateForm({
   userId: string
   onClose: () => void
 }) {
-  const router = useRouter()
+  const section = useSectionRefresh()
   const [date, setDate] = useState(today())
   const [shares, setShares] = useState('')
   const [price, setPrice] = useState('')
@@ -402,7 +402,7 @@ function PrivateForm({
         })
       }
       onClose()
-      router.refresh()
+      section.refresh()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se ha podido guardar.')
     } finally {
@@ -415,7 +415,7 @@ function PrivateForm({
     try {
       await deletePrivateEvent(editing.id)
       onClose()
-      router.refresh()
+      section.refresh()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se ha podido borrar.')
     }

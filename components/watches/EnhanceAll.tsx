@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useSectionRefresh } from '@/components/mybrain/useSectionData'
 import type { WatchData } from '@/lib/watches/types'
 import { ENHANCED_SUFFIX } from '@/lib/watches/enhance'
 import { replaceModelPhoto, uploadWatchPhoto } from '@/lib/watches/mutations'
@@ -9,7 +9,7 @@ import { ghostButton } from './ui'
 
 /** Pasa por "Mejorar foto" todas las fotos de modelos que aún no lo estén. */
 export function EnhanceAll({ data, userId }: { data: WatchData; userId: string }) {
-  const router = useRouter()
+  const section = useSectionRefresh()
   const pending = data.models.filter((m) => m.photoPath && m.photoUrl && !m.photoPath.endsWith(ENHANCED_SUFFIX))
   const [status, setStatus] = useState<string | null>(null)
   const [running, setRunning] = useState(false)
@@ -36,7 +36,7 @@ export function EnhanceAll({ data, userId }: { data: WatchData; userId: string }
     }
     setStatus(`Listo: ${done} fotos mejoradas${failed ? `, ${failed} no se han podido` : ''}.`)
     setRunning(false)
-    router.refresh()
+    section.refresh()
   }
 
   return (

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   budgetCoverageStart,
@@ -769,9 +769,28 @@ function MemberSections({
   )
 }
 
-export default function HomeBudgetOverview({ idFamily, idUser }: { idFamily: string; idUser: string }) {
+export default function HomeBudgetOverview({
+  idFamily,
+  idUser,
+  refreshKey = 0,
+}: {
+  idFamily: string
+  idUser: string
+  /** Al cambiar se releen los datos sin quitar de la pantalla los que ya hay */
+  refreshKey?: number
+}) {
   const { data, loading, error, reload } = useBudgetAnalyticsData(idFamily)
   const balanceExtras = useBalanceExtras(idFamily)
+  const { reload: reloadExtras } = balanceExtras
+  const lastRefresh = useRef(refreshKey)
+
+  useEffect(() => {
+    if (lastRefresh.current === refreshKey) return
+    lastRefresh.current = refreshKey
+    reload()
+    reloadExtras()
+  }, [refreshKey, reload, reloadExtras])
+
   const [selectedUser, setSelectedUser] = useState(idUser)
   const [recurring, setRecurring] = useState<RecurringExpense[]>([])
   const [pendingRecurring, setPendingRecurring] = useState<PendingRecurring[]>([])
@@ -796,7 +815,7 @@ export default function HomeBudgetOverview({ idFamily, idUser }: { idFamily: str
     return () => {
       cancelled = true
     }
-  }, [idFamily])
+  }, [idFamily, refreshKey])
 
   if (loading && !data) {
     return (

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { getBudgetSubtypes, type BudgetSubtype } from '@/lib/budgets'
 import { getBudgetPlans, type BudgetPlan } from '@/lib/budget-plans'
@@ -17,7 +17,11 @@ export function useBalanceExtras(idFamily: string) {
   const [subtypes, setSubtypes] = useState<BudgetSubtype[]>([])
   const [loaded, setLoaded] = useState(false)
 
+  // Si se cruzan dos cargas, solo cuenta la última
+  const turn = useRef(0)
+
   const reload = useCallback(async () => {
+    const current = ++turn.current
     try {
       const [allocs, closesResult, plansResult, subtypesResult] = await Promise.all([
         getFamilyIncomeAllocations(supabase, idFamily),
@@ -25,6 +29,7 @@ export function useBalanceExtras(idFamily: string) {
         getBudgetPlans(supabase, idFamily),
         getBudgetSubtypes(supabase, idFamily, { includeArchived: true }),
       ])
+      if (current !== turn.current) return
       setAllocations(allocs)
       setCloses(closesResult.closes)
       setClosesAvailable(closesResult.available)
@@ -33,7 +38,7 @@ export function useBalanceExtras(idFamily: string) {
     } catch (err) {
       console.error('Error al cargar datos de saldos:', err)
     } finally {
-      setLoaded(true)
+      if (current === turn.current) setLoaded(true)
     }
   }, [idFamily])
 

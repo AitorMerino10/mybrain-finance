@@ -60,6 +60,7 @@ export default async function AnalyticsPage({
       <main className="app-main">
         <div className="pt-4 sm:pt-6 pb-6 lg:pb-8 lg:pt-12">
           <AnalyticsPageClient
+            key={selectedFamilyId}
             idFamily={selectedFamilyId}
             idUser={user.id}
             familyMembers={familyMembers}
