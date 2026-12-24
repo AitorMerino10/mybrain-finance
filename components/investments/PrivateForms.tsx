@@ -3,18 +3,16 @@
 import { useEffect, useState } from 'react'
 import { useSectionRefresh } from '@/components/mybrain/useSectionData'
 import type { Instrument, InvestmentData, Operation, PrivateEvent } from '@/lib/investments/types'
-import { addOperation, addPrivateEvent, deleteOperation, deletePrivateEvent, deleteValuation, saveOptionPurchase, updatePrivateEvent, upsertValuation, type PrivateEventInput } from '@/lib/investments/mutations'
+import { addPrivateEvent, deleteOperation, deletePrivateEvent, deleteValuation, saveOptionPurchase, updatePrivateEvent, upsertValuation, type PrivateEventInput } from '@/lib/investments/mutations'
 import { holdingAt, nativePrice, vestedAt, type HoldingOp, type PrivateSummary } from '@/lib/investments/private'
 import { parseNum } from './CaptureSheet'
 import { Field, Sheet, fmtDate, fmtNum, inputClass, primaryButton } from './ui'
 
-export type FormKind = 'grant' | 'exercise' | 'valuation' | 'buy' | 'sell'
+export type FormKind = 'grant' | 'exercise' | 'valuation'
 export const FORM_LABEL: Record<FormKind, string> = {
   exercise: 'Comprar mis opciones',
   valuation: 'Nuevo precio de la acción',
   grant: 'Paquete de opciones',
-  buy: 'Compra de acciones',
-  sell: 'Venta de acciones',
 }
 
 const CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF']
@@ -82,7 +80,7 @@ async function storeValue({ userId, company, data, broker, ops, points, date, be
   )
 }
 
-/** Paquetes, precios de la acción, y compras o ventas sueltas. */
+/** Paquetes de opciones y precios de la acción. */
 export function PrivateForm({ kind, editing, company, data, summary, userId, onClose }: FormProps & { kind: Exclude<FormKind, 'exercise'> | null; editing: PrivateEvent | null }) {
   const section = useSectionRefresh()
   const [date, setDate] = useState(today())
@@ -122,7 +120,7 @@ export function PrivateForm({ kind, editing, company, data, summary, userId, onC
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind, editing])
 
-  const needsRate = currency !== 'EUR' && kind !== 'grant'
+  const needsRate = currency !== 'EUR' && kind === 'valuation'
 
   const save = async () => {
     const broker = brokerFor(data, company)
@@ -144,47 +142,26 @@ export function PrivateForm({ kind, editing, company, data, summary, userId, onC
     setError(null)
     try {
       const points = pricePoints(summary)
-      if (kind === 'buy' || kind === 'sell') {
-        const amountEur = cents(((n ?? 0) * p) / r)
-        await addOperation(userId, {
-          instrumentId: company.id,
-          broker,
-          date,
-          type: kind,
-          quantity: n,
-          price: p,
-          priceCurrency: currency,
-          amountEur,
-          feesEur: 0,
-          fxCostEur: 0,
-          taxEur: 0,
-          netEur: null,
-          realizedPnlEur: null,
-          note: note.trim() || null,
-        })
-        await storeValue({ userId, company, data, broker, ops: [...summary.ops, { date, type: kind, quantity: n, amountEur }], points, date })
-      } else {
-        const input: PrivateEventInput = {
-          instrumentId: company.id,
-          date,
-          type: kind === 'grant' ? 'option_grant' : 'valuation',
-          shares: kind === 'grant' ? n : null,
-          currency,
-          price: p,
-          priceEur: currency === 'EUR' ? p : kind === 'valuation' ? Math.round((p / r) * 1e6) / 1e6 : null,
-          companyValuationEur: kind === 'valuation' ? v : null,
-          round: kind === 'valuation' ? round.trim() || null : null,
-          vestingDate: editing?.vestingDate ?? null,
-          vestingMonths: kind === 'grant' ? m : null,
-          cliffMonths: kind === 'grant' ? c : null,
-          note: note.trim() || null,
-        }
-        if (editing) await updatePrivateEvent(editing.id, input)
-        else await addPrivateEvent(userId, input)
-        if (kind === 'valuation') {
-          const others = pricePoints({ ...summary, valuations: summary.valuations.filter((x) => x.id !== editing?.id) })
-          await storeValue({ userId, company, data, broker, ops: summary.ops, points: [...others, { date, price: p, currency, rate: r }], date, before: editing?.date })
-        }
+      const input: PrivateEventInput = {
+        instrumentId: company.id,
+        date,
+        type: kind === 'grant' ? 'option_grant' : 'valuation',
+        shares: kind === 'grant' ? n : null,
+        currency,
+        price: p,
+        priceEur: currency === 'EUR' ? p : kind === 'valuation' ? Math.round((p / r) * 1e6) / 1e6 : null,
+        companyValuationEur: kind === 'valuation' ? v : null,
+        round: kind === 'valuation' ? round.trim() || null : null,
+        vestingDate: editing?.vestingDate ?? null,
+        vestingMonths: kind === 'grant' ? m : null,
+        cliffMonths: kind === 'grant' ? c : null,
+        note: note.trim() || null,
+      }
+      if (editing) await updatePrivateEvent(editing.id, input)
+      else await addPrivateEvent(userId, input)
+      if (kind === 'valuation') {
+        const others = pricePoints({ ...summary, valuations: summary.valuations.filter((x) => x.id !== editing?.id) })
+        await storeValue({ userId, company, data, broker, ops: summary.ops, points: [...others, { date, price: p, currency, rate: r }], date, before: editing?.date })
       }
       // Primero los datos nuevos: el siguiente formulario se rellena con lo que queda por comprar
       await section.refresh()
@@ -220,7 +197,7 @@ export function PrivateForm({ kind, editing, company, data, summary, userId, onC
           </Field>
         )}
         {kind !== 'valuation' && (
-          <Field label={kind === 'grant' ? 'Nº de opciones' : 'Nº de acciones'}>
+          <Field label="Nº de opciones">
             <input inputMode="decimal" className={inputClass} value={shares} onChange={(e) => setShares(e.target.value)} />
           </Field>
         )}
