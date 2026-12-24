@@ -1,36 +1,26 @@
 'use client'
 
 import { useMemo } from 'react'
-import { buildCashIncome, type CashIncome } from '@/lib/investments/cash'
+import { buildCashIncome } from '@/lib/investments/cash'
 import type { InvestmentData, Position } from '@/lib/investments/types'
 import { useHidden } from '@/lib/investments/hidden'
-import { C, Card, CardTitle, DISPLAY, OP_LABEL, fmtDate, fmtEur, fmtPct, fmtShare, fmtSigned, toneOf } from './ui'
+import { C, DISPLAY, OP_LABEL, fmtDate, fmtEur, fmtPct, fmtShare, fmtSigned, toneOf } from './ui'
 
-/** Lo que rinden las cuentas remuneradas según el saldo. Meter o sacar dinero se ve en el interés, no como ganancia o pérdida. */
-export function CashIncomeCard({ data, open }: { data: InvestmentData; open: Position[] }) {
-  const accounts = useMemo(() => buildCashIncome(data, open), [data, open])
-  return (
-    <>
-      {accounts.map((a) => (
-        <Account key={a.position.key} a={a} />
-      ))}
-    </>
-  )
-}
-
-function Account({ a }: { a: CashIncome }) {
+/** En el detalle de una cuenta remunerada: lo que rinde según el saldo. Meter o sacar dinero se ve en el interés, no como ganancia o pérdida. */
+export function CashIncomeDetail({ data, position }: { data: InvestmentData; position: Position }) {
   const hidden = useHidden()
+  const a = useMemo(() => buildCashIncome(data, [position])[0], [data, position])
+  if (!a) return null
   const top = Math.max(...a.months.map((m) => m.amount), 1e-9)
   const rate = `${String(a.ratePct).replace('.', ',')} % al año`
   return (
-    <Card id="interes-cuenta">
-      <CardTitle right={<span className="shrink-0 text-xs text-[#5E636E]">{rate}</span>}>Lo que te da la {a.position.instrument.name.replace(/^C/, 'c')}</CardTitle>
+    <div className="my-3 border-y border-[rgba(18,20,24,0.08)] py-3">
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {!hidden && (
           <div>
             <p className="text-[12px] text-[#5E636E]">Con el saldo de hoy, al mes</p>
             <p className="mt-0.5 text-[28px] font-semibold leading-tight" style={{ fontFamily: DISPLAY }}>{fmtEur(a.perMonth, true)}</p>
-            <p className="mt-0.5 text-[12px] text-[#5E636E]">Saldo: {fmtEur(a.balance)}</p>
+            <p className="mt-0.5 text-[12px] text-[#5E636E]">Saldo {fmtEur(a.balance)} · {rate}</p>
           </div>
         )}
         <div>
@@ -75,8 +65,9 @@ function Account({ a }: { a: CashIncome }) {
         )}
       </div>
       <p className="mt-3 text-[11.5px] text-[#5E636E]">
+        {hidden && `Tipo: ${rate}. `}
         {a.months.some((m) => m.estimated) ? 'Lo estimado usa el saldo de cada día y el tipo de ahora. ' : ''}El interés de un mes cambia con el saldo y también si el banco cambia el tipo.
       </p>
-    </Card>
+    </div>
   )
 }

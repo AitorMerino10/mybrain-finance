@@ -7,7 +7,7 @@ import { buildEvolution, netFlows, positionKey, positionSeries } from '@/lib/inv
 import { buildMetrics, inDates, pointBreakdown, toGain, worstFirst, type PositionMetrics } from '@/lib/investments/analytics'
 import { useHidden } from '@/lib/investments/hidden'
 import { toIndex } from '@/lib/investments/mask'
-import { CashIncomeCard } from './CashIncomeCard'
+import { CashIncomeDetail } from './CashIncomeDetail'
 import { BrokerBadge, brokerOf, C, Card, CardTitle, DISPLAY, Empty, OP_LABEL, Pill, ToggleChip, fmtDate, fmtEur, fmtNum, fmtPct, fmtShare, fmtSigned, toneOf } from './ui'
 
 const RANGES = [
@@ -159,8 +159,6 @@ export function SummaryTab({
       </Card>
       <KindSplit open={open} kinds={data.kinds} />
       </div>
-
-      <CashIncomeCard data={data} open={open} />
 
       {metrics.length > 0 && <Movers metrics={metrics} />}
 
@@ -340,9 +338,11 @@ function PositionDetail({
   }, [data, p.key, hidden, isCash])
   const nSignals = data.signals.filter((s) => s.instrumentId === p.instrument.id).length
   return (
-    <div className="rounded-xl bg-[#F7F7F5] p-3">
+    // En el móvil la tabla es más ancha que la pantalla: el detalle se queda fijo y del ancho visible
+    <div className="sticky left-4 w-[calc(100vw-66px)] rounded-xl bg-[#F7F7F5] p-3 sm:left-5 sm:w-[calc(100vw-90px)] md:static md:w-auto">
       {isCash && !hidden && series.length >= 2 && <p className="mb-1 text-[12px] text-[#5E636E]">Intereses acumulados</p>}
       {series.length >= 2 ? <EvolutionChart points={series} gain={isCash && !hidden} height="h-40" /> : <p className="text-[12.5px] text-[#5E636E]">Aún no hay suficientes fotos de esta posición.</p>}
+      {isCash && <CashIncomeDetail data={data} position={p} />}
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[#3A3F48]">
         <BrokerBadge broker={brokerOf(data.brokers, p.broker)} />
         {!hidden && p.quantity != null && p.quantity > 0 && <span>{fmtNum(p.quantity)} títulos</span>}
