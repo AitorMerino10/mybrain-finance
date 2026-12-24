@@ -65,6 +65,11 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* App instalada: refresca PullToRefresh, sin el rebote ni el refresco propios del navegador */
+html[data-installed='true'] {
+  overscroll-behavior-y: none;
+}
+
 body {
   overflow-x: clip;
   color: var(--foreground);
@@ -150,6 +155,10 @@ html[data-sidebar='collapsed'] .sidebar-toggle {
   #app-splash[data-hiding='true'] {
     opacity: 0;
     pointer-events: none;
+  }
+  /* Al refrescar deslizando no se repite la presentación */
+  html[data-skip-splash='true'] #app-splash {
+    display: none;
   }
   .app-splash-logo {
     position: absolute;
