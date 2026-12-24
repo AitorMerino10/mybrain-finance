@@ -1,7 +1,10 @@
-import type { Broker, InvestmentData, Operation, OperationType, Position } from './types'
+import type { Broker, InvestmentData, Operation, OperationType, Position, Valuation } from './types'
 
 const ENTRY: OperationType[] = ['buy', 'subscription', 'transfer_in']
 const EXIT: OperationType[] = ['sell', 'redemption', 'transfer_out']
+
+const FLOW_IN: OperationType[] = ['buy', 'subscription', 'transfer_in', 'deposit']
+const FLOW_OUT: OperationType[] = ['sell', 'redemption', 'transfer_out', 'withdrawal']
 
 export const positionKey = (instrumentId: string, broker: Broker) => `${instrumentId}|${broker}`
 
@@ -78,23 +81,53 @@ export function buildLedgers(data: InvestmentData) {
   return ledgers
 }
 
+/**
+ * Valor e invertido de una posición a cierre de un día: el último valor conocido más lo que se metió o se sacó
+ * después. Sin esto, sacar dinero entre dos valoraciones parecería una pérdida (y meterlo, una ganancia).
+ * `vals` y `ops` son los de esa posición, por orden de fecha.
+ */
+export function stateAt(data: InvestmentData, key: string, vals: Valuation[], ops: Operation[], date: string) {
+  let last: Valuation | null = null
+  for (const v of vals) {
+    if (v.date <= date) last = v
+    else break
+  }
+  const since = last?.date ?? ''
+  const pending = ops.filter((o) => o.date > since && o.date <= date && (FLOW_IN.includes(o.type) || FLOW_OUT.includes(o.type)))
+  if (pending.length === 0) return { value: last?.valueEur ?? 0, invested: last?.investedEur ?? 0, date: last?.date ?? null }
+  const ledger = buildLedgers({ ...data, operations: ops.filter((o) => o.date <= date) }).get(key)
+  if (!ledger?.open) return { value: 0, invested: 0, date: pending[pending.length - 1].date }
+  const moved = pending.reduce((s, o) => s + (FLOW_IN.includes(o.type) ? o.amountEur : -o.amountEur), 0)
+  return { value: Math.max(0, (last?.valueEur ?? 0) + moved), invested: ledger.invested, date: pending[pending.length - 1].date }
+}
+
+/** Agrupa por posición (instrumento y bróker), por orden de fecha. */
+export function groupByPosition<T extends { instrumentId: string; broker: Broker; date: string }>(rows: T[]) {
+  const byKey = new Map<string, T[]>()
+  for (const r of rows) {
+    const key = positionKey(r.instrumentId, r.broker)
+    const list = byKey.get(key)
+    if (list) list.push(r)
+    else byKey.set(key, [r])
+  }
+  byKey.forEach((list) => list.sort((a, b) => a.date.localeCompare(b.date)))
+  return byKey
+}
+
 export function buildPositions(data: InvestmentData): { open: Position[]; closed: Position[] } {
   const instruments = new Map(data.instruments.map((i) => [i.id, i]))
   const ledgers = buildLedgers(data)
 
-  const valsByKey = new Map<string, InvestmentData['valuations']>()
-  for (const v of data.valuations) {
-    const key = positionKey(v.instrumentId, v.broker)
-    valsByKey.set(key, [...(valsByKey.get(key) ?? []), v])
-  }
+  const valsByKey = groupByPosition(data.valuations)
+  const opsByKey = groupByPosition(data.operations)
 
   const open: Position[] = []
   const closed: Position[] = []
   ledgers.forEach((l, key) => {
     const instrument = instruments.get(l.instrumentId)!
-    const vals = (valsByKey.get(key) ?? []).sort((a, b) => a.date.localeCompare(b.date))
-    const last = l.open ? vals[vals.length - 1] ?? null : null
-    const value = last?.valueEur ?? null
+    const vals = valsByKey.get(key) ?? []
+    const last = l.open && vals.length > 0 ? stateAt(data, key, vals, opsByKey.get(key) ?? [], '9999-12-31') : null
+    const value = last ? round(last.value) : null
     const pos: Position = {
       key,
       instrument,
@@ -116,18 +149,14 @@ export function buildPositions(data: InvestmentData): { open: Position[]; closed
 
 /**
  * Serie de la evolución: en cada fecha con alguna valoración, suma el último valor conocido
- * de cada posición que siguiera abierta ese día.
+ * (con lo metido o sacado después) de cada posición que siguiera abierta ese día.
  */
 export function buildEvolution(data: InvestmentData, broker: Broker | 'all' = 'all') {
   const ledgers = buildLedgers(data)
   const vals = data.valuations.filter((v) => broker === 'all' || v.broker === broker)
   const dates = Array.from(new Set(vals.map((v) => v.date))).sort()
-  const byKey = new Map<string, InvestmentData['valuations']>()
-  for (const v of vals) {
-    const k = positionKey(v.instrumentId, v.broker)
-    byKey.set(k, [...(byKey.get(k) ?? []), v])
-  }
-  byKey.forEach((list) => list.sort((a, b) => a.date.localeCompare(b.date)))
+  const byKey = groupByPosition(vals)
+  const opsByKey = groupByPosition(data.operations)
 
   return dates.map((date) => {
     let value = 0
@@ -135,23 +164,15 @@ export function buildEvolution(data: InvestmentData, broker: Broker | 'all' = 'a
     byKey.forEach((list, k) => {
       const closedOn = ledgers.get(k)?.closedOn
       if (closedOn && closedOn <= date && !list.some((v) => v.date === date)) return
-      let last: (typeof list)[number] | null = null
-      for (const v of list) {
-        if (v.date <= date) last = v
-        else break
-      }
-      if (!last) return
-      value += last.valueEur
-      invested += last.investedEur ?? 0
+      const state = stateAt(data, k, list, opsByKey.get(k) ?? [], date)
+      value += state.value
+      invested += state.invested
     })
     return { date, value: round(value), invested: round(invested) }
   })
 }
 
 const round = (n: number) => Math.round(n * 100) / 100
-
-const FLOW_IN: OperationType[] = ['buy', 'subscription', 'transfer_in', 'deposit']
-const FLOW_OUT: OperationType[] = ['sell', 'redemption', 'transfer_out', 'withdrawal']
 
 /** Dinero neto que entra en la cartera entre dos fechas (from excluida, to incluida). */
 export function netFlows(data: InvestmentData, from: string | null, to: string) {

@@ -4,9 +4,10 @@ import { Fragment, useMemo, useState } from 'react'
 import { Area, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { BrokerDef, Instrument, InvestmentData, KindDef, Position } from '@/lib/investments/types'
 import { buildEvolution, netFlows, positionKey, positionSeries } from '@/lib/investments/positions'
-import { buildMetrics, inDates, pointBreakdown, worstFirst, type PositionMetrics } from '@/lib/investments/analytics'
+import { buildMetrics, inDates, pointBreakdown, toGain, worstFirst, type PositionMetrics } from '@/lib/investments/analytics'
 import { useHidden } from '@/lib/investments/hidden'
 import { toIndex } from '@/lib/investments/mask'
+import { CashIncomeDetail } from './CashIncomeDetail'
 import { BrokerBadge, brokerOf, C, Card, CardTitle, DISPLAY, Empty, OP_LABEL, Pill, ToggleChip, fmtDate, fmtEur, fmtNum, fmtPct, fmtShare, fmtSigned, toneOf } from './ui'
 
 const RANGES = [
@@ -72,6 +73,8 @@ export function SummaryTab({
 }) {
   const hidden = useHidden()
   const [range, setRange] = useState<RangeKey>('all')
+  // Por defecto, la ganancia: el valor total salta cuando se mete o se saca dinero
+  const [view, setView] = useState<'gain' | 'value'>('gain')
   const [selected, setSelected] = useState<string | null>(null)
   const [sort, setSort] = useState<SortKey>('worst')
   // Quita los puntos iniciales a cero (antes de la primera compra).
@@ -82,10 +85,14 @@ export function SummaryTab({
   }, [data])
   const dates = useMemo(() => evolution.map((p) => p.date), [evolution])
   const custom = Boolean(from || to)
-  const shown = custom ? evolution.filter((p) => inDates(p.date, from, to)) : cut(evolution, range)
+  const shown = useMemo(() => (custom ? evolution.filter((p) => inDates(p.date, from, to)) : cut(evolution, range)), [custom, evolution, from, to, range])
   const rangeGain = shown.length > 1 ? shown[shown.length - 1].value - shown[0].value - netFlows(data, shown[0].date, shown[shown.length - 1].date) : null
   const total = open.reduce((s, p) => s + (p.valueEur ?? p.investedEur), 0)
-  const points = hidden ? toIndex(shown, (a, b) => netFlows(data, a, b)) : shown
+  const gainView = !hidden && view === 'gain'
+  const points = useMemo(
+    () => (hidden ? toIndex(shown, (a, b) => netFlows(data, a, b)) : gainView ? toGain(shown, data) : shown),
+    [hidden, gainView, shown, data],
+  )
   const rangePct = hidden && points.length > 1 ? points[points.length - 1].value / 100 - 1 : null
 
   const metrics = useMemo(() => buildMetrics(data, open, dates), [data, open, dates])
@@ -112,7 +119,7 @@ export function SummaryTab({
             ) : null
           }
         >
-          {hidden ? 'Evolución (índice, base 100)' : 'Evolución del valor'}
+          {hidden ? 'Evolución (índice, base 100)' : gainView ? 'Evolución de la ganancia' : 'Evolución del valor'}
         </CardTitle>
         {custom ? (
           <p className="mb-3 text-[12.5px] text-[#5E636E]">
@@ -127,18 +134,25 @@ export function SummaryTab({
             ))}
           </div>
         )}
+        {!hidden && (
+          <div className="mb-3 flex gap-2">
+            <ToggleChip active={view === 'gain'} onClick={() => setView('gain')}>Ganancia</ToggleChip>
+            <ToggleChip active={view === 'value'} onClick={() => setView('value')}>Valor total</ToggleChip>
+          </div>
+        )}
         {shown.length < 2 ? (
           <Empty>No hay suficientes fotos en estas fechas para dibujar la línea.</Empty>
         ) : (
-          <EvolutionChart points={points} height="h-64" selected={selected} onPointClick={(d) => setSelected((cur) => (cur === d ? null : d))} />
+          <EvolutionChart points={points} gain={gainView} height="h-64" selected={selected} onPointClick={(d) => setSelected((cur) => (cur === d ? null : d))} />
         )}
         <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-[#5E636E]">
           <span className="flex items-center gap-1.5">
-            <span className="h-0.5 w-4 bg-[#121418]" /> {hidden ? 'Rentabilidad' : 'Lo que vale'}
+            <span className="h-0.5 w-4 bg-[#121418]" /> {hidden ? 'Rentabilidad' : gainView ? 'Lo ganado desde el principio' : 'Lo que vale'}
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-0 w-4 border-t border-dashed border-[#5E636E]" /> {hidden ? '100 = el primer día de la gráfica' : 'Lo que hemos metido'}
+            <span className="h-0 w-4 border-t border-dashed border-[#5E636E]" /> {hidden ? '100 = el primer día de la gráfica' : gainView ? 'Ni ganar ni perder' : 'Lo que hemos metido'}
           </span>
+          {gainView && <span>Meter o sacar dinero no mueve esta línea.</span>}
           <span>Toca un punto para ver qué cambió desde el punto anterior.</span>
         </p>
         {breakdown && <Breakdown b={breakdown} onClose={() => setSelected(null)} />}
@@ -313,16 +327,22 @@ function PositionDetail({
   onShowSignals: (instrumentId: string) => void
 }) {
   const hidden = useHidden()
+  // En la cuenta remunerada lo que interesa es el interés acumulado, no el saldo
+  const isCash = p.instrument.kind === 'cash_account'
   const series = useMemo(() => {
     const points = positionSeries(data, p.key)
-    if (!hidden || points.length === 0) return points
     const own = { ...data, operations: data.operations.filter((o) => positionKey(o.instrumentId, o.broker) === p.key) }
+    if (!hidden) return isCash ? toGain(points, own) : points
+    if (points.length === 0) return points
     return toIndex(points, (a, b) => netFlows(own, a, b))
-  }, [data, p.key, hidden])
+  }, [data, p.key, hidden, isCash])
   const nSignals = data.signals.filter((s) => s.instrumentId === p.instrument.id).length
   return (
-    <div className="rounded-xl bg-[#F7F7F5] p-3">
-      {series.length >= 2 ? <EvolutionChart points={series} height="h-40" /> : <p className="text-[12.5px] text-[#5E636E]">Aún no hay suficientes fotos de esta posición.</p>}
+    // En el móvil la tabla es más ancha que la pantalla: el detalle se queda fijo y del ancho visible
+    <div className="sticky left-4 w-[calc(100vw-66px)] rounded-xl bg-[#F7F7F5] p-3 sm:left-5 sm:w-[calc(100vw-90px)] md:static md:w-auto">
+      {isCash && !hidden && series.length >= 2 && <p className="mb-1 text-[12px] text-[#5E636E]">Intereses acumulados</p>}
+      {series.length >= 2 ? <EvolutionChart points={series} gain={isCash && !hidden} height="h-40" /> : <p className="text-[12.5px] text-[#5E636E]">Aún no hay suficientes fotos de esta posición.</p>}
+      {isCash && <CashIncomeDetail data={data} position={p} />}
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[#3A3F48]">
         <BrokerBadge broker={brokerOf(data.brokers, p.broker)} />
         {!hidden && p.quantity != null && p.quantity > 0 && <span>{fmtNum(p.quantity)} títulos</span>}
@@ -429,8 +449,8 @@ function Breakdown({ b, onClose }: { b: ReturnType<typeof pointBreakdown>; onClo
         </div>
       ) : (
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <MiniStat label={b.prev ? `Cambio desde el ${fmtDate(b.prev, { day: 'numeric', month: 'short' })}` : 'Cambio'} value={fmtSigned(b.total - b.prevTotal)} color={toneOf(b.total - b.prevTotal)} />
-        <MiniStat label="De eso, dinero nuevo metido" value={fmtSigned(b.flows)} />
+        <MiniStat label={b.prev ? `Cambio desde el ${fmtDate(b.prev, { day: 'numeric', month: 'short' })}` : 'Cambio'} value={fmtSigned(b.total - b.prevTotal)} />
+        <MiniStat label={b.flows < 0 ? 'De eso, dinero que sacaste' : 'De eso, dinero nuevo metido'} value={fmtSigned(b.flows)} />
         <MiniStat label="De eso, por subidas o bajadas" value={fmtSigned(b.market)} color={toneOf(b.market)} />
         <MiniStat label="Ganancia acumulada (vs. todo lo metido)" value={fmtSigned(vsInvested)} color={toneOf(vsInvested)} sub={b.invested > 0 ? fmtPct(vsInvested / b.invested) : undefined} />
       </div>
@@ -467,7 +487,7 @@ function Breakdown({ b, onClose }: { b: ReturnType<typeof pointBreakdown>; onClo
                   <td className="py-1.5 text-right" style={{ fontFamily: DISPLAY }}>{hidden ? fmtShare(b.total > 0 ? r.value / b.total : null) : fmtEur(r.value)}</td>
                   <td className="py-1.5 text-right" style={{ color: toneOf(r.market) }}>
                     {hidden ? fmtPct(marketPct(r, r.prevValue)) : fmtSigned(r.market)}
-                    {!hidden && r.flows !== 0 && <span className="text-[#5E636E]"> (además metiste {fmtEur(r.flows)})</span>}
+                    {!hidden && r.flows !== 0 && <span className="text-[#5E636E]"> (además {r.flows > 0 ? 'metiste' : 'sacaste'} {fmtEur(Math.abs(r.flows))})</span>}
                   </td>
                   <td className="py-1.5 text-right" style={{ color: toneOf(vsInv) }}>
                     {vsInv == null ? '—' : hidden ? fmtPct(vsInv / r.invested) : `${fmtSigned(vsInv)} · ${fmtPct(vsInv / r.invested)}`}
@@ -494,17 +514,20 @@ function MiniStat({ label, value, color, sub }: { label: string; value: string; 
 
 export function EvolutionChart({
   points,
+  gain = false,
   height = 'h-56',
   selected = null,
   onPointClick,
 }: {
   points: Point[]
+  /** Los puntos son ganancia acumulada, no valor */
+  gain?: boolean
   height?: string
   selected?: string | null
   onPointClick?: (date: string) => void
 }) {
   const hidden = useHidden()
-  const min = Math.min(...points.map((p) => Math.min(p.value, p.invested || p.value)))
+  const min = Math.min(...points.map((p) => Math.min(p.value, gain ? 0 : p.invested || p.value)))
   const max = Math.max(...points.map((p) => Math.max(p.value, p.invested)))
   const pad = (max - min) * 0.12 || max * 0.02
   const id = useMemo(() => `invFill${Math.random().toString(36).slice(2, 8)}`, [])
@@ -540,7 +563,7 @@ export function EvolutionChart({
           />
           <YAxis
             domain={[Math.floor(min - pad), Math.ceil(max + pad)]}
-            tickFormatter={(v) => (max >= 10000 ? `${Math.round(v / 1000)}k` : `${Math.round(v)}`)}
+            tickFormatter={(v) => (max >= 10000 ? `${(v / 1000).toLocaleString('es-ES', { maximumFractionDigits: gain ? 1 : 0 })}k` : `${Math.round(v)}`)}
             tick={{ fontSize: 11, fill: C.muted }}
             axisLine={false}
             tickLine={false}
@@ -552,14 +575,18 @@ export function EvolutionChart({
                 ? name === 'value'
                   ? [`${Number(v).toLocaleString('es-ES', { maximumFractionDigits: 1 })} (${fmtPct(Number(v) / 100 - 1)})`, 'Índice']
                   : ['100', 'Inicio']
-                : [fmtEur(Number(v)), name === 'value' ? 'Valor' : 'Metido']
+                : [fmtEur(Number(v)), name === 'value' ? (gain ? 'Ganancia' : 'Valor') : 'Metido']
             }
             labelFormatter={(d) => fmtDate(dayOf(d))}
             contentStyle={{ borderRadius: 12, border: '1px solid rgba(18,20,24,0.1)', fontSize: 12 }}
           />
           {selected && <ReferenceLine x={Date.parse(`${selected}T12:00:00Z`)} stroke={C.ink} strokeDasharray="2 3" />}
           <Area type="monotone" dataKey="value" stroke={C.ink} strokeWidth={2} fill={`url(#${id})`} activeDot={{ r: 5 }} />
-          <Line type="stepAfter" dataKey="invested" stroke={C.muted} strokeDasharray="4 4" dot={false} strokeWidth={1.5} />
+          {gain ? (
+            <ReferenceLine y={0} stroke={C.muted} strokeDasharray="4 4" strokeWidth={1.5} />
+          ) : (
+            <Line type="stepAfter" dataKey="invested" stroke={C.muted} strokeDasharray="4 4" dot={false} strokeWidth={1.5} />
+          )}
         </ComposedChart>
       </ResponsiveContainer>
     </div>
