@@ -97,13 +97,6 @@ export function PrivateTab({ data, userId, readOnly = false, onEditOperation }: 
               ))}
             </ul>
           )}
-          {!readOnly && (
-            <p className="mt-2 text-[12px] text-[#5E636E]">
-              ¿Acciones que no vienen de tus opciones?{' '}
-              <button type="button" className="underline" onClick={() => openForm('buy')}>Apuntar compra</button> o{' '}
-              <button type="button" className="underline" onClick={() => openForm('sell')}>venta</button>
-            </p>
-          )}
         </Card>
 
         <div className="flex flex-col gap-4">
