@@ -5,6 +5,7 @@ import type { InvestmentData, Operation, PrivateEvent } from '@/lib/investments/
 import { nativePrice, privateSummary, type GrantStatus, type Purchase } from '@/lib/investments/private'
 import { useHidden } from '@/lib/investments/hidden'
 import { FORM_LABEL, PrivateForm, PurchaseForm, type FormKind } from './PrivateForms'
+import { UnlockPlanCard } from './UnlockPlanCard'
 import { C, Card, CardTitle, DISPLAY, Empty, Pill, ToggleChip, fmtDate, fmtEur, fmtNum, fmtPct, fmtShare, fmtSigned, toneOf } from './ui'
 
 const fmtMoney = (n: number | null | undefined, currency = 'EUR') =>
@@ -92,6 +93,8 @@ export function PrivateTab({ data, userId, readOnly = false, onEditOperation }: 
           </div>
         )}
       </Card>
+
+      {!hidden && s.grants.length > 0 && <UnlockPlanCard summary={s} priceLabel={fmtMoney(s.lastPrice ?? s.price, s.lastPrice != null ? s.currency : 'EUR')} />}
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <Card>

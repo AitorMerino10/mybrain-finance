@@ -216,3 +216,51 @@ export function holdingAt(ops: HoldingOp[], date: string): { quantity: number; i
   }
   return { quantity, investedEur: round(investedEur) }
 }
+
+export type UnlockPoint = {
+  /** AAAA-MM, o 'now' para lo que ya se puede comprar hoy */
+  key: string
+  shares: number
+  costEur: number
+  valueEur: number
+  gainEur: number
+  /** Todas las acciones a esa fecha, contando las que ya se tienen y comprando todo lo que se va desbloqueando */
+  total: { shares: number; costEur: number; valueEur: number; gainEur: number }
+}
+
+/** Mes a mes: qué se desbloquea, cuánto costaría comprarlo y cuánto valdría al último precio conocido. */
+export function unlockPlan(s: PrivateSummary, today = new Date().toISOString().slice(0, 10)): UnlockPoint[] {
+  const price = s.price
+  const grants = s.grants.filter((g) => g.strikeEur != null)
+  if (price == null || s.missingQty || grants.length < s.grants.length) return []
+  const points: UnlockPoint[] = []
+  let total = { shares: s.held, costEur: s.cost }
+  const push = (key: string, counts: number[]) => {
+    const shares = counts.reduce((a, n) => a + n, 0)
+    const costEur = counts.reduce((a, n, i) => a + n * grants[i].strikeEur!, 0)
+    if (shares > 0) total = { shares: total.shares + shares, costEur: total.costEur + costEur }
+    points.push({
+      key,
+      shares,
+      costEur,
+      valueEur: shares * price,
+      gainEur: shares * price - costEur,
+      total: { ...total, valueEur: total.shares * price, gainEur: total.shares * price - total.costEur },
+    })
+  }
+  if (s.available > 0) push('now', grants.map((g) => g.available))
+
+  const last = grants.map((g) => (g.locked > 0 ? g.end : null)).filter((d): d is string => Boolean(d)).sort().pop()
+  const monthStart = `${today.slice(0, 7)}-01`
+  let before = grants.map((g) => Math.max(g.vested, g.bought))
+  for (let m = 0; last && addMonths(monthStart, m) <= last; m++) {
+    const month = addMonths(monthStart, m)
+    const monthEnd = new Date(Date.parse(`${addMonths(month, 1)}T12:00:00Z`) - 86400000).toISOString().slice(0, 10)
+    const after = grants.map((g, i) => Math.max(before[i], vestedAt(g.grant, monthEnd)))
+    const counts = after.map((n, i) => n - before[i])
+    before = after
+    // El mes en curso solo sale si aún queda algo por desbloquear
+    if (m > 0 || counts.some((n) => n > 0)) push(month.slice(0, 7), counts)
+  }
+  return points
+}
