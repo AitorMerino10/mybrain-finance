@@ -22,12 +22,16 @@ export type DailyRow = {
   source: string
 }
 
+export type CompanyPrice = { date: string; price: number; currency: string }
+
 export type DailyInput = {
   instruments: InvestmentData['instruments']
   operations: Operation[]
   saved: SavedValuation[]
   /** Precios y código usado, por instrumento */
   prices: Map<string, PriceSeries & { symbol: string }>
+  /** Empresas no cotizadas: valoraciones apuntadas a mano, por instrumento */
+  companyPrices?: Map<string, CompanyPrice[]>
   /** Cuántas unidades de cada divisa vale un euro */
   fx: Map<string, PriceSeries>
   /** Primer día que se recalcula y último día posible (AAAA-MM-DD) */
@@ -46,7 +50,7 @@ const nextDay = (d: string) => new Date(Date.parse(`${d}T12:00:00Z`) + 86400000)
  * - Acciones y ETFs: títulos × cierre, en euros con el cambio de ese día.
  * - Fondos (no sabemos las participaciones): se parte del último valor conocido y se mueve con su valor liquidativo.
  * - Cuenta remunerada: último saldo + ingresos − retiradas + interés anual repartido por días.
- * - No cotizadas: no se tocan.
+ * - No cotizadas: acciones × última valoración apuntada, en euros con el cambio de ese día. Sin valoración no se tocan.
  * Cada posición solo tiene fila los días que tiene precio; las pantallas usan el último valor conocido.
  */
 export function computeDailyValues(input: DailyInput): { rows: DailyRow[]; stale: Array<{ instrumentId: string; broker: string; date: string }>; warnings: string[] } {
@@ -74,7 +78,9 @@ export function computeDailyValues(input: DailyInput): { rows: DailyRow[]; stale
   for (const key of keys) {
     const [instrumentId, broker] = key.split('|')
     const instrument = instruments.get(instrumentId)
-    if (!instrument || instrument.isWatchlist || instrument.kind === 'unlisted') continue
+    if (!instrument || instrument.isWatchlist) continue
+    const companyPrices = input.companyPrices?.get(instrumentId) ?? []
+    if (instrument.kind === 'unlisted' && companyPrices.length === 0) continue
 
     const saved = input.saved.filter((v) => positionKey(v.instrumentId, v.broker) === key).sort((a, b) => a.date.localeCompare(b.date))
     // Punto de partida: lo último guardado a mano o de un extracto, o lo automático ya cerrado
@@ -104,6 +110,15 @@ export function computeDailyValues(input: DailyInput): { rows: DailyRow[]; stale
             add(day, Math.max(0, balance), { quantity: null, price: null, currency: null, source: `${AUTO_SOURCE} · saldo con ingresos y retiradas, ${how}` })
           }
         }
+      }
+    } else if (instrument.kind === 'unlisted') {
+      const ordered = [...companyPrices].sort((a, b) => a.date.localeCompare(b.date))
+      for (const day of Array.from(marketDays).sort()) {
+        const last = ordered.filter((p) => p.date <= day).pop()
+        const quantity = ledgerAt(key, day)?.quantity
+        if (!last || !quantity) continue
+        const rate = last.currency === 'EUR' ? 1 : input.fx.get(last.currency)?.closes.filter((c) => c.date <= day).pop()?.close
+        if (rate) add(day, (quantity * last.price) / rate, { quantity, price: last.price, currency: last.currency, source: `${AUTO_SOURCE} · última valoración de la empresa` })
       }
     } else {
       const series = input.prices.get(instrumentId)
