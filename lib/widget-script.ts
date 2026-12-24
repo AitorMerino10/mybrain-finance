@@ -117,8 +117,8 @@ function lockRectangular(w, s, stale) {
 }
 
 function lockInline(w, s) {
-  const left = s.left >= 0 ? "Quedan " + euros(s.left) : "Pasado " + euros(-s.left)
-  w.addText(left + " · " + pct(s) + "%")
+  const left = s.left >= 0 ? "quedan " + euros(s.left) : "pasado " + euros(-s.left)
+  w.addText(euros(s.spent) + " · " + left)
 }
 
 // Pantalla de inicio: gris plateado, tinta casi negra (la de la app) y el estado en un color sobrio
@@ -160,8 +160,9 @@ function home(w, s, family, stale) {
   const summary = (stack, width, heroSize) => {
     text(stack, "Mes de " + s.monthName + (stale ? " ⚠︎" : ""), Font.mediumSystemFont(13), SOFT)
     stack.addSpacer(2)
-    text(stack, s.left >= 0 ? euros(s.left) : "−" + euros(-s.left), Font.boldRoundedSystemFont(heroSize), INK, { scale: 0.6 })
-    text(stack, (s.left >= 0 ? "quedan de " : "por encima de ") + euros(s.budget), Font.systemFont(13), SOFT, { scale: 0.8 })
+    // En grande lo gastado; debajo, en pequeño, lo que queda hasta el límite (o cuánto te has pasado)
+    text(stack, euros(s.spent), Font.boldRoundedSystemFont(heroSize), INK, { scale: 0.6 })
+    text(stack, s.left >= 0 ? "quedan " + euros(s.left) + " de " + euros(s.budget) : "te has pasado " + euros(-s.left), Font.systemFont(13), s.left >= 0 ? SOFT : STATUS_INK.over, { scale: 0.7 })
     stack.addSpacer(8)
     const bar = stack.addImage(barImage(s, width, 8, INK, TRACK, MARK))
     bar.imageSize = new Size(width, 14)
