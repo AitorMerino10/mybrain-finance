@@ -57,18 +57,12 @@ export async function middleware(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname
   
-  // Logging para debugging
-  console.log('🔵 Middleware ejecutado para:', pathname)
-  const cookieNames = request.cookies.getAll().map(c => c.name)
-  console.log('🔵 Cookies disponibles:', cookieNames)
 
   const {
     data: { user },
     error: userError,
   } = await supabase.auth.getUser()
 
-  console.log('🔵 Usuario encontrado:', !!user)
-  console.log('🔵 Error al obtener usuario:', userError?.message)
 
   // Excluir el callback de autenticación - debe procesarse sin interferencia
   if (pathname.startsWith('/auth/callback')) {
@@ -78,13 +72,11 @@ export async function middleware(request: NextRequest) {
   // Proteger la ruta /dashboard
   if (pathname.startsWith('/dashboard')) {
     if (!user) {
-      console.log('❌ Usuario no autenticado, redirigiendo a login')
       const url = request.nextUrl.clone()
       url.pathname = '/login'
       return NextResponse.redirect(url)
     }
 
-    console.log('✅ Usuario autenticado:', user.id)
 
     // Verificar si el usuario tiene una familia asociada
     const { data: userFamily, error } = await supabase
@@ -94,12 +86,9 @@ export async function middleware(request: NextRequest) {
       .limit(1)
       .maybeSingle()
 
-    console.log('🔵 Familia encontrada:', !!userFamily)
-    console.log('🔵 Error al buscar familia:', error?.message)
 
     // Si hay error (que no sea "no encontrado") o no hay familia, redirigir
     if ((error && error.code !== 'PGRST116') || !userFamily) {
-      console.log('⚠️ Usuario sin familia, redirigiendo a unauthorized')
       const url = request.nextUrl.clone()
       url.pathname = '/unauthorized'
       return NextResponse.redirect(url)

@@ -3,9 +3,13 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import type { Database } from '@/types/supabase'
 import { APP_ADMIN_ID, APP_ADMIN_EMAIL } from '@/lib/admin'
+import { requireAppAdmin } from '@/lib/api-auth'
 
 export async function GET(request: NextRequest) {
   try {
+    const auth = await requireAppAdmin()
+    if (auth.error) return auth.error
+
     // Verificar que tenemos la clave de servicio
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
     if (!serviceRoleKey) {
