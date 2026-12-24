@@ -20,7 +20,7 @@ import { CaptureSheet, type ValuationEdit } from './CaptureSheet'
 import { InstrumentSheet } from './InstrumentSheet'
 import { PrivateTab } from './PrivateTab'
 import { SettingsTab } from './SettingsTab'
-import { DEFAULT_FILTERS, filterData, type Filters } from '@/lib/investments/analytics'
+import { DEFAULT_FILTERS, filterData, isMarketKind, MARKET_GROUP, type Filters } from '@/lib/investments/analytics'
 import { HiddenProvider, useHiddenState } from '@/lib/investments/hidden'
 import { maskData } from '@/lib/investments/mask'
 import { HiddenToggle } from './HiddenMode'
@@ -112,6 +112,8 @@ export default function InvestmentsClient({
   const value = open.reduce((s, p) => s + (p.valueEur ?? p.investedEur), 0)
   const periods = useMemo(() => buildPeriods(view, buildEvolution(view)), [view])
   const groups = data.kinds.filter((k) => data.instruments.some((i) => !i.isWatchlist && i.kindId === k.id))
+  // «Solo bolsa» solo tiene sentido si hay algo dentro y algo fuera
+  const canPickMarket = groups.some((k) => isMarketKind(k.base)) && groups.some((k) => !isMarketKind(k.base))
   const unlisted = data.instruments.filter((i) => i.kind === 'unlisted' && !i.isWatchlist)
   const privateLabel = unlisted.length === 1 ? unlisted[0].name : 'No cotizadas'
   const setFilter = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }))
@@ -165,7 +167,7 @@ export default function InvestmentsClient({
   const signalsInstrument = signalsFor ? data.instruments.find((i) => i.id === signalsFor) : undefined
 
   const allTime = periods.find((p) => p.key === 'all')
-  const groupName = filters.group === 'all' ? 'todo' : data.kinds.find((k) => k.id === filters.group)?.name
+  const groupName = filters.group === 'all' ? 'todo' : filters.group === MARKET_GROUP ? 'solo bolsa' : data.kinds.find((k) => k.id === filters.group)?.name
 
   return (
     <SectionRefreshProvider value={refresher}>
@@ -232,13 +234,17 @@ export default function InvestmentsClient({
         {showFilters && (
           <div className="flex flex-col gap-2 rounded-2xl bg-white p-3">
             <div className="flex gap-2 overflow-x-auto pb-1">
-              <ToggleChip active={filters.scope === 'current'} onClick={() => setFilter({ scope: 'current' })}>Solo lo que tengo hoy</ToggleChip>
-              <ToggleChip active={filters.scope === 'all'} onClick={() => setFilter({ scope: 'all' })}>Incluir lo ya vendido</ToggleChip>
-              <span className="mx-1 w-px shrink-0 bg-[rgba(18,20,24,0.12)]" />
-              <ToggleChip active={filters.group === 'all'} onClick={() => setFilter({ group: 'all' })}>Todos los tipos</ToggleChip>
+              <ToggleChip active={filters.group === 'all'} onClick={() => setFilter({ group: 'all' })}>Todo</ToggleChip>
+              {canPickMarket && (
+                <ToggleChip active={filters.group === MARKET_GROUP} onClick={() => setFilter({ group: MARKET_GROUP })}>Solo bolsa</ToggleChip>
+              )}
               {groups.map((g) => (
                 <ToggleChip key={g.id} active={filters.group === g.id} onClick={() => setFilter({ group: g.id })}>{g.name}</ToggleChip>
               ))}
+            </div>
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              <ToggleChip active={filters.scope === 'current'} onClick={() => setFilter({ scope: 'current' })}>Solo lo que tengo hoy</ToggleChip>
+              <ToggleChip active={filters.scope === 'all'} onClick={() => setFilter({ scope: 'all' })}>Incluir lo ya vendido</ToggleChip>
             </div>
             <div className="grid grid-cols-2 items-end gap-2 text-[12px] text-[#5E636E] sm:flex sm:flex-wrap sm:items-center sm:text-[12.5px]">
               <label className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">

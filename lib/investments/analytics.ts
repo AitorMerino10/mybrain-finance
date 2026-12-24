@@ -1,8 +1,11 @@
-import type { InvestmentData, OperationType, Position } from './types'
+import type { Instrument, InstrumentKind, InvestmentData, OperationType, Position } from './types'
 import { buildLedgers, groupByPosition, netFlows, positionKey, stateAt, weekBefore } from './positions'
 
 export type Scope = 'current' | 'all'
 export type Filters = { group: string; scope: Scope; from: string; to: string }
+/** Filtro «Solo bolsa»: acciones y fondos, sin empresas no cotizadas ni cuentas remuneradas. */
+export const MARKET_GROUP = 'market'
+export const isMarketKind = (base: InstrumentKind) => base !== 'unlisted' && base !== 'cash_account'
 export const DEFAULT_FILTERS: Filters = { group: 'all', scope: 'current', from: '', to: '' }
 
 /**
@@ -10,16 +13,16 @@ export const DEFAULT_FILTERS: Filters = { group: 'all', scope: 'current', from: 
  * Las fechas se aplican después, sobre la serie y el histórico.
  */
 export function filterData(data: InvestmentData, filters: Filters, openKeys: Set<string>): InvestmentData {
-  // filters.group es el id del tipo de inversión del usuario, o 'all'
-  const kindId = filters.group === 'all' ? null : filters.group
+  // filters.group es el id del tipo de inversión del usuario, 'all' o MARKET_GROUP
+  const inGroup = (i: Instrument) => filters.group === 'all' || (filters.group === MARKET_GROUP ? isMarketKind(i.kind) : i.kindId === filters.group)
   const keep = (instrumentId: string, broker: string) => {
     const inst = data.instruments.find((i) => i.id === instrumentId)
     if (!inst) return false
-    if (kindId && inst.kindId !== kindId) return false
+    if (!inGroup(inst)) return false
     if (filters.scope === 'current' && !openKeys.has(`${instrumentId}|${broker}`)) return false
     return true
   }
-  const instruments = data.instruments.filter((i) => !kindId || i.kindId === kindId)
+  const instruments = data.instruments.filter(inGroup)
   return {
     ...data,
     instruments,
