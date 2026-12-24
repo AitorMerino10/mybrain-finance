@@ -1,5 +1,5 @@
 import type { InvestmentData, OperationType, Position } from './types'
-import { buildLedgers, positionKey, weekBefore } from './positions'
+import { buildLedgers, groupByPosition, netFlows, positionKey, stateAt, weekBefore } from './positions'
 
 export type Scope = 'current' | 'all'
 export type Filters = { group: string; scope: Scope; from: string; to: string }
@@ -63,33 +63,17 @@ export type PositionMetrics = {
 /** Herramientas para leer el valor de una posición en una fecha. */
 export function makeValueReader(data: InvestmentData) {
   const ledgers = buildLedgers(data)
-  const byKey = new Map<string, InvestmentData['valuations']>()
-  for (const v of data.valuations) {
-    const k = positionKey(v.instrumentId, v.broker)
-    byKey.set(k, [...(byKey.get(k) ?? []), v])
-  }
-  byKey.forEach((list) => list.sort((a, b) => a.date.localeCompare(b.date)))
+  const byKey = groupByPosition(data.valuations)
+  const opsByKey = groupByPosition(data.operations)
+  const state = (key: string, date: string) => stateAt(data, key, byKey.get(key) ?? [], opsByKey.get(key) ?? [], date)
 
   const valueAt = (key: string, date: string) => {
     const list = byKey.get(key) ?? []
     const closedOn = ledgers.get(key)?.closedOn
     if (closedOn && closedOn <= date && !list.some((v) => v.date === date)) return 0
-    let last: (typeof list)[number] | null = null
-    for (const v of list) {
-      if (v.date <= date) last = v
-      else break
-    }
-    return last?.valueEur ?? 0
+    return state(key, date).value
   }
-  const investedAt = (key: string, date: string) => {
-    const list = byKey.get(key) ?? []
-    let last: (typeof list)[number] | null = null
-    for (const v of list) {
-      if (v.date <= date) last = v
-      else break
-    }
-    return last?.investedEur ?? 0
-  }
+  const investedAt = (key: string, date: string) => state(key, date).invested
   const flows = (key: string, from: string | null, to: string) =>
     data.operations.reduce((s, o) => {
       if (positionKey(o.instrumentId, o.broker) !== key) return s
@@ -139,6 +123,11 @@ export function worstFirst(a: PositionMetrics, b: PositionMetrics) {
     if (Math.abs(x - y) > 1e-9) return x - y
   }
   return 0
+}
+
+/** La serie en ganancia acumulada: lo que vale menos lo que hemos metido (neto) hasta ese día. Meter o sacar dinero no la mueve. */
+export function toGain<P extends { date: string; value: number }>(points: P[], data: InvestmentData) {
+  return points.map((p) => ({ ...p, value: round(p.value - netFlows(data, null, p.date)), invested: 0 }))
 }
 
 export type BreakdownRow = { key: string; name: string; value: number; prevValue: number; flows: number; market: number; invested: number }
