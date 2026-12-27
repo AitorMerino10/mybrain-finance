@@ -63,7 +63,7 @@ export default function MonthInput({
     onChange(next)
   }
 
-  const selectClass = `${className} !w-auto min-w-0 flex-1`
+  const selectClass = `${className} !w-auto min-w-0 flex-auto`
 
   return (
     <span className="flex gap-2">
