@@ -40,6 +40,7 @@ import {
   type GoalStatus,
   type SpendingGoal,
 } from '@/lib/goals'
+import MonthInput from '@/components/MonthInput'
 
 type GoalForm = {
   id: string | null
@@ -593,19 +594,17 @@ export default function GoalsManager({
               <div>
                 <span className="block text-sm font-medium text-gray-700">Periodo de seguimiento</span>
                 <div className="mt-1 flex flex-wrap items-center gap-3">
-                  <input
-                    type="month"
+                  <MonthInput
                     value={form.startMonth}
                     max={form.endMonth}
-                    onChange={(event) => event.target.value && setForm({ ...form, startMonth: event.target.value })}
+                    onChange={(month) => setForm({ ...form, startMonth: month })}
                     className={`${inputClass} w-44`}
                   />
                   <span className="text-gray-400">→</span>
-                  <input
-                    type="month"
+                  <MonthInput
                     value={form.endMonth}
                     min={form.startMonth}
-                    onChange={(event) => event.target.value && setForm({ ...form, endMonth: event.target.value })}
+                    onChange={(month) => setForm({ ...form, endMonth: month })}
                     className={`${inputClass} w-44`}
                   />
                 </div>

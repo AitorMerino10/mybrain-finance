@@ -1,6 +1,7 @@
 'use client'
 
 import { lastCompleteMonths } from '@/lib/budget-calculator'
+import MonthInput from '@/components/MonthInput'
 
 const inputClass =
   'rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:border-[#0d9488] focus:outline-none focus:ring-2 focus:ring-[#90EBD6]'
@@ -30,19 +31,17 @@ export default function PeriodSelector({
   return (
     <div>
       <div className="flex flex-wrap items-center gap-3">
-        <input
-          type="month"
+        <MonthInput
           value={from}
           max={to}
-          onChange={(event) => event.target.value && onChange(event.target.value, to)}
+          onChange={(month) => onChange(month, to)}
           className={`${inputClass} w-40`}
         />
         <span className="text-gray-400">→</span>
-        <input
-          type="month"
+        <MonthInput
           value={to}
           min={from}
-          onChange={(event) => event.target.value && onChange(from, event.target.value)}
+          onChange={(month) => onChange(from, month)}
           className={`${inputClass} w-40`}
         />
         <span className="text-sm text-gray-500">{monthsCount} meses</span>

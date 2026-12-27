@@ -21,6 +21,7 @@ import {
   type RecurringCandidate,
   type RecurringExpense,
 } from '@/lib/recurring'
+import MonthInput from '@/components/MonthInput'
 
 type FormState = {
   id: string | null
@@ -380,11 +381,10 @@ export default function RecurringSettings({ idFamily, idUser }: { idFamily: stri
             </label>
             <label className="block">
               <span className="mb-1 block text-xs font-medium text-gray-600">{form.every === 1 ? 'Empieza en' : 'Primer cobro en'}</span>
-              <input
-                type="month"
+              <MonthInput
                 className={inputClass}
                 value={form.startMonth}
-                onChange={(event) => event.target.value && setForm({ ...form, startMonth: event.target.value })}
+                onChange={(month) => setForm({ ...form, startMonth: month })}
               />
             </label>
             <label className="block">

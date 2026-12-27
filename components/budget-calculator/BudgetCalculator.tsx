@@ -60,6 +60,7 @@ import IncomeHistory from './IncomeHistory'
 import { buildBreakdownCategories } from './MonthlyBreakdown'
 import SummaryPanel, { SavingsControls, type SavingsMode } from './SummaryPanel'
 import { Collapsible, StepIntro } from './guide'
+import MonthInput from '@/components/MonthInput'
 
 type IncomeItem = { id: string; name: string; amount: string; months: string }
 const STEPS = [
@@ -1087,20 +1088,19 @@ export default function BudgetCalculator({
             <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
               <div>
                 <label className="mb-0.5 block text-xs font-medium text-gray-500">Desde</label>
-                <input
-                  type="month"
+                <MonthInput
                   value={startMonth}
-                  onChange={(event) => event.target.value && setStartMonth(event.target.value)}
+                  onChange={setStartMonth}
                   className={`${inputClass} w-40 !py-1.5`}
                 />
               </div>
               <div>
                 <label className="mb-0.5 block text-xs font-medium text-gray-500">Hasta (opcional)</label>
-                <input
-                  type="month"
+                <MonthInput
                   min={startMonth}
+                  optional
                   value={endMonth}
-                  onChange={(event) => setEndMonth(event.target.value)}
+                  onChange={setEndMonth}
                   className={`${inputClass} w-40 !py-1.5`}
                 />
               </div>
@@ -1626,21 +1626,20 @@ export default function BudgetCalculator({
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium text-gray-500">Vigente desde</label>
-                <input
-                  type="month"
+                <MonthInput
                   value={startMonth}
-                  onChange={(event) => event.target.value && setStartMonth(event.target.value)}
+                  onChange={setStartMonth}
                   className={`${inputClass} w-48`}
                 />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-gray-500">Fecha límite (último mes vigente, opcional)</label>
                 <div className="flex flex-wrap items-center gap-2">
-                  <input
-                    type="month"
+                  <MonthInput
                     min={startMonth}
+                    optional
                     value={endMonth}
-                    onChange={(event) => setEndMonth(event.target.value)}
+                    onChange={setEndMonth}
                     className={`${inputClass} w-48`}
                   />
                   {endMonth && (
