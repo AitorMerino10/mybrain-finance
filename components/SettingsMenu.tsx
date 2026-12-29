@@ -35,6 +35,7 @@ export default function SettingsMenu({
             <li key={item.key}>
               <Link
                 href={item.href}
+                data-tour={`menu-${item.key}`}
                 aria-current={isActive ? 'page' : undefined}
                 className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${
                   isActive

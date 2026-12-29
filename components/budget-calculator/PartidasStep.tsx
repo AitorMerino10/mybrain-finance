@@ -242,6 +242,7 @@ export default function PartidasStep({
             event.preventDefault()
             submit()
           }}
+          data-tour="nueva-partida"
           className="flex flex-wrap items-center gap-2 border-b border-gray-100 bg-[#90EBD6]/15 px-3 py-2.5"
         >
           <input

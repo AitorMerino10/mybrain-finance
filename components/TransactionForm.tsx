@@ -676,7 +676,7 @@ export default function TransactionForm({
         )}
 
         {/* Campo de importe destacado */}
-        <div className="space-y-2">
+        <div className="space-y-2" data-tour="importe">
           <label
             htmlFor="amount"
             className="block text-sm font-semibold text-gray-700"
@@ -790,7 +790,7 @@ export default function TransactionForm({
         )}
 
         {/* Categoría con icono */}
-        <div className="space-y-2">
+        <div className="space-y-2" data-tour="vertical">
           <label
             htmlFor="category"
             className="flex items-center gap-2 text-sm font-semibold text-gray-700"
@@ -843,7 +843,7 @@ export default function TransactionForm({
         </div>
 
         {formData.id_category && (
-          <div className="space-y-2">
+          <div className="space-y-2" data-tour="subvertical">
             <label
               htmlFor="subcategory"
               className="flex items-center gap-2 text-sm font-semibold text-gray-700"
@@ -1074,7 +1074,7 @@ export default function TransactionForm({
           </div>
         </div>
 
-        <div>
+        <div data-tour="tag">
           <label
             htmlFor="tag"
             className="flex items-center gap-2 text-sm font-medium text-gray-700"
@@ -1169,14 +1169,16 @@ export default function TransactionForm({
         )}
 
         {/* Lugar */}
-        <PlacePicker
-          value={place}
-          onChange={setPlace}
-          disabled={loading}
-          usualPlaces={usualPlaces.places}
-          usualScope={usualPlaces.scope}
-          knownPlaces={usualPlaces.knownPlaces}
-        />
+        <div data-tour="lugar">
+          <PlacePicker
+            value={place}
+            onChange={setPlace}
+            disabled={loading}
+            usualPlaces={usualPlaces.places}
+            usualScope={usualPlaces.scope}
+            knownPlaces={usualPlaces.knownPlaces}
+          />
+        </div>
 
         {/* Comentarios */}
         <div className="space-y-2">

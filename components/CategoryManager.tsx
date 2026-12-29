@@ -162,6 +162,7 @@ function VerticalCard({
             <button
               type="button"
               onClick={() => setAdding(true)}
+              data-tour="nueva-subvertical"
               aria-label={`Añadir subvertical a ${category.ds_category}`}
               className="min-h-[36px] rounded-full border border-dashed border-[#0d9488]/60 px-3 text-xs font-semibold text-[#0d9488] hover:bg-[#90EBD6]/20"
             >
