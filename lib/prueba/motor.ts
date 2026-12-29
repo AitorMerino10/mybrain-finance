@@ -12,6 +12,7 @@ const tables = schema as unknown as Record<string, { cols: string[]; fk: Record<
 export const PRUEBA_USER = '11111111-1111-4111-8111-111111111111'
 export const PRUEBA_FAMILY = '22222222-2222-4222-8222-222222222222'
 const KEY = 'mybrain:prueba'
+const META = 'mybrain:prueba-cuenta'
 const ORIGIN_DATE = '2026-01-01T00:00:00.000Z'
 
 const PK: Record<string, string[]> = {
@@ -330,7 +331,14 @@ export const pruebaFetch: typeof fetch = async (input, init) => {
   const url = new URL(request ? request.url : String(input))
   const method = (init?.method ?? request?.method ?? 'GET').toUpperCase()
   try {
-    if (url.pathname.startsWith('/auth/v1/user')) return json(USER)
+    if (url.pathname.startsWith('/auth/v1/user')) {
+      const saved = typeof window === 'undefined' ? {} : JSON.parse(localStorage.getItem(META) ?? '{}')
+      if (method === 'PUT') {
+        Object.assign(saved, JSON.parse(String(init?.body ?? '{}')).data)
+        localStorage.setItem(META, JSON.stringify(saved))
+      }
+      return json({ ...USER, user_metadata: { ...USER.user_metadata, ...saved } })
+    }
     if (url.pathname.startsWith('/auth/v1/')) return json({})
     if (url.pathname.startsWith('/rest/v1/rpc/')) return json(null)
     if (url.pathname.startsWith('/rest/v1/')) {
@@ -404,6 +412,8 @@ async function analyticsRoute(body: any): Promise<Response> {
 export function installPrueba() {
   if (typeof window === 'undefined' || (window as any).__prueba) return
   ;(window as any).__prueba = true
+  // Sesión inventada también en el navegador, para que se guarde lo que va en la cuenta
+  document.cookie = `sb-prueba-auth-token=${pruebaSession()}; path=/; max-age=86400; samesite=lax`
   const original = window.fetch.bind(window)
   window.fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input), window.location.origin)
