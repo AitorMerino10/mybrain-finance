@@ -150,14 +150,37 @@ function storeLocal(idUser: string, progress: GuideProgress): void {
   }
 }
 
+let pendingWrite: Promise<void> = Promise.resolve()
+
+/**
+ * Se llama a la API en vez de usar `auth.updateUser`, que reescribe las cookies de la sesión. Son varias, y si justo
+ * entonces se cambia de pantalla, el servidor recibe unas nuevas y otras viejas y la página falla.
+ */
+async function saveToAccount(supabase: Client, progress: GuideProgress): Promise<void> {
+  const { data } = await supabase.auth.getSession()
+  if (!data.session) return
+  const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/user`, {
+    method: 'PUT',
+    // Que llegue aunque se cambie de página
+    keepalive: true,
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '',
+      Authorization: `Bearer ${data.session.access_token}`,
+    },
+    body: JSON.stringify({ data: { [META_KEY]: progress } }),
+  })
+  if (!response.ok) throw new Error(`Error ${response.status}`)
+}
+
 /** Guarda el progreso en el dispositivo y en la cuenta: en iPhone, Safari y la app instalada no comparten datos. */
 export function writeGuideProgress(supabase: Client, idUser: string, patch: Partial<GuideProgress>): GuideProgress {
   const next = { ...readGuideProgress(idUser), ...patch, at: Date.now() }
   storeLocal(idUser, next)
-  supabase.auth
-    .updateUser({ data: { [META_KEY]: next } })
-    .then(({ error }) => error && console.warn('El progreso de la guía solo se ha guardado en este dispositivo:', error.message))
-    .catch(() => undefined)
+  // De uno en uno, para que el último cambio sea el que queda
+  pendingWrite = pendingWrite
+    .then(() => saveToAccount(supabase, next))
+    .catch((error) => console.warn('El progreso de la guía solo se ha guardado en este dispositivo:', error))
   return next
 }
 
