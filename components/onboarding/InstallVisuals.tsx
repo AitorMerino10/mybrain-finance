@@ -220,15 +220,15 @@ export function HomeScreenVisual() {
             <span className="mx-auto flex h-[50px] w-[50px] items-center justify-center rounded-[12px] text-[26px]" style={{ background }}>
               {emoji}
             </span>
-            <span className="mt-1 block">{name}</span>
+            <span className="mt-1.5 block">{name}</span>
           </div>
         ))}
         <div>
           <span className="relative mx-auto block h-[50px] w-[50px]">
             <AppIcon size={50} />
-            <Target className="-inset-1.5 rounded-[17px]" />
+            <Target className="-inset-[5px] rounded-[17px]" />
           </span>
-          <span className="mt-1 block">MyBrain</span>
+          <span className="mt-1.5 block">MyBrain</span>
         </div>
       </div>
       <span className="absolute inset-x-3 bottom-3 h-[66px] rounded-[26px] bg-white/25" />
