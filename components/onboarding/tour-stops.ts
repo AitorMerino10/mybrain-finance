@@ -53,9 +53,9 @@ export const TOUR_STOPS: TourStop[] = [
   { chapter: 'Tu presupuesto', target: 'paso-4', tap: {}, title: 'Toca Importes', text: 'Es la calculadora de cada partida.' },
   { chapter: 'Tu presupuesto', target: 'importe-partida', title: 'Calcular una partida', text: 'Usa la media de lo que has gastado, o abre «Estimar por subvertical» y escribe cuánto crees que gastarás en cada una.' },
 
-  { chapter: 'Verticales', target: 'nav-config', tap: { go: '/settings' }, title: 'Para crear verticales, vuelve a Configuración', text: 'Se abre directamente en Verticales.' },
+  { chapter: 'Verticales', target: 'nav-config', tap: { go: '/settings' }, title: 'Para crear verticales, toca Configuración', text: 'Se abre directamente en Verticales.' },
   { chapter: 'Verticales', target: 'nueva-vertical', title: 'Crear una vertical', text: 'Le pones nombre, icono y sus subverticales.' },
   { chapter: 'Verticales', target: ['nueva-subvertical', 'nueva-vertical'], title: 'Añadir una subvertical', text: 'Toca «+ Subvertical» dentro de su vertical. Con «Editar» cambias nombres o borras.' },
 
-  { chapter: 'Configuración', target: 'menu-config', title: 'El resto de la configuración', text: 'Desliza esta fila: notificaciones, pagos con el móvil, widget, gastos recurrentes y Ayuda, donde puedes repetir este tour.' },
+  { chapter: 'Configuración', target: 'menu-config', title: 'El resto de la configuración', text: 'Desliza esta fila: notificaciones, pagos con el móvil, widget, gastos recurrentes y Ayuda, donde puedes repasar cada tema.' },
 ]

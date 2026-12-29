@@ -15,8 +15,14 @@ const PATIENCE_MS = 6000
 /** Lo que ocupa la tarjeta, para decidir dónde cabe */
 const CARD_HEIGHT = 230
 
-export function startTour(idFamily: string) {
-  window.dispatchEvent(new CustomEvent(EVENT, { detail: idFamily }))
+type Start = { idFamily: string; first: number; last: number; back: string }
+
+/** Entero, o solo un capítulo: todos salen de Inicio. Al terminar se vuelve a `back` */
+export function startTour(idFamily: string, only?: { chapter: string; back: string }) {
+  const inside = TOUR_STOPS.flatMap((stop, index) => (!only || stop.chapter === only.chapter ? [index] : []))
+  if (inside.length === 0) return
+  const detail: Start = { idFamily, first: inside[0], last: inside[inside.length - 1], back: only?.back ?? `/?family=${idFamily}` }
+  window.dispatchEvent(new CustomEvent(EVENT, { detail }))
 }
 
 type Box = { top: number; left: number; width: number; height: number }
@@ -40,19 +46,19 @@ function reveal(element: HTMLElement) {
 /** Va en el layout raíz: así sigue vivo al cambiar de pantalla */
 export default function TourHost() {
   const router = useRouter()
-  const [tour, setTour] = useState<{ idFamily: string; index: number } | null>(null)
+  const [tour, setTour] = useState<(Start & { index: number }) | null>(null)
   const [box, setBox] = useState<Box | null>(null)
   const [gaveUp, setGaveUp] = useState(false)
   const cardRef = useRef<HTMLDivElement>(null)
   const index = tour?.index ?? -1
   const stop = tour ? TOUR_STOPS[index] : null
-  const last = index === TOUR_STOPS.length - 1
+  const last = tour !== null && index === tour.last
 
   useEffect(() => {
     const onStart = (event: Event) => {
-      const idFamily = (event as CustomEvent<string>).detail
-      setTour({ idFamily, index: 0 })
-      router.push(`/?family=${idFamily}`)
+      const start = (event as CustomEvent<Start>).detail
+      setTour({ ...start, index: start.first })
+      router.push(`/?family=${start.idFamily}`)
     }
     // «Atrás» del navegador: la persona se va por su cuenta
     const onLeave = () => setTour(null)
@@ -127,7 +133,7 @@ export default function TourHost() {
   const advance = () => {
     if (last) {
       setTour(null)
-      router.push(`/?family=${tour.idFamily}`)
+      router.push(tour.back)
       return
     }
     if (stop.tap) {
@@ -138,6 +144,8 @@ export default function TourHost() {
     setTour({ ...tour, index: index + 1 })
   }
 
+  const position = index - tour.first + 1
+  const count = tour.last - tour.first + 1
   const waiting = !box && !gaveUp
   const ringStyle = ring && { top: ring.top, left: ring.left, width: ring.right - ring.left, height: Math.max(ring.bottom - ring.top, 0) }
 
@@ -156,8 +164,8 @@ export default function TourHost() {
         </button>
       )}
       <div ref={cardRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Tour por la app" className="fixed inset-x-4 mx-auto max-w-sm rounded-2xl bg-white p-4 shadow-2xl focus:outline-none" style={place}>
-        <div className="mb-2 h-1 overflow-hidden rounded-full bg-gray-100" role="progressbar" aria-label="Avance del tour" aria-valuemin={1} aria-valuemax={TOUR_STOPS.length} aria-valuenow={index + 1}>
-          <div className="h-full rounded-full bg-[#0d9488] transition-all duration-300" style={{ width: `${((index + 1) / TOUR_STOPS.length) * 100}%` }} />
+        <div className="mb-2 h-1 overflow-hidden rounded-full bg-gray-100" role="progressbar" aria-label="Avance del tour" aria-valuemin={1} aria-valuemax={count} aria-valuenow={position}>
+          <div className="h-full rounded-full bg-[#0d9488] transition-all duration-300" style={{ width: `${(position / count) * 100}%` }} />
         </div>
         <div aria-live="polite">
           <p className="text-xs font-semibold text-[#0d9488]">{stop.chapter}</p>

@@ -12,6 +12,8 @@ export type StepProps = {
   /** Lo da por hecho la persona */
   onConfirm: () => void
   onSkip: () => void
+  /** Al repasarlo ya hecho, sustituye a los botones del paso */
+  footer?: ReactNode
 }
 
 /** Botones fijos abajo, siempre a mano */
@@ -53,7 +55,7 @@ export function OnPhoneNote() {
   return (
     <div className="hidden lg:block">
       <Explain>
-        <strong>Esto se hace en el móvil.</strong> Abre {typeof window === 'undefined' ? 'MyBrain' : window.location.host} en su navegador, entra con tu cuenta y sigue la guía desde ahí: tus pasos se guardan.
+        <strong>Esto se hace en el móvil.</strong> Abre {typeof window === 'undefined' ? 'MyBrain' : window.location.host} en su navegador, entra con tu cuenta y ve a Configuración › Ayuda: tus pasos se guardan.
       </Explain>
     </div>
   )
