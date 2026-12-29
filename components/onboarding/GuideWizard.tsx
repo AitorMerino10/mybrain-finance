@@ -32,7 +32,7 @@ const NARROW: GuideStepId[] = ['tag', 'gasto']
 /** Se hacen fuera de la app: al repasarlos hacen falta otra vez las instrucciones */
 const ON_PHONE: GuideStepId[] = ['instalar', 'widget', 'atajo']
 
-/** `review`: se ha abierto un tema desde Ayuda, y se vuelve allí */
+/** `review`: se ha abierto un tema desde Ayuda. Siempre lo explica, esté hecho o no, y se vuelve allí */
 export default function GuideWizard({ idFamily, idUser, initial = null, review = false }: { idFamily: string; idUser: string; initial?: GuideStepId | null; review?: boolean }) {
   const router = useRouter()
   const guide = useGuide(idFamily, idUser)
@@ -46,7 +46,7 @@ export default function GuideWizard({ idFamily, idUser, initial = null, review =
   const step = steps.find((item) => item.id === viewing) ?? steps.find((item) => item.id === next?.id) ?? null
   const index = step ? steps.indexOf(step) : steps.length
   const Body = step ? STEP[step.id] : null
-  const learning = step !== null && (step.done || (review && (step.id === 'analitica' || ON_PHONE.includes(step.id))))
+  const learning = step !== null && (step.done || review)
 
   useEffect(() => {
     if (ready && remaining === 0 && !progress?.finished) guide.finish()
@@ -74,15 +74,14 @@ export default function GuideWizard({ idFamily, idUser, initial = null, review =
     android: guide.android,
     onSaved: async () => {
       const facts = await guide.refresh()
-      if (facts && !review) setViewing(null)
+      if (facts) setViewing(null)
       return facts
     },
     onConfirm: () => {
       if (step) guide.markDone(step.id)
-      if (!review) setViewing(null)
+      setViewing(null)
     },
     onSkip: () => {
-      if (review) return router.push(help)
       if (step) guide.skip(step.id)
       setViewing(null)
     },
