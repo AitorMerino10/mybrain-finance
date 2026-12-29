@@ -33,8 +33,8 @@ const TRIP = [
 const spentIn = (index: number) => EXAMPLE.reduce((sum, item) => sum + item.months[index], 0)
 const card = 'rounded-2xl border border-gray-100 bg-white p-4 shadow-sm'
 
-export function AnalyticsStep({ idFamily, onConfirm }: StepProps) {
-  const router = useRouter()
+/** Seis meses inventados, para ver cómo queda */
+export function AnalyticsExample() {
   const [selected, setSelected] = useState(5)
   const now = new Date()
   const data = INCOME.map((income, index) => {
@@ -46,7 +46,6 @@ export function AnalyticsStep({ idFamily, onConfirm }: StepProps) {
   const max = Math.max(...rows.map((item) => item.months[selected]))
 
   return (
-    <>
       <div className="-mx-4 space-y-3 bg-gray-50 px-4 py-4 lg:mx-0 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0 lg:rounded-3xl lg:p-6">
         <p className="inline-block justify-self-start rounded-full bg-amber-100 lg:col-span-2 px-3 py-1 text-xs font-semibold text-amber-900">Datos de ejemplo</p>
 
@@ -161,6 +160,14 @@ export function AnalyticsStep({ idFamily, onConfirm }: StepProps) {
           </ul>
         </section>
       </div>
+  )
+}
+
+export function AnalyticsStep({ idFamily, onConfirm }: StepProps) {
+  const router = useRouter()
+  return (
+    <>
+      <AnalyticsExample />
       <Footer
         label="Abrir mi analítica"
         onClick={() => {
