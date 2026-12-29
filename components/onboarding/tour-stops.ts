@@ -22,7 +22,7 @@ function pickFirstVertical() {
 export const TOUR_STOPS: TourStop[] = [
   { chapter: 'Inicio', target: 'resumen', title: 'Tu mes, de un vistazo', text: 'Cuánto llevas gastado y cuánto te queda en cada partida.' },
 
-  { chapter: 'Apuntar', target: 'nuevo', tap: { go: '/?action=new-transaction' }, title: 'Para apuntar, toca el +', text: 'Lo tienes en todas las pantallas.' },
+  { chapter: 'Apuntar', target: 'nuevo', tap: { go: '/?action=new-transaction' }, title: 'Para apuntar, toca el +', text: 'Lo tienes a mano en casi todas las pantallas.' },
   { chapter: 'Apuntar', target: 'importe', title: 'Importe', text: 'Lo que has pagado. Más arriba eliges si es un gasto o un ingreso.' },
   { chapter: 'Apuntar', target: 'vertical', title: 'Vertical', text: 'El tema del gasto, como Ocio. Con «+ Nueva» creas otra sin salir de aquí.' },
   { chapter: 'Apuntar', target: 'subvertical', prepare: pickFirstVertical, title: 'Subvertical', text: 'El detalle, como Comer fuera. Sale al elegir la vertical y rellena sola la partida del presupuesto.' },
@@ -43,7 +43,7 @@ export const TOUR_STOPS: TourStop[] = [
 
   { chapter: 'Tu presupuesto', target: 'nav-config', tap: { go: '/settings' }, title: 'Para cambiar tu presupuesto, toca Configuración', text: 'En el móvil pone «Config».' },
   { chapter: 'Tu presupuesto', target: 'menu-presupuestos', tap: { go: '/budgets' }, title: 'Toca Presupuestos', text: 'Está en esta fila. Si no lo ves, deslízala.' },
-  { chapter: 'Tu presupuesto', target: 'editar-presupuesto', tap: { go: '/budgets/calculator' }, title: 'Ábrelo desde aquí', text: 'Se abre paso a paso. Nada cambia hasta que guardas al final.' },
+  { chapter: 'Tu presupuesto', target: 'editar-presupuesto', tap: { go: '/budgets/calculator' }, title: 'Ábrelo desde aquí', text: 'Se abre paso a paso. Los importes no cambian hasta que guardas al final.' },
   { chapter: 'Tu presupuesto', target: 'paso-1', tap: {}, title: 'Empieza por Ingresos', text: 'Aquí se eligen también las fechas.' },
   { chapter: 'Tu presupuesto', target: 'periodo', title: 'Un año o las fechas que quieras', text: 'Con «Desde» y «Hasta» haces un presupuesto anual, de un verano o de los meses que elijas. Sin «Hasta», sigue hasta que lo cambies.' },
   { chapter: 'Tu presupuesto', target: 'paso-2', tap: {}, title: 'Toca Partidas', text: 'Son las bolsas en las que repartes el dinero.' },
