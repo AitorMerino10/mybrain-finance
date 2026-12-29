@@ -123,13 +123,13 @@ export default function BudgetAnalyticsTab({ idFamily, idUser }: { idFamily: str
             { value: 'unassigned', label: 'Sin asignar' },
           ]}
         />
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-sm font-medium text-slate-500">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <label className="flex min-w-0 max-w-full items-center gap-2 text-sm font-medium text-slate-500">
             Persona
             <select
               value={scope}
               onChange={(event) => setScope(event.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 focus:border-[#90EBD6] focus:outline-none focus:ring-2 focus:ring-[#90EBD6]/40"
+              className="min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 focus:border-[#90EBD6] focus:outline-none focus:ring-2 focus:ring-[#90EBD6]/40"
             >
               {data.members.map((member) => (
                 <option key={member.id_user} value={member.id_user}>
@@ -139,12 +139,12 @@ export default function BudgetAnalyticsTab({ idFamily, idUser }: { idFamily: str
               <option value="family">Toda la familia</option>
             </select>
           </label>
-          <label className="flex items-center gap-2 text-sm font-medium text-slate-500">
+          <label className="flex min-w-0 max-w-full items-center gap-2 text-sm font-medium text-slate-500">
             Presupuesto
             <select
               value={selected}
               onChange={(event) => choosePeriod(event.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 focus:border-[#90EBD6] focus:outline-none focus:ring-2 focus:ring-[#90EBD6]/40"
+              className="min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 focus:border-[#90EBD6] focus:outline-none focus:ring-2 focus:ring-[#90EBD6]/40"
             >
               {periods.map((period) => (
                 <option key={period.key} value={period.key}>
