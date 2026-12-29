@@ -480,8 +480,12 @@ export default function BudgetCalculator({
         const lines = Object.values(groupLines).filter(
           (line) => line.type?.id_budget_type === type.id_budget_type
         )
+        // Estimaciones de subverticales sin gastos en el periodo: no están en groupLines
+        const estimated = (estimateRows.get(type.id_budget_type) ?? [])
+          .filter((row) => !groupLines[row.key])
+          .reduce((sum, row) => sum + parseNumber(groupOverrides[row.key]), 0)
         const amount = round2(
-          lines.reduce((sum, line) => sum + line.amount, 0) + extraOf(type.id_budget_type)
+          lines.reduce((sum, line) => sum + line.amount, 0) + estimated + extraOf(type.id_budget_type)
         )
         return {
           type,
@@ -493,7 +497,7 @@ export default function BudgetCalculator({
         }
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [budgetTypes, typeStats, groupLines, method, annualMonths, directAmounts, subAmounts, subsByType]
+    [budgetTypes, typeStats, groupLines, estimateRows, groupOverrides, method, annualMonths, directAmounts, subAmounts, subsByType]
   )
 
   // Presupuesto final por partida: el calculado o, si la persona lo ha fijado a mano, ese importe
@@ -911,7 +915,7 @@ export default function BudgetCalculator({
       } else if (plan) {
         setEditNotice({
           tone: 'ok',
-          text: `Editando el presupuesto vigente desde ${label}. Se ha restaurado todo tal y como lo guardaste (periodo, método, importes por subcategoría, ingresos y ahorro). Para aplicar los cambios desde otro mes, cámbialo en "Vigente desde".`,
+          text: `Editando el presupuesto vigente desde ${label}. Se ha restaurado todo tal y como lo guardaste (periodo, método, importes por subvertical, ingresos y ahorro). Para aplicar los cambios desde otro mes, cámbialo en "Vigente desde".`,
         })
       } else {
         setEditNotice({

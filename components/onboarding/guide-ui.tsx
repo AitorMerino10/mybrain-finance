@@ -17,7 +17,7 @@ export type StepProps = {
 /** Botones fijos abajo, siempre a mano */
 export function Footer({ label, onClick, disabled, busy, error, onSkip, skipLabel = 'Omitir', note }: { label: string; onClick: () => void; disabled?: boolean; busy?: boolean; error?: string | null; onSkip?: () => void; skipLabel?: string; note?: ReactNode }) {
   return (
-    <div className="sticky bottom-0 mt-auto bg-white pb-[calc(env(safe-area-inset-bottom)+10px)] pt-3">
+    <div className="sticky bottom-0 z-30 mt-auto bg-white pb-[calc(env(safe-area-inset-bottom)+10px)] pt-3">
       {note}
       {error && (
         <p role="alert" className="mb-2 rounded-xl bg-red-50 p-3 text-sm text-red-700">
