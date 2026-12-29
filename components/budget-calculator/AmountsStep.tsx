@@ -8,6 +8,9 @@ import PartidaExplanation from './PartidaExplanation'
 const inputClass =
   'rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:border-[#0d9488] focus:outline-none focus:ring-2 focus:ring-[#90EBD6]'
 
+/** Subvertical de una partida y lo que se gasta en ella según el histórico, en la unidad de la partida */
+export type EstimateRow = { key: string; name: string; past: number }
+
 type Stat = 'avg' | 'median' | 'p75'
 const STAT_LABELS: Array<{ key: Stat; label: string; short: string; help: string }> = [
   { key: 'avg', label: 'Media', short: 'Media', help: 'Lo que gastas de media: total ÷ meses.' },
@@ -63,6 +66,10 @@ function PartidaCard({
   subs,
   subAmounts,
   directAmount,
+  estimateRows,
+  estimates,
+  onEstimate,
+  onReset,
   onAmountChange,
   onSubAmountChange,
   onDirectAmountChange,
@@ -76,13 +83,19 @@ function PartidaCard({
   subs: BudgetSubtype[]
   subAmounts: Record<string, string>
   directAmount: string
+  estimateRows: EstimateRow[]
+  estimates: Record<string, string>
+  onEstimate: (key: string, raw: string) => void
+  onReset: () => void
   onAmountChange: (raw: string) => void
   onSubAmountChange: (idSubtype: string, raw: string) => void
   onDirectAmountChange: (raw: string) => void
 }) {
   const [explainOpen, setExplainOpen] = useState(false)
+  const [estimateOpen, setEstimateOpen] = useState(false)
   const [extrasOpen, setExtrasOpen] = useState(false)
   const type = line.type
+  const hasEstimates = estimateRows.some((row) => estimates[row.key] !== undefined)
   const monthly = type.ds_periodicity === 'monthly'
   const factor = monthly ? 1 : annualMonths
   const unit = monthly ? '€/mes' : `€/${annualUnitLabel}`
@@ -96,7 +109,7 @@ function PartidaCard({
   const chosen = STAT_LABELS.find((item) => Math.abs(line.amount - values[item.key]) < 0.5 && !hasExtras)?.key
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+    <section data-tour="importe-partida" className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
         <div className="min-w-[140px]">
           <h3 className="text-sm font-semibold text-gray-900">{type.ds_budget_type}</h3>
@@ -142,17 +155,46 @@ function PartidaCard({
         <button type="button" onClick={() => setExplainOpen((open) => !open)} aria-expanded={explainOpen} className="font-medium text-[#0d9488] hover:underline">
           {explainOpen ? '▾ Ocultar explicación' : '▸ Ver cómo salen'}
         </button>
+        {estimateRows.length > 0 && (
+          <button type="button" onClick={() => setEstimateOpen((open) => !open)} aria-expanded={estimateOpen} className="font-medium text-[#0d9488] hover:underline">
+            {estimateOpen ? '▾ ' : '▸ '}Estimar por subvertical
+            {hasEstimates && <span className="ml-1.5 rounded-full bg-[#90EBD6]/50 px-1.5 text-[10px] text-teal-800">con importes</span>}
+          </button>
+        )}
         <button type="button" onClick={() => setExtrasOpen((open) => !open)} aria-expanded={extrasOpen} className="font-medium text-gray-600 hover:underline">
           {extrasOpen ? '▾ ' : '▸ '}
           {subs.length > 0 ? 'Subpartidas y gastos previstos' : 'Gasto previsto'}
           {hasExtras && <span className="ml-1.5 rounded-full bg-[#90EBD6]/50 px-1.5 text-[10px] text-teal-800">con importes</span>}
         </button>
-        {override !== undefined && (
-          <button type="button" onClick={() => onAmountChange('')} className="ml-auto font-medium text-gray-500 hover:text-gray-800">
+        {(override !== undefined || hasEstimates) && (
+          <button type="button" onClick={onReset} className="ml-auto font-medium text-gray-500 hover:text-gray-800">
             Volver al cálculo
           </button>
         )}
       </div>
+
+      {estimateOpen && (
+        <div className="space-y-1.5 border-t border-gray-100 px-4 py-3">
+          <p className="text-xs text-gray-500">
+            Escribe cuánto crees que gastarás en cada una y la partida será la <strong>suma</strong>. En gris, lo que sale de tus gastos pasados: cuenta si no escribes nada.
+          </p>
+          <div className="grid gap-x-8 gap-y-1.5 md:grid-cols-2">
+            {estimateRows.map((row) => (
+              <label key={row.key} className="flex items-center justify-between gap-2 text-sm text-gray-700">
+                <span className="min-w-0">{row.name}</span>
+                <AmountField
+                  value={estimates[row.key] ?? ''}
+                  onCommit={(raw) => onEstimate(row.key, raw)}
+                  suffix={unit}
+                  width="w-24"
+                  placeholder={String(Math.round(row.past))}
+                  ariaLabel={`Estimación de ${row.name}`}
+                />
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
 
       {extrasOpen && (
         <div className="space-y-1.5 border-t border-gray-100 px-4 py-3">
@@ -202,6 +244,10 @@ export default function AmountsStep({
   subsByType,
   subAmounts,
   directAmounts,
+  estimateRows,
+  estimates,
+  onEstimate,
+  onReset,
   unassigned,
   onAmountChange,
   onSubAmountChange,
@@ -216,6 +262,10 @@ export default function AmountsStep({
   subsByType: Map<string, BudgetSubtype[]>
   subAmounts: Record<string, string>
   directAmounts: Record<string, string>
+  estimateRows: Map<string, EstimateRow[]>
+  estimates: Record<string, string>
+  onEstimate: (idBudgetType: string, key: string, raw: string) => void
+  onReset: (idBudgetType: string) => void
   unassigned: SeriesStats
   onAmountChange: (idBudgetType: string, raw: string) => void
   onSubAmountChange: (idBudgetType: string, idSubtype: string, raw: string) => void
@@ -246,6 +296,10 @@ export default function AmountsStep({
             subs={subsByType.get(id) ?? []}
             subAmounts={subAmounts}
             directAmount={directAmounts[id] ?? ''}
+            estimateRows={estimateRows.get(id) ?? []}
+            estimates={estimates}
+            onEstimate={(key, raw) => onEstimate(id, key, raw)}
+            onReset={() => onReset(id)}
             onAmountChange={(raw) => onAmountChange(id, raw)}
             onSubAmountChange={(idSubtype, raw) => onSubAmountChange(id, idSubtype, raw)}
             onDirectAmountChange={(raw) => onDirectAmountChange(id, raw)}

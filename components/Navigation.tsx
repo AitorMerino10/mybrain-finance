@@ -22,6 +22,9 @@ const SIDEBAR_EMOJIS: Record<string, string> = {
   settings: '⚙️',
 }
 
+/** Paradas del tour (components/onboarding/Tour.tsx) en el menú de escritorio */
+const SIDEBAR_TOUR: Record<string, string> = { 'Nueva Transacción': 'nuevo', Analítica: 'nav-analitica', Configuración: 'nav-config' }
+
 interface NavigationProps {
   idFamily: string
   idUser: string
@@ -239,6 +242,7 @@ export default function Navigation({
                   <Link
                     href={item.href}
                     title={item.name}
+                    data-tour={SIDEBAR_TOUR[item.name]}
                     className={`sidebar-item group flex gap-x-3 rounded-lg p-3 text-sm font-semibold leading-6 transition-colors ${
                       item.active ? 'bg-slate-700 text-white' : 'text-slate-300 hover:bg-slate-700 hover:text-white'
                     }`}
@@ -262,6 +266,7 @@ export default function Navigation({
       >
         <div className="mx-auto flex h-16 max-w-md items-center justify-around px-2">
           <Link
+            data-tour="nav-analitica"
             href={`/analytics${currentFamilyId ? `?family=${currentFamilyId}` : ''}`}
             aria-current={isActive('/analytics') ? 'page' : undefined}
             className="flex flex-1 flex-col items-center justify-center gap-0.5 py-1 touch-manipulation"
@@ -282,13 +287,14 @@ export default function Navigation({
             aria-label="Nueva transacción"
             className="flex flex-1 items-center justify-center touch-manipulation"
           >
-            <span className="-mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-slate-900 text-white shadow-lg ring-4 ring-white transition-transform active:scale-95">
+            <span data-tour="nuevo" className="-mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-slate-900 text-white shadow-lg ring-4 ring-white transition-transform active:scale-95">
               <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" strokeWidth="3" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
               </svg>
             </span>
           </Link>
           <Link
+            data-tour="nav-config"
             href={`/settings${currentFamilyId ? `?family=${currentFamilyId}` : ''}`}
             aria-current={isConfigActive ? 'page' : undefined}
             className="flex flex-1 flex-col items-center justify-center gap-0.5 py-1 touch-manipulation"

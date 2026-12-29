@@ -447,7 +447,7 @@ export function ClassificationEditor({
         if (!cancelled) setSubcategories(rows)
       })
       .catch(() => {
-        if (!cancelled) setLocalError('No se han podido cargar las subcategorías. Cierra y vuelve a intentarlo.')
+        if (!cancelled) setLocalError('No se han podido cargar las subverticales. Cierra y vuelve a intentarlo.')
       })
     return () => {
       cancelled = true
@@ -508,16 +508,16 @@ export function ClassificationEditor({
     <>
       <div className="space-y-3">
         <label className="block text-xs font-medium text-gray-600">
-          Categoría
+          Vertical
           <select
-            aria-label="Categoría"
+            aria-label="Vertical"
             autoFocus={focus === 'category'}
             value={idCategory}
             disabled={saving}
             onChange={(event) => changeCategory(event.target.value)}
             className={`${FIELD_CLASS} mt-1`}
           >
-            {!idCategory && <option value="">Selecciona una categoría</option>}
+            {!idCategory && <option value="">Selecciona una vertical</option>}
             {options.map((category) => (
               <option key={category.id_category} value={category.id_category}>
                 {category.ds_category}
@@ -526,9 +526,9 @@ export function ClassificationEditor({
           </select>
         </label>
         <label className="block text-xs font-medium text-gray-600">
-          Subcategoría
+          Subvertical
           <select
-            aria-label="Subcategoría"
+            aria-label="Subvertical"
             autoFocus={focus === 'subcategory'}
             value={idSubcategory}
             // Con las partidas sin cargar no se podría poner la que toca por defecto
@@ -536,7 +536,7 @@ export function ClassificationEditor({
             onChange={(event) => changeSubcategory(event.target.value)}
             className={`${FIELD_CLASS} mt-1`}
           >
-            <option value="">{subcategories === null && idCategory ? 'Cargando…' : 'Sin subcategoría'}</option>
+            <option value="">{subcategories === null && idCategory ? 'Cargando…' : 'Sin subvertical'}</option>
             {/* Mientras carga la lista se sigue viendo la actual */}
             {subcategories === null && idSubcategory && (
               <option value={idSubcategory}>{transaction.subcategory?.ds_subcategory || 'Cargando…'}</option>

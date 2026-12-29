@@ -305,7 +305,7 @@ export default function TransactionForm({
       } catch (err) {
         console.error('Error al cargar subcategorías:', err)
         setErrors({
-          subcategories: err instanceof Error ? err.message : 'Error al cargar subcategorías',
+          subcategories: err instanceof Error ? err.message : 'Error al cargar subverticales',
         })
       } finally {
         setLoadingSubcategories(false)
@@ -519,6 +519,10 @@ export default function TransactionForm({
   const handleCategoryCreated = (newCategory: Category) => {
     setCategories((prev) => [...prev, newCategory])
     setFormData((prev) => ({ ...prev, id_category: newCategory.id_category }))
+    // Sus subverticales pueden venir ya relacionadas con una partida: así se propone al elegirlas
+    getSubcategoryBudgetDefaults(supabase, idFamily)
+      .then(setBudgetDefaults)
+      .catch((err) => console.warn('No se pudieron actualizar las relaciones:', err))
   }
 
   const handleSubcategoryCreated = (newSubcategory: Subcategory) => {
@@ -672,7 +676,7 @@ export default function TransactionForm({
         )}
 
         {/* Campo de importe destacado */}
-        <div className="space-y-2">
+        <div className="space-y-2" data-tour="importe">
           <label
             htmlFor="amount"
             className="block text-sm font-semibold text-gray-700"
@@ -786,12 +790,12 @@ export default function TransactionForm({
         )}
 
         {/* Categoría con icono */}
-        <div className="space-y-2">
+        <div className="space-y-2" data-tour="vertical">
           <label
             htmlFor="category"
             className="flex items-center gap-2 text-sm font-semibold text-gray-700"
           >
-            Categoría *
+            Vertical *
             <HelpTooltip content="Puedes crear más desde aquí o desde configuración y ordenarlas a tu gusto." />
           </label>
           <div className="relative">
@@ -815,7 +819,7 @@ export default function TransactionForm({
               disabled={loadingCategories || loading}
               className="block w-full pl-10 sm:pl-12 pr-20 sm:pr-24 py-3 sm:py-3.5 text-sm sm:text-base border border-gray-200 rounded-xl bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200 shadow-sm hover:border-gray-300 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500 appearance-none"
             >
-              <option value="">Categoría</option>
+              <option value="">Vertical</option>
               {categories.map((category) => (
                 <option key={category.id_category} value={category.id_category}>
                   {category.ds_category}
@@ -839,12 +843,12 @@ export default function TransactionForm({
         </div>
 
         {formData.id_category && (
-          <div className="space-y-2">
+          <div className="space-y-2" data-tour="subvertical">
             <label
               htmlFor="subcategory"
               className="flex items-center gap-2 text-sm font-semibold text-gray-700"
             >
-              Subcategoría {loadingSubcategories && <span className="text-gray-400 font-normal">(Cargando...)</span>}
+              Subvertical {loadingSubcategories && <span className="text-gray-400 font-normal">(Cargando...)</span>}
               <HelpTooltip content="Puedes crear más desde aquí o desde configuración y ordenarlas a tu gusto." />
             </label>
             <div className="relative">
@@ -874,7 +878,7 @@ export default function TransactionForm({
                 disabled={loadingSubcategories || loading}
                 className="block w-full pl-10 sm:pl-12 pr-20 sm:pr-24 py-3 sm:py-3.5 text-sm sm:text-base border border-gray-200 rounded-xl bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200 shadow-sm hover:border-gray-300 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500 appearance-none"
               >
-                <option value="">Subcategoría</option>
+                <option value="">Subvertical</option>
                 {subcategories.map((subcategory) => (
                   <option
                     key={subcategory.id_subcategory}
@@ -1026,13 +1030,13 @@ export default function TransactionForm({
             )}
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2" data-tour="mes-declarado">
             <label
               htmlFor="monthDeclared"
               className="flex items-center gap-2 text-sm font-semibold text-gray-700"
             >
               Mes Declarado *
-              <HelpTooltip content="Este es el mes donde se contabilizará la transacción. Puedes cambiarlo en caso de no cobrar los primeros de mes." />
+              <HelpTooltip content="El mes en el que cuenta el movimiento, aunque lo pagues o cobres otro día. Si cobras la nómina el 30 de enero para vivir en febrero, pon febrero." />
             </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
@@ -1062,7 +1066,7 @@ export default function TransactionForm({
               />
             </div>
             <p className="text-xs text-gray-500">
-              Formato: MM-YYYY.
+              El mes en el que cuenta, con el formato MM-AAAA.
             </p>
             {errors.ds_month_declared && (
               <p className="mt-1 text-sm text-red-600 font-medium">{errors.ds_month_declared}</p>
@@ -1070,7 +1074,7 @@ export default function TransactionForm({
           </div>
         </div>
 
-        <div>
+        <div data-tour="tag">
           <label
             htmlFor="tag"
             className="flex items-center gap-2 text-sm font-medium text-gray-700"
@@ -1165,14 +1169,16 @@ export default function TransactionForm({
         )}
 
         {/* Lugar */}
-        <PlacePicker
-          value={place}
-          onChange={setPlace}
-          disabled={loading}
-          usualPlaces={usualPlaces.places}
-          usualScope={usualPlaces.scope}
-          knownPlaces={usualPlaces.knownPlaces}
-        />
+        <div data-tour="lugar">
+          <PlacePicker
+            value={place}
+            onChange={setPlace}
+            disabled={loading}
+            usualPlaces={usualPlaces.places}
+            usualScope={usualPlaces.scope}
+            knownPlaces={usualPlaces.knownPlaces}
+          />
+        </div>
 
         {/* Comentarios */}
         <div className="space-y-2">
@@ -1218,7 +1224,7 @@ export default function TransactionForm({
         )}
 
         {/* Botones de acción */}
-        <div className="flex flex-col sm:flex-row gap-3 pt-6 border-t border-gray-200">
+        <div data-tour="guardar" className="flex flex-col sm:flex-row gap-3 pt-6 border-t border-gray-200">
           <button
             type="submit"
             onClick={() => { submitModeRef.current = 'saveAndNew' }}
@@ -1273,7 +1279,7 @@ export default function TransactionForm({
         onClose={() => setShowSubcategoryModal(false)}
         onSubcategoryCreated={handleSubcategoryCreated}
         idCategory={formData.id_category!}
-        categoryName={selectedCategory?.ds_category || 'Categoría'}
+        categoryName={selectedCategory?.ds_category || 'Vertical'}
       />
 
       <TagModal

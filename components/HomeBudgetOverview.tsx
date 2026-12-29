@@ -641,75 +641,77 @@ function MemberSections({
       {sortedRows.length > 0 && <MonthForecastCard idFamily={idFamily} idUser={idUser} data={data} rules={recurring} pending={pendingRecurring} />}
 
       {/* 1. Partidas mensuales */}
-      <Card
-        icon="chart"
-        title={`Partidas mensuales · ${monthLabel(nowMonth, true).toLowerCase()}`}
-        subtitle="Lo gastado este mes frente a lo que tocaría. La marca vertical es el ritmo que tocaría llevar hoy. Abre una partida para ver por qué."
-        action={<SectionLink href={analyticsHref}>Ver analítica →</SectionLink>}
-      >
-        {sortedRows.length === 0 ? (
-          <p className="text-sm text-slate-500">
-            {isSelf ? 'Aún no tienes presupuestos.' : `${name} aún no tiene presupuestos.`}{' '}
-            <Link href={`/budgets/calculator?family=${idFamily}`} className="font-semibold text-[#0d9488] hover:underline">
-              Créalos con la calculadora
-            </Link>
-            .
-          </p>
-        ) : (
-          <div className="space-y-5">
-            {overallDeadline && <DeadlineStrip deadline={overallDeadline} className="rounded-2xl border" />}
-            {partidas.monthlyBudget > 0 && (
-              <div className="rounded-2xl bg-slate-50/80 p-4 ring-1 ring-inset ring-slate-200/60 sm:p-5">
-                <div className="flex items-center gap-5">
-                  <RingProgress ratio={monthlyRatio} status={monthlyStatus} size={104} stroke={10}>
-                    <span className="text-2xl font-semibold tabular-nums tracking-tight text-slate-900">
-                      {monthlyRatio !== null ? `${Math.round(monthlyRatio * 100)}%` : '—'}
-                    </span>
-                  </RingProgress>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500">Partidas mensuales</p>
-                    <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums text-slate-900">
-                      {formatMoney(partidas.monthlySpent)}
-                      <span className="ml-2 text-base font-normal text-slate-400">de {formatMoney(partidas.monthlyBudget)}</span>
-                    </p>
-                    <p className={`mt-1 text-sm ${partidas.monthlyBudget - partidas.monthlySpent < 0 ? 'font-medium text-rose-600' : 'text-slate-500'}`}>
-                      {partidas.monthlyBudget - partidas.monthlySpent < 0
-                        ? `Te has pasado ${formatMoney(partidas.monthlySpent - partidas.monthlyBudget)} este mes`
-                        : `Te quedan ${formatMoney(partidas.monthlyBudget - partidas.monthlySpent)} este mes`}
-                    </p>
+      <div data-tour="resumen">
+        <Card
+          icon="chart"
+          title={`Partidas mensuales · ${monthLabel(nowMonth, true).toLowerCase()}`}
+          subtitle="Lo gastado este mes frente a lo que tocaría. La marca vertical es el ritmo que tocaría llevar hoy. Abre una partida para ver por qué."
+          action={<SectionLink href={analyticsHref}>Ver analítica →</SectionLink>}
+        >
+          {sortedRows.length === 0 ? (
+            <p className="text-sm text-slate-500">
+              {isSelf ? 'Aún no tienes presupuestos.' : `${name} aún no tiene presupuestos.`}{' '}
+              <Link href={`/budgets/calculator?family=${idFamily}`} className="font-semibold text-[#0d9488] hover:underline">
+                Créalos con la calculadora
+              </Link>
+              .
+            </p>
+          ) : (
+            <div className="space-y-5">
+              {overallDeadline && <DeadlineStrip deadline={overallDeadline} className="rounded-2xl border" />}
+              {partidas.monthlyBudget > 0 && (
+                <div className="rounded-2xl bg-slate-50/80 p-4 ring-1 ring-inset ring-slate-200/60 sm:p-5">
+                  <div className="flex items-center gap-5">
+                    <RingProgress ratio={monthlyRatio} status={monthlyStatus} size={104} stroke={10}>
+                      <span className="text-2xl font-semibold tabular-nums tracking-tight text-slate-900">
+                        {monthlyRatio !== null ? `${Math.round(monthlyRatio * 100)}%` : '—'}
+                      </span>
+                    </RingProgress>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500">Partidas mensuales</p>
+                      <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums text-slate-900">
+                        {formatMoney(partidas.monthlySpent)}
+                        <span className="ml-2 text-base font-normal text-slate-400">de {formatMoney(partidas.monthlyBudget)}</span>
+                      </p>
+                      <p className={`mt-1 text-sm ${partidas.monthlyBudget - partidas.monthlySpent < 0 ? 'font-medium text-rose-600' : 'text-slate-500'}`}>
+                        {partidas.monthlyBudget - partidas.monthlySpent < 0
+                          ? `Te has pasado ${formatMoney(partidas.monthlySpent - partidas.monthlyBudget)} este mes`
+                          : `Te quedan ${formatMoney(partidas.monthlyBudget - partidas.monthlySpent)} este mes`}
+                      </p>
+                    </div>
                   </div>
+                  {composition.length > 0 && (
+                    <div className="mt-4">
+                      <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-200/70">
+                        {composition.map((item) => (
+                          <div key={item.id} style={{ width: `${(item.spent / compositionTotal) * 100}%`, backgroundColor: item.color }} title={`${item.name}: ${formatMoney(item.spent)}`} />
+                        ))}
+                      </div>
+                      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                        {composition.map((item) => (
+                          <span key={item.id} className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+                            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />
+                            {item.name} <span className="font-medium tabular-nums text-slate-700">{formatMoney(item.spent)}</span>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
-                {composition.length > 0 && (
-                  <div className="mt-4">
-                    <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-200/70">
-                      {composition.map((item) => (
-                        <div key={item.id} style={{ width: `${(item.spent / compositionTotal) * 100}%`, backgroundColor: item.color }} title={`${item.name}: ${formatMoney(item.spent)}`} />
-                      ))}
-                    </div>
-                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                      {composition.map((item) => (
-                        <span key={item.id} className="inline-flex items-center gap-1.5 text-xs text-slate-500">
-                          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />
-                          {item.name} <span className="font-medium tabular-nums text-slate-700">{formatMoney(item.spent)}</span>
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-            {monthlyRows.length === 0 ? (
-              <p className="text-sm text-slate-500">No hay partidas mensuales en este presupuesto.</p>
-            ) : (
-              <div className="grid items-start gap-4 md:grid-cols-2">
-                {monthlyRows.map((row) => (
-                  <HomePartidaCard key={row.idBudgetType} row={row} data={data} idUser={idUser} nowMonth={nowMonth} ytdMonths={ytdMonths} />
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </Card>
+              )}
+              {monthlyRows.length === 0 ? (
+                <p className="text-sm text-slate-500">No hay partidas mensuales en este presupuesto.</p>
+              ) : (
+                <div className="grid items-start gap-4 md:grid-cols-2">
+                  {monthlyRows.map((row) => (
+                    <HomePartidaCard key={row.idBudgetType} row={row} data={data} idUser={idUser} nowMonth={nowMonth} ytdMonths={ytdMonths} />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </Card>
+      </div>
 
       {/* 2. Controles (junto a las partidas mensuales, lo que más se mira) */}
       <Card

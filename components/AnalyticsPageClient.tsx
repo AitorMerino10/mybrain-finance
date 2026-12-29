@@ -816,6 +816,7 @@ export default function AnalyticsPageClient({
               General
                 </button>
                 <button
+              data-tour="tab-details"
               onClick={() => setActiveSection('details')}
               className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-all ${
                 activeSection === 'details'
@@ -826,6 +827,7 @@ export default function AnalyticsPageClient({
               Detalle
                 </button>
                 <button
+              data-tour="tab-comparator"
               onClick={() => setActiveSection('comparator')}
               className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-all ${
                 activeSection === 'comparator'
@@ -836,6 +838,7 @@ export default function AnalyticsPageClient({
                   Comparador
                 </button>
                 <button
+              data-tour="tab-budgets"
               onClick={() => setActiveSection('budgets')}
               className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-all ${
                 activeSection === 'budgets'
@@ -850,7 +853,7 @@ export default function AnalyticsPageClient({
 
         {/* Sección General */}
         {activeSection === 'general' && (
-          <div className="space-y-6">
+          <div data-tour="ana-general" className="space-y-6">
             {/* Selector de tipo de gráfico */}
             <div className="flex gap-1 sm:gap-2">
                 <button
@@ -871,7 +874,7 @@ export default function AnalyticsPageClient({
                     : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
                 }`}
               >
-                Categorías
+                Verticales
                 </button>
               <button
                 onClick={() => setChartViewType('subcategories')}
@@ -881,7 +884,7 @@ export default function AnalyticsPageClient({
                     : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
                 }`}
               >
-                Subcategorías
+                Subverticales
               </button>
             </div>
 
@@ -1143,7 +1146,7 @@ export default function AnalyticsPageClient({
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Pie Chart Categorías */}
                       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6">
-                <h2 className="text-xl font-bold text-gray-900 mb-4">Distribución por Categoría</h2>
+                <h2 className="text-xl font-bold text-gray-900 mb-4">Distribución por Vertical</h2>
                 {categoryPieData.length === 0 ? (
                   <div className="text-center py-12">
                     <p className="text-sm text-gray-500">No hay datos</p>
@@ -1241,7 +1244,7 @@ export default function AnalyticsPageClient({
 
               {/* Pie Chart Subcategorías */}
                       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6">
-                <h2 className="text-xl font-bold text-gray-900 mb-4">Distribución por Subcategoría</h2>
+                <h2 className="text-xl font-bold text-gray-900 mb-4">Distribución por Subvertical</h2>
                 {subcategoryPieData.length === 0 ? (
                   <div className="text-center py-12">
                     <p className="text-sm text-gray-500">No hay datos</p>
@@ -1384,7 +1387,9 @@ export default function AnalyticsPageClient({
 
         {/* Sección Presupuestos */}
         {activeSection === 'budgets' && (
-          <BudgetAnalyticsTab idFamily={idFamily} idUser={idUser} />
+          <div data-tour="ana-presupuestos">
+            <BudgetAnalyticsTab idFamily={idFamily} idUser={idUser} />
+          </div>
         )}
 
         {/* Modal de edición */}
@@ -1476,7 +1481,7 @@ function FiltersPanel({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
           {/* Categorías */}
           <div>
-            <label className="block text-xs font-medium mb-2 text-gray-700">Categorías</label>
+            <label className="block text-xs font-medium mb-2 text-gray-700">Verticales</label>
             <CompactMultiSelect
               items={categories.map(cat => ({ id: cat.id_category, label: cat.ds_category }))}
               selectedIds={filters.idCategories || []}
@@ -1486,7 +1491,7 @@ function FiltersPanel({
 
           {/* Subcategorías */}
           <div>
-            <label className="block text-xs font-medium mb-2 text-gray-700">Subcategorías</label>
+            <label className="block text-xs font-medium mb-2 text-gray-700">Subverticales</label>
             <SubcategoriesFilter
               categories={categories}
               selectedSubcategories={filters.idSubcategories || []}
@@ -1711,7 +1716,7 @@ function DetailsSection({
   return (
     <div className="space-y-6">
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6">
-        <h2 className="text-xl font-bold text-gray-900 mb-4">Detalle de Transacciones</h2>
+        <h2 data-tour="ana-detalle" className="text-xl font-bold text-gray-900 mb-4">Detalle de Transacciones</h2>
 
         {/* Buscador: comentario, tag, vertical, subvertical, fecha e importe */}
         <div className="relative mb-4">
@@ -1877,7 +1882,7 @@ function ComparatorSection({
   familyMembers: FamilyMember[]
 }) {
                   return (
-                  <div className="space-y-6">
+                  <div data-tour="ana-comparador" className="space-y-6">
                     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-6">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-2">
@@ -1903,8 +1908,8 @@ function ComparatorSection({
               <tr className="border-b border-gray-200">
                 <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700">Caso</th>
                 <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700">Mes Declarado</th>
-                <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700">Categoría</th>
-                <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700">Subcategoría</th>
+                <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700">Vertical</th>
+                <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700">Subvertical</th>
                 <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700">Tag</th>
                 <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700">Personas Afectadas</th>
                 <th className="text-center py-3 px-4 text-xs font-semibold text-gray-700">Acciones</th>
@@ -1959,7 +1964,7 @@ function ComparatorSection({
                           disabled
                           className="w-full rounded-lg border border-gray-200 px-2 py-1 text-sm bg-gray-100"
                         >
-                          <option value="">Selecciona categoría primero</option>
+                          <option value="">Selecciona vertical primero</option>
                         </select>
                       )}
                     </td>
@@ -2059,12 +2064,12 @@ function ComparatorSection({
 
             {/* Comparación por Categoría */}
                     <div>
-              <h3 className="text-lg font-bold text-gray-900 mb-4">Comparación por Categoría</h3>
+              <h3 className="text-lg font-bold text-gray-900 mb-4">Comparación por Vertical</h3>
                         <div className="overflow-x-auto">
                 <table className="w-full">
                             <thead>
                     <tr className="border-b border-gray-200">
-                      <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700">Categoría</th>
+                      <th className="text-left py-3 px-4 text-xs font-semibold text-gray-700">Vertical</th>
                       {comparisonResult.cases.map((result, index) => (
                         <th key={result.case.id} className="text-right py-3 px-4 text-xs font-semibold text-gray-700">
                           {result.case.label || `Caso ${String.fromCharCode(65 + index)}`}
@@ -2090,7 +2095,7 @@ function ComparatorSection({
 
             {/* Top 5 separados por métrica y caso */}
                     <div>
-              <h3 className="text-lg font-bold text-gray-900 mb-4">Top 5 Gastos, Categorías y Subcategorías</h3>
+              <h3 className="text-lg font-bold text-gray-900 mb-4">Top 5 Gastos, Verticales y Subverticales</h3>
               
               {/* Top 5 Gastos - Separado por caso */}
               <div className="mb-6">
@@ -2132,7 +2137,7 @@ function ComparatorSection({
 
               {/* Top 5 Categorías - Separado por caso */}
               <div className="mb-6">
-                <h4 className="text-base font-semibold text-gray-900 mb-3">Top 5 Categorías</h4>
+                <h4 className="text-base font-semibold text-gray-900 mb-3">Top 5 Verticales</h4>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                   {comparisonResult.cases.map((result, index) => (
                     <div key={result.case.id} className="bg-gray-50 rounded-xl p-4 border border-gray-200">
@@ -2163,7 +2168,7 @@ function ComparatorSection({
 
               {/* Top 5 Subcategorías - Separado por caso */}
                                       <div>
-                <h4 className="text-base font-semibold text-gray-900 mb-3">Top 5 Subcategorías</h4>
+                <h4 className="text-base font-semibold text-gray-900 mb-3">Top 5 Subverticales</h4>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                   {comparisonResult.cases.map((result, index) => (
                     <div key={result.case.id} className="bg-gray-50 rounded-xl p-4 border border-gray-200">
@@ -2231,7 +2236,7 @@ function SubcategoriesFilter({
             ds_subcategory: s.ds_subcategory,
           }))
         } catch (err) {
-          console.error(`Error al cargar subcategorías de ${cat.ds_category}:`, err)
+          console.error(`Error al cargar subverticales de ${cat.ds_category}:`, err)
           map[cat.id_category] = []
         } finally {
           setLoadingCategories(prev => {
@@ -2280,7 +2285,7 @@ function ComparatorSubcategoriesLoader({
           ds_subcategory: s.ds_subcategory,
         })))
       } catch (err) {
-        console.error('Error al cargar subcategorías:', err)
+        console.error('Error al cargar subverticales:', err)
         setSubcategories([])
       } finally {
         setLoading(false)

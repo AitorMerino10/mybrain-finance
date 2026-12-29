@@ -141,62 +141,6 @@ export async function updateBudgetType(
   }
 }
 
-/** Crea las partidas propias de la familia copiando las plantillas globales (solo si aún no tiene ninguna). */
-export async function seedFamilyBudgetTypes(
-  supabase: SupabaseClient<Database>,
-  idFamily: string
-): Promise<void> {
-  const { data, error } = await supabase.from('pml_dim_budget_type').select('*').order('id_order', { ascending: true })
-  if (error) throw error
-  const rows = data || []
-  if (rows.some((row) => row.id_family === idFamily)) return
-
-  const templates = rows.filter((row) => !row.id_family)
-  const hasVehicles = templates.some((row) => /veh[ií]culos/i.test(row.ds_budget_type))
-  const { error: insertError } = await supabase.from('pml_dim_budget_type').insert([
-    ...templates.map((template) => ({
-      id_family: idFamily,
-      ds_budget_type: template.ds_budget_type,
-      ds_budget_type_key: `${template.ds_budget_type_key}_${idFamily.slice(0, 8)}`,
-      ds_periodicity: template.ds_periodicity,
-      id_order: template.id_order,
-    })),
-    // Partida de vehículos por defecto (con sus subpartidas, si están disponibles)
-    ...(hasVehicles
-      ? []
-      : [
-          {
-            id_family: idFamily,
-            ds_budget_type: 'Vehículos',
-            ds_budget_type_key: `vehicles_${idFamily.slice(0, 8)}`,
-            ds_periodicity: 'annual',
-            id_order: Math.max(0, ...templates.map((row) => row.id_order)) + 1,
-          },
-        ]),
-  ])
-  if (insertError) {
-    console.error('Error al crear las partidas iniciales:', insertError)
-    throw insertError
-  }
-
-  if (!hasVehicles) {
-    const { data: vehicles } = await supabase
-      .from('pml_dim_budget_type')
-      .select('id_budget_type')
-      .eq('id_family', idFamily)
-      .eq('ds_budget_type', 'Vehículos')
-      .limit(1)
-    const idVehicles = vehicles?.[0]?.id_budget_type
-    if (idVehicles) {
-      // Si la tabla de subpartidas aún no existe se ignora el error
-      await supabase.from('pml_dim_budget_subtype').insert([
-        { id_family: idFamily, id_budget_type: idVehicles, ds_budget_subtype: 'Seguro', id_order: 1 },
-        { id_family: idFamily, id_budget_type: idVehicles, ds_budget_subtype: 'Reparaciones', id_order: 2 },
-      ])
-    }
-  }
-}
-
 /**
  * Subpartidas de la familia (desglose opcional de una partida). Si la tabla aún no existe
  * (migración sin ejecutar) devuelve `available: false` en lugar de romper las pantallas.

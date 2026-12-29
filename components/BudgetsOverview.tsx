@@ -288,6 +288,7 @@ export default function BudgetsOverview({
                     {hasBudget ? (
                       <>
                         <Link
+                          data-tour="editar-presupuesto"
                           href={calculatorHref(card.member.id_user, { edit: true, month: nowMonth })}
                           className="rounded-xl border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
                         >
@@ -303,6 +304,7 @@ export default function BudgetsOverview({
                       </>
                     ) : (
                       <Link
+                        data-tour="editar-presupuesto"
                         href={calculatorHref(card.member.id_user)}
                         className="rounded-xl bg-[#0d9488] px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-700"
                       >
@@ -378,7 +380,7 @@ export default function BudgetsOverview({
                         </li>
                       )
                     })}
-                    {budgetTypes.length === 0 && <li className="py-4 text-sm text-gray-500">Aún no hay partidas.</li>}
+                    {budgetTypes.length === 0 && <li className="py-4 text-sm text-gray-500">Pulsa «Crear presupuesto»: te sugerimos las partidas y te guiamos paso a paso.</li>}
                   </ul>
 
                   {/* Resumen */}

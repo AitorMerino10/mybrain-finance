@@ -283,6 +283,7 @@ export default function HomePageClient({
             <h2 className="text-xl font-bold text-gray-900">{activePending ? 'Completar gasto' : 'Nueva Transacción'}</h2>
             <button
               onClick={closeForm}
+              data-tour="cerrar-alta"
               className="p-2 text-gray-500 hover:text-gray-700"
               aria-label="Cerrar"
             >

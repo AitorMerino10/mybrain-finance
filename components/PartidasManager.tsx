@@ -9,12 +9,12 @@ import {
   getBudgetSubtypes,
   getBudgetTypes,
   hasFamilyBudgetTypes,
-  seedFamilyBudgetTypes,
   updateBudgetSubtype,
   updateBudgetType,
   type BudgetSubtype,
   type BudgetType,
 } from '@/lib/budgets'
+import PartidaSuggestions from './PartidaSuggestions'
 
 type Cadence = 'monthly' | 'annual'
 
@@ -39,7 +39,7 @@ export default function PartidasManager({ idFamily, onChanged }: { idFamily: str
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [showArchived, setShowArchived] = useState(false)
-  const [formOpen, setFormOpen] = useState(true)
+  const [formOpen, setFormOpen] = useState(false)
   const [newName, setNewName] = useState('')
   const [newCadence, setNewCadence] = useState<Cadence>('monthly')
   const [newOwner, setNewOwner] = useState('')
@@ -70,6 +70,7 @@ export default function PartidasManager({ idFamily, onChanged }: { idFamily: str
   // Si la columna id_family no existe, la migración aún no se ha ejecutado
   const migrationReady = types.length === 0 || types.some((type) => 'id_family' in type)
   const own = hasFamilyBudgetTypes(types, idFamily)
+  const ownActive = own ? types.filter((type) => !type.is_archived) : []
   const visible = types.filter((type) => showArchived || !type.is_archived)
   const archivedCount = types.filter((type) => type.is_archived).length
 
@@ -111,9 +112,20 @@ export default function PartidasManager({ idFamily, onChanged }: { idFamily: str
   if (loading) return <p className="text-sm text-gray-500">Cargando partidas...</p>
 
   return (
+    <div className="space-y-3">
+    {migrationReady && (
+      <PartidaSuggestions
+        idFamily={idFamily}
+        types={ownActive}
+        onAccepted={async () => {
+          await load()
+          onChanged?.()
+        }}
+      />
+    )}
     <section className="space-y-2 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        {migrationReady && own && !formOpen && (
+        {migrationReady && !formOpen && (
           <button
             type="button"
             onClick={() => setFormOpen(true)}
@@ -122,7 +134,7 @@ export default function PartidasManager({ idFamily, onChanged }: { idFamily: str
             + Partida
           </button>
         )}
-        {migrationReady && own && formOpen && (
+        {migrationReady && formOpen && (
           <form
             onSubmit={(event) => {
               event.preventDefault()
@@ -192,17 +204,7 @@ export default function PartidasManager({ idFamily, onChanged }: { idFamily: str
       )}
 
       {migrationReady && !own && (
-        <div className="rounded-2xl border border-dashed border-gray-300 p-4 text-sm text-gray-600">
-          <p>Tu familia todavía no tiene partidas propias (ahora mismo se usan las de ejemplo).</p>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => run(() => seedFamilyBudgetTypes(supabase, idFamily))}
-            className="mt-3 rounded-xl bg-[#0d9488] px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
-          >
-            Crear mis partidas a partir de las de ejemplo
-          </button>
-        </div>
+        <p className="p-2 text-sm text-gray-500">Tus partidas aparecerán aquí. Añade las sugeridas o crea la tuya.</p>
       )}
 
       {own && (
@@ -383,5 +385,6 @@ export default function PartidasManager({ idFamily, onChanged }: { idFamily: str
         </button>
       )}
     </section>
+    </div>
   )
 }

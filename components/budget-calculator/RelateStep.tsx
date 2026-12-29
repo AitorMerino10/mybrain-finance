@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import type { BudgetType } from '@/lib/budgets'
+import { findPartida, suggestPartidaKey } from '@/lib/starter-templates'
 import type { BreakdownCategory } from './MonthlyBreakdown'
 
 const MIXED = '__mixed'
@@ -19,12 +20,15 @@ export default function RelateStep({
   assignments,
   onAssign,
   onAssignMany,
+  onAssignSuggested,
 }: {
   categories: BreakdownCategory[]
   budgetTypes: BudgetType[]
   assignments: Record<string, string>
   onAssign: (key: string, idBudgetType: string) => void
   onAssignMany: (keys: string[], idBudgetType: string) => void
+  /** Asigna de una vez la partida sugerida a varias subverticales (clave → partida) */
+  onAssignSuggested: (suggested: Record<string, string>) => void
 }) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [onlyMissing, setOnlyMissing] = useState(false)
@@ -35,6 +39,18 @@ export default function RelateStep({
   const allGroups = categories.flatMap((category) => category.groups)
   const assignedCount = allGroups.filter((group) => isAssigned(group.key)).length
   const missingCount = allGroups.length - assignedCount
+
+  // Lo que falta y se reconoce por su nombre («Luz» → Fijo): se ofrece, no se aplica solo
+  const suggested: Record<string, string> = {}
+  for (const category of categories) {
+    for (const group of category.groups) {
+      if (isAssigned(group.key) || !group.idSubcategory) continue
+      const match = suggestPartidaKey(category.name, group.dsSubcategory)
+      const type = match ? findPartida(budgetTypes, match.key) : null
+      if (type) suggested[group.key] = type.id_budget_type
+    }
+  }
+  const suggestedCount = Object.keys(suggested).length
 
   const visible = categories
     .map((category) => ({
@@ -76,7 +92,7 @@ export default function RelateStep({
           <p className={`font-semibold ${missingCount === 0 ? 'text-teal-900' : 'text-amber-900'}`}>
             {missingCount === 0
               ? '✓ Todo tu gasto está relacionado con alguna partida'
-              : `${assignedCount} de ${allGroups.length} subcategorías con partida · faltan ${missingCount}`}
+              : `${assignedCount} de ${allGroups.length} subverticales con partida · faltan ${missingCount}`}
           </p>
           {missingCount > 0 && <p className="text-xs text-amber-800">Lo que no se relacione con una partida no contará en tu presupuesto.</p>}
         </div>
@@ -90,6 +106,15 @@ export default function RelateStep({
             />
             Mostrar solo las que faltan
           </label>
+        )}
+        {suggestedCount > 0 && (
+          <button
+            type="button"
+            onClick={() => onAssignSuggested(suggested)}
+            className="min-h-[44px] w-full rounded-xl bg-[#0d9488] px-4 text-sm font-semibold text-white shadow-sm hover:bg-teal-700 sm:w-auto"
+          >
+            {suggestedCount === 1 ? 'Relacionar 1 por mí' : `Relacionar ${suggestedCount} por mí`}
+          </button>
         )}
       </section>
 
@@ -120,7 +145,7 @@ export default function RelateStep({
                       )}
                     </span>
                     <span className="block text-xs text-gray-500">
-                      {category.groups.length} subcategoría{category.groups.length === 1 ? '' : 's'}
+                      {category.groups.length} subvertical{category.groups.length === 1 ? '' : 'es'}
                     </span>
                   </span>
                 </button>
@@ -150,7 +175,7 @@ export default function RelateStep({
         })}
         {visible.length === 0 && (
           <div className="rounded-3xl border border-dashed border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
-            {allGroups.length === 0 ? 'Todavía no hay gastos registrados para relacionar.' : 'No queda nada por relacionar.'}
+            {allGroups.length === 0 ? 'Todavía no tienes verticales. Añade alguna de las sugeridas aquí debajo.' : 'No queda nada por relacionar.'}
           </div>
         )}
       </div>

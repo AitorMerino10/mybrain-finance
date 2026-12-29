@@ -27,7 +27,7 @@ export default function SettingsMenu({
   ]
 
   return (
-    <nav aria-label="Secciones de configuración" className="-mx-4 mb-4 overflow-x-auto px-4 sm:mx-0 sm:mb-6 sm:px-0">
+    <nav data-tour="menu-config" aria-label="Secciones de configuración" className="-mx-4 mb-4 overflow-x-auto px-4 sm:mx-0 sm:mb-6 sm:px-0">
       <ul className="flex w-max gap-2 sm:w-auto sm:flex-wrap">
         {items.map((item) => {
           const isActive = item.key === active
@@ -35,6 +35,7 @@ export default function SettingsMenu({
             <li key={item.key}>
               <Link
                 href={item.href}
+                data-tour={`menu-${item.key}`}
                 aria-current={isActive ? 'page' : undefined}
                 className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${
                   isActive

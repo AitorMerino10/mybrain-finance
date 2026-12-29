@@ -5,6 +5,7 @@ import PwaRegister from "@/components/PwaRegister";
 import PullToRefresh from "@/components/PullToRefresh";
 import SplashScreen from "@/components/SplashScreen";
 import SectionTransitionHost from "@/components/SectionTransition";
+import TourHost from "@/components/onboarding/Tour";
 import { splashStartupImages } from "@/lib/app-splash";
 import { skipSplashScript } from "@/lib/app-refresh";
 
@@ -45,6 +46,7 @@ export default function RootLayout({
         {children}
         <PullToRefresh />
         <SectionTransitionHost />
+        <TourHost />
       </body>
     </html>
   );

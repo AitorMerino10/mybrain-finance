@@ -35,6 +35,7 @@ import {
   buildExpenseGroups,
   buildPeriodRows,
   buildTypeStats,
+  computeStats,
   distributeAmount,
   currentMonthKey,
   fetchCalculatorTransactions,
@@ -51,9 +52,11 @@ import {
   type PeriodRow,
   type StatMethod,
 } from '@/lib/budget-calculator'
-import AmountsStep from './AmountsStep'
+import AmountsStep, { type EstimateRow } from './AmountsStep'
 import ControlsStep from './ControlsStep'
 import HistoryWindow from './HistoryWindow'
+import VerticalSuggestions from '@/components/verticals/VerticalSuggestions'
+import { getAllCategoriesByFamily, getSubcategoriesByCategories, type Category, type Subcategory } from '@/lib/categories'
 import PartidasStep, { type PartidaPatch } from './PartidasStep'
 import RelateStep from './RelateStep'
 import IncomeHistory from './IncomeHistory'
@@ -61,6 +64,20 @@ import { buildBreakdownCategories } from './MonthlyBreakdown'
 import SummaryPanel, { SavingsControls, type SavingsMode } from './SummaryPanel'
 import { Collapsible, StepIntro } from './guide'
 
+/** Partidas propias de la familia: las globales de ejemplo no se usan aquí, se ofrecen como sugerencias */
+async function getOwnBudgetTypes(idFamily: string): Promise<BudgetType[]> {
+  const types = await getBudgetTypes(supabase, idFamily)
+  return hasFamilyBudgetTypes(types, idFamily) ? types : []
+}
+
+/** Verticales de gasto con sus subverticales */
+async function getExpenseVerticals(idFamily: string): Promise<Vertical[]> {
+  const categories = (await getAllCategoriesByFamily(supabase, idFamily)).filter((category) => category.is_expense)
+  const subs = await getSubcategoriesByCategories(supabase, categories.map((category) => category.id_category))
+  return categories.map((category) => ({ category, subs: subs[category.id_category] ?? [] }))
+}
+
+type Vertical = { category: Category; subs: Subcategory[] }
 type IncomeItem = { id: string; name: string; amount: string; months: string }
 const STEPS = [
   { id: 1, title: 'Ingresos', hint: '¿Cuánto entra?' },
@@ -218,6 +235,7 @@ export default function BudgetCalculator({
   const [transactions, setTransactions] = useState<CalcTransaction[]>([])
   const [allBudgetTypes, setBudgetTypes] = useState<BudgetType[]>([])
   const [members, setMembers] = useState<FamilyMember[]>([])
+  const [verticals, setVerticals] = useState<Vertical[]>([])
   const originalDefaults = useRef<Record<string, string>>({})
   // Alcance y periodo
   const [scope, setScope] = useState<string>(initialScope || idUser)
@@ -274,15 +292,17 @@ export default function BudgetCalculator({
     try {
       setLoading(true)
       setError(null)
-      const [txs, types, familyMembers, defaults, history, planResult, subResult] = await Promise.all([
+      const [txs, types, familyMembers, defaults, history, planResult, subResult, verticalsData] = await Promise.all([
         fetchCalculatorTransactions(idFamily),
-        getBudgetTypes(supabase, idFamily),
+        getOwnBudgetTypes(idFamily),
         getFamilyMembers(supabase, idFamily),
         getSubcategoryBudgetDefaults(supabase, idFamily),
         getUserBudgetHistory(supabase, idFamily),
         getBudgetPlans(supabase, idFamily),
         getBudgetSubtypes(supabase, idFamily),
+        getExpenseVerticals(idFamily),
       ])
+      setVerticals(verticalsData)
       setSubtypes(subResult.subtypes)
       setSubtypesAvailable(subResult.available)
       setBudgetHistory(history.filter((item) => item.is_active))
@@ -356,13 +376,27 @@ export default function BudgetCalculator({
     () => buildBreakdownCategories(groups, monthsCount),
     [groups, monthsCount]
   )
-  // Para relacionar se listan todas las verticales con gasto en cualquier momento (no solo las de los meses analizados)
+  // Para relacionar se listan todas las verticales: las que tienen gasto (en cualquier mes) y las que aún no
   const relateCategories = useMemo(() => {
-    if (!minMonth || !maxMonth) return []
-    const allMonths = monthRange(minMonth, maxMonth)
-    const allRows = buildPeriodRows(transactions, minMonth, maxMonth, scopeUserId)
-    return buildBreakdownCategories(buildExpenseGroups(allRows, allMonths), allMonths.length)
-  }, [transactions, minMonth, maxMonth, scopeUserId])
+    const allMonths = minMonth && maxMonth ? monthRange(minMonth, maxMonth) : []
+    const allRows = minMonth && maxMonth ? buildPeriodRows(transactions, minMonth, maxMonth, scopeUserId) : []
+    const withSpend = buildExpenseGroups(allRows, allMonths)
+    const seen = new Set(withSpend.map((group) => group.key))
+    const withoutSpend = verticals.flatMap(({ category, subs }) =>
+      subs
+        .filter((sub) => !seen.has(`sub:${sub.id_subcategory}`))
+        .map((sub) => ({
+          key: `sub:${sub.id_subcategory}`,
+          idCategory: category.id_category,
+          dsCategory: category.ds_category,
+          idSubcategory: sub.id_subcategory,
+          dsSubcategory: sub.ds_subcategory,
+          series: allMonths.map(() => 0),
+          stats: computeStats([]),
+        }))
+    )
+    return buildBreakdownCategories([...withSpend, ...withoutSpend], allMonths.length)
+  }, [transactions, minMonth, maxMonth, scopeUserId, verticals])
   const typeStats = useMemo(
     () => buildTypeStats(groups, assignments, budgetTypes, monthsCount),
     [groups, assignments, budgetTypes, monthsCount]
@@ -407,6 +441,27 @@ export default function BudgetCalculator({
     return result
   }, [groups, assignments, budgetTypes, method, groupOverrides, categoryOverrides, annualMonths])
 
+  // Todas las subverticales de cada partida, también las que aún no tienen gastos, con lo gastado en el periodo
+  const estimateRows = useMemo(() => {
+    const typeById = new Map(budgetTypes.map((item) => [item.id_budget_type, item]))
+    const statsByKey = new Map(groups.map((group) => [group.key, group.stats]))
+    const map = new Map<string, EstimateRow[]>()
+    for (const group of relateCategories.flatMap((category) => category.groups)) {
+      const type = typeById.get(assignments[group.key])
+      if (!type) continue
+      const stats = statsByKey.get(group.key)
+      map.set(type.id_budget_type, [
+        ...(map.get(type.id_budget_type) ?? []),
+        {
+          key: group.key,
+          name: group.dsSubcategory ? `${group.dsCategory} › ${group.dsSubcategory}` : `${group.dsCategory}`,
+          past: stats ? suggestedAmount(stats, method, type.ds_periodicity, annualMonths) : 0,
+        },
+      ])
+    }
+    return map
+  }, [relateCategories, groups, assignments, budgetTypes, method, annualMonths])
+
   const subsByType = useMemo(() => {
     const map = new Map<string, BudgetSubtype[]>()
     for (const sub of subtypes) map.set(sub.id_budget_type, [...(map.get(sub.id_budget_type) || []), sub])
@@ -425,8 +480,12 @@ export default function BudgetCalculator({
         const lines = Object.values(groupLines).filter(
           (line) => line.type?.id_budget_type === type.id_budget_type
         )
+        // Estimaciones de subverticales sin gastos en el periodo: no están en groupLines
+        const estimated = (estimateRows.get(type.id_budget_type) ?? [])
+          .filter((row) => !groupLines[row.key])
+          .reduce((sum, row) => sum + parseNumber(groupOverrides[row.key]), 0)
         const amount = round2(
-          lines.reduce((sum, line) => sum + line.amount, 0) + extraOf(type.id_budget_type)
+          lines.reduce((sum, line) => sum + line.amount, 0) + estimated + extraOf(type.id_budget_type)
         )
         return {
           type,
@@ -438,7 +497,7 @@ export default function BudgetCalculator({
         }
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [budgetTypes, typeStats, groupLines, method, annualMonths, directAmounts, subAmounts, subsByType]
+    [budgetTypes, typeStats, groupLines, estimateRows, groupOverrides, method, annualMonths, directAmounts, subAmounts, subsByType]
   )
 
   // Presupuesto final por partida: el calculado o, si la persona lo ha fijado a mano, ese importe
@@ -532,7 +591,7 @@ export default function BudgetCalculator({
       setAddingPartida(true)
       setPartidaError(null)
       await updateBudgetType(supabase, { idBudgetType: type.id_budget_type, ...patch })
-      setBudgetTypes(await getBudgetTypes(supabase, idFamily))
+      setBudgetTypes(await getOwnBudgetTypes(idFamily))
       return true
     } catch (err) {
       setPartidaError(err instanceof Error ? err.message : 'No se pudo actualizar la partida')
@@ -549,7 +608,7 @@ export default function BudgetCalculator({
       setAddingPartida(true)
       setPartidaError(null)
       await updateBudgetType(supabase, { idBudgetType: type.id_budget_type, archived: true })
-      setBudgetTypes(await getBudgetTypes(supabase, idFamily))
+      setBudgetTypes(await getOwnBudgetTypes(idFamily))
       const forget = (current: Record<string, string>) => {
         const next = { ...current }
         delete next[type.id_budget_type]
@@ -583,13 +642,36 @@ export default function BudgetCalculator({
         periodicity: cadence,
         idUser: onlyForScope ? scopeUserId : null,
       })
-      setBudgetTypes(await getBudgetTypes(supabase, idFamily))
+      setBudgetTypes(await getOwnBudgetTypes(idFamily))
       return true
     } catch (err) {
       setPartidaError(err instanceof Error ? err.message : 'No se pudo crear la partida')
       return false
     } finally {
       setAddingPartida(false)
+    }
+  }
+
+  /** Tras aceptar sugerencias: lee lo nuevo sin perder lo que ya se haya cambiado en el asistente */
+  const refreshAfterSuggestions = async () => {
+    try {
+      const [types, defaults, verticalsData] = await Promise.all([
+        getOwnBudgetTypes(idFamily),
+        getSubcategoryBudgetDefaults(supabase, idFamily),
+        getExpenseVerticals(idFamily),
+      ])
+      const saved = Object.fromEntries(defaults.map((item) => [`sub:${item.id_subcategory}`, item.id_budget_type]))
+      const before = originalDefaults.current
+      originalDefaults.current = saved
+      setBudgetTypes(types)
+      setVerticals(verticalsData)
+      setAssignments((current) => {
+        const next = { ...current }
+        for (const [key, idBudgetType] of Object.entries(saved)) if (!next[key] && !before[key]) next[key] = idBudgetType
+        return next
+      })
+    } catch (err) {
+      setPartidaError(err instanceof Error ? err.message : 'No se pudo actualizar la lista. Recarga la página.')
     }
   }
 
@@ -634,8 +716,26 @@ export default function BudgetCalculator({
     clearCategoryOverridesFor(keys)
   }
 
-  const handleGroupOverrideChange = (key: string, value: string) =>
-    setGroupOverrides((current) => ({ ...current, [key]: value }))
+  const handleAssignSuggested = (suggested: Record<string, string>) => {
+    setAssignments((current) => ({ ...current, ...suggested }))
+    clearOverrides(Object.keys(suggested))
+  }
+
+  /** Estimación de una subvertical: el importe de su partida pasa a ser la suma de todas */
+  const handleEstimate = (idBudgetType: string, key: string, raw: string) => {
+    const next = { ...groupOverrides }
+    if (raw === '') delete next[key]
+    else next[key] = raw
+    setGroupOverrides(next)
+    const total = (estimateRows.get(idBudgetType) ?? []).reduce((sum, row) => sum + (next[row.key] !== undefined ? parseNumber(next[row.key]) : row.past), 0)
+    setAmountOverrides((current) => ({ ...current, [idBudgetType]: String(round2(total + extraOf(idBudgetType))) }))
+  }
+
+  /** Vuelve a lo calculado con los gastos pasados: ni importe a mano ni estimaciones */
+  const handleResetAmount = (idBudgetType: string) => {
+    handleAmountOverride(idBudgetType, '')
+    clearOverrides((estimateRows.get(idBudgetType) ?? []).map((row) => row.key))
+  }
 
   const handleCategoryOverrideChange = (key: string, value: string) =>
     setCategoryOverrides((current) => {
@@ -815,7 +915,7 @@ export default function BudgetCalculator({
       } else if (plan) {
         setEditNotice({
           tone: 'ok',
-          text: `Editando el presupuesto vigente desde ${label}. Se ha restaurado todo tal y como lo guardaste (periodo, método, importes por subcategoría, ingresos y ahorro). Para aplicar los cambios desde otro mes, cámbialo en "Vigente desde".`,
+          text: `Editando el presupuesto vigente desde ${label}. Se ha restaurado todo tal y como lo guardaste (periodo, método, importes por subvertical, ingresos y ahorro). Para aplicar los cambios desde otro mes, cámbialo en "Vigente desde".`,
         })
       } else {
         setEditNotice({
@@ -999,12 +1099,12 @@ export default function BudgetCalculator({
       >
         <div className="space-y-2 text-sm leading-relaxed text-gray-700">
           <p>
-            Un <strong>presupuesto</strong> reparte lo que ingresas entre <strong>partidas</strong> (por ejemplo «Casa», «Comida», «Viajes»). Lo que no
+            Un <strong>presupuesto</strong> reparte lo que ingresas entre <strong>partidas</strong> (por ejemplo «Fijo», «Vida», «Viajes»). Lo que no
             repartes es tu <strong>ahorro</strong>.
           </p>
           <ol className="list-decimal space-y-1 pl-5">
             <li><strong>Ingresos:</strong> desde cuándo es y cuánto cobras al mes.</li>
-            <li><strong>Partidas:</strong> decides qué presupuestos quieres (Casa, Comida, Viajes…), sin importes todavía.</li>
+            <li><strong>Partidas:</strong> aceptas las sugeridas o creas las tuyas, sin importes todavía.</li>
             <li><strong>Relacionar:</strong> dices qué verticales y subverticales de gasto van a cada partida.</li>
             <li><strong>Importes:</strong> ves cuánto has gastado en cada partida (media, mediana, percentil) y eliges cuánto presupuestar.</li>
             <li><strong>Revisión:</strong> indicas cuánto quieres ahorrar y compruebas si cuadra.</li>
@@ -1024,6 +1124,7 @@ export default function BudgetCalculator({
             <button
               key={item.id}
               type="button"
+              data-tour={`paso-${item.id}`}
               onClick={() => setStep(item.id)}
               title={item.hint}
               className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition ${
@@ -1043,8 +1144,8 @@ export default function BudgetCalculator({
         })}
       </nav>
 
-      {/* Resumen compacto (móvil/tablet; en escritorio va el panel lateral) */}
-      <div className="grid gap-3 sm:grid-cols-3 lg:hidden">
+      {/* Resumen compacto (móvil/tablet; en escritorio va el panel lateral). En Partidas y Relacionar aún no hay importes */}
+      <div className={`${step === 2 || step === 3 ? 'hidden' : 'grid'} gap-3 sm:grid-cols-3 lg:hidden`}>
         <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
           <div className="text-xs font-medium uppercase tracking-wide text-gray-500">Ingreso mensual medio</div>
           <div className="mt-1 text-2xl font-bold text-gray-900">{formatMoney(incomeMonthly)}</div>
@@ -1083,7 +1184,7 @@ export default function BudgetCalculator({
             ]}
             result="Al terminar sabrás tu ingreso medio mensual."
           />
-          <section className="rounded-2xl border border-gray-100 bg-white px-4 py-3 shadow-sm">
+          <section data-tour="periodo" className="rounded-2xl border border-gray-100 bg-white px-4 py-3 shadow-sm">
             <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
               <div>
                 <label className="mb-0.5 block text-xs font-medium text-gray-500">Desde</label>
@@ -1220,9 +1321,9 @@ export default function BudgetCalculator({
             step={2}
             total={STEPS.length}
             title="¿Qué presupuestos quieres tener?"
-            what={<>Elige los «cajones» de dinero (Casa, Comida, Viajes…). Aún sin importes.</>}
+            what={<>Una partida es una bolsa de dinero con un propósito. Elige las tuyas; los importes vienen después.</>}
             todo={[
-              'Revisa las partidas que tienes: quita las que no uses y añade las que te falten.',
+              'Añade las sugeridas (Fijo, Necesario, Vida y Viajes) o crea las tuyas. Vienen ya relacionadas con tus verticales.',
               'Si una partida agrupa cosas distintas (por ejemplo «Viajes» → esquí, verano), divídela en subpartidas.',
             ]}
             result="En el siguiente paso relacionarás tus gastos con estas partidas."
@@ -1235,9 +1336,9 @@ export default function BudgetCalculator({
             budgetTypes={budgetTypes}
             subtypes={subtypes}
             subtypesAvailable={subtypesAvailable}
-            canManage={hasFamilyBudgetTypes(budgetTypes, idFamily)}
             busy={addingPartida}
             error={partidaError}
+            onSuggestionsAccepted={refreshAfterSuggestions}
             onCreate={handleAddPartida}
             onUpdate={handleUpdatePartida}
             onRemove={handleRemovePartida}
@@ -1256,18 +1357,39 @@ export default function BudgetCalculator({
             title="¿Qué gasto va a cada partida?"
             what={<>Es la partida por defecto de cada vertical y subvertical; al crear cada gasto podrás asignarlo a otra. Sirve para calcular después tus presupuestos a partir del histórico.</>}
             todo={[
-              'Para cada vertical, elige su partida en «Toda la vertical a». Si una subvertical va a otra partida, ábrela y cámbiala.',
+              'Pulsa «Relacionar por mí» para lo que reconozcamos por su nombre, si aparece.',
+              'Para el resto, elige su partida en «Toda la vertical a». Si una subvertical va a otra partida, ábrela y cámbiala.',
               'Intenta que no quede nada «Sin partida»: lo que no se relacione no cuenta en tu presupuesto.',
             ]}
             result="Estas relaciones también se usan para proponer partida cuando registres gastos nuevos."
           />
+          {budgetTypes.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-600">
+              <p>Primero necesitas alguna partida a la que llevar tus gastos.</p>
+              <button type="button" onClick={() => setStep(2)} className="mt-3 min-h-[44px] rounded-xl bg-[#0d9488] px-4 font-semibold text-white hover:bg-teal-700">
+                Elegir partidas
+              </button>
+            </div>
+          ) : (
+          <>
+          <div data-tour="relacionar">
           <RelateStep
             categories={relateCategories}
             budgetTypes={budgetTypes}
             assignments={assignments}
             onAssign={handleAssign}
             onAssignMany={handleAssignMany}
+            onAssignSuggested={handleAssignSuggested}
           />
+          </div>
+          <VerticalSuggestions
+            idFamily={idFamily}
+            existingNames={verticals.map((vertical) => vertical.category.ds_category)}
+            defaultOpen={verticals.length === 0}
+            onAccepted={refreshAfterSuggestions}
+          />
+          </>
+          )}
         </div>
       )}
 
@@ -1281,7 +1403,8 @@ export default function BudgetCalculator({
             what={<>Mira cuánto sueles gastar en cada partida y elige cuánto presupuestar.</>}
             todo={[
               'Elige cuántos meses de histórico usar (por defecto, los últimos 12).',
-              'En cada partida pulsa la cifra que quieras usar, o escribe tu importe. Si quieres ver de dónde sale, abre «Ver cómo salen estas cifras».',
+              'En cada partida pulsa la cifra que quieras usar, o escribe tu importe.',
+              'Si aún no tienes gastos o prefieres ir al detalle, abre «Estimar por subvertical» y escribe cuánto crees que gastarás en cada una.',
             ]}
             result="Por defecto se usa la media. Los cambios se ven al momento en el resumen."
           />
@@ -1297,6 +1420,10 @@ export default function BudgetCalculator({
             subAmounts={subAmounts}
             directAmounts={directAmounts}
             unassigned={typeStats.unassigned}
+            estimateRows={estimateRows}
+            estimates={groupOverrides}
+            onEstimate={handleEstimate}
+            onReset={handleResetAmount}
             onAmountChange={handleAmountOverride}
             onSubAmountChange={handleSubAmountChange}
             onDirectAmountChange={handleDirectAmountChange}
