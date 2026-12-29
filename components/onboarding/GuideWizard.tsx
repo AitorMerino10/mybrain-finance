@@ -46,7 +46,7 @@ export default function GuideWizard({ idFamily, idUser, initial = null, review =
   const step = steps.find((item) => item.id === viewing) ?? steps.find((item) => item.id === next?.id) ?? null
   const index = step ? steps.indexOf(step) : steps.length
   const Body = step ? STEP[step.id] : null
-  const learning = step !== null && (step.done || (review && step.id === 'analitica'))
+  const learning = step !== null && (step.done || (review && (step.id === 'analitica' || ON_PHONE.includes(step.id))))
 
   useEffect(() => {
     if (ready && remaining === 0 && !progress?.finished) guide.finish()
