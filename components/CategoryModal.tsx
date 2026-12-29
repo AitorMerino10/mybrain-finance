@@ -80,7 +80,7 @@ export default function CategoryModal({ isOpen, onClose, onCategoryCreated, idFa
           <div>
             <h2 className="text-xl font-bold text-gray-900">Nueva vertical de {isExpense ? 'gasto' : 'ingreso'}</h2>
             <p className="mt-0.5 text-sm text-gray-500">
-              {isExpense ? 'El tema general del gasto. Dentro van los detalles: Ocio › Restaurantes.' : 'De dónde viene el dinero: Nómina, Alquileres…'}
+              {isExpense ? 'El tema general del gasto. Dentro van los detalles: Ocio › Comer fuera.' : 'De dónde viene el dinero: Nómina, Alquileres…'}
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label="Cerrar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100">

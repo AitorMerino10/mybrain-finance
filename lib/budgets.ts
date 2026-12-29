@@ -1,3 +1,4 @@
+import { notifyGuide } from '@/lib/onboarding'
 import type { Database } from '@/types/supabase'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
@@ -334,6 +335,7 @@ export async function saveUserBudgetVersion(
       console.error('Error al actualizar presupuesto:', error)
       throw error
     }
+    notifyGuide()
     return
   }
 
@@ -385,6 +387,7 @@ export async function saveUserBudgetVersion(
     console.error('Error al crear presupuesto:', error)
     throw error
   }
+  notifyGuide()
 }
 
 export async function getSubcategoryBudgetDefaults(

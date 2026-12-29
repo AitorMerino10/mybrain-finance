@@ -377,7 +377,7 @@ export default function CategoryManager({ idFamily }: { idFamily: string }) {
           <h2 className="text-xl font-bold text-gray-900">Verticales</h2>
           <p className="mt-1 text-sm leading-relaxed text-gray-600">
             Sirven para saber en qué se va el dinero. La <strong>vertical</strong> es el tema y la <strong>subvertical</strong>, el detalle: en{' '}
-            <span className="whitespace-nowrap font-medium text-gray-900">🍽️ Ocio › Restaurantes</span>, Ocio es la vertical.
+            <span className="whitespace-nowrap font-medium text-gray-900">🍽️ Ocio › Comer fuera</span>, Ocio es la vertical.
           </p>
         </div>
         <button

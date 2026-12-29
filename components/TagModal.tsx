@@ -75,7 +75,7 @@ export default function TagModal({
               value={tagName}
               onChange={(e) => setTagName(e.target.value)}
               className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2.5 text-base shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 touch-manipulation"
-              placeholder="Ej: Urgente, Reembolsable..."
+              placeholder="Ej.: Viaje a Roma, Boda de Ana"
               disabled={loading}
               autoFocus
             />

@@ -64,7 +64,7 @@ export default async function HelpPage({
               </div>
             </div>
 
-            <OnboardingGuide idFamily={selectedFamilyId} />
+            <OnboardingGuide idFamily={selectedFamilyId} idUser={user.id} />
 
             <section className="bg-gradient-to-r from-[#90EBD6]/15 to-[#7DD3C1]/15 rounded-2xl shadow-sm border border-[#90EBD6]/30 p-4 sm:p-6 space-y-3">
               <div className="flex items-center gap-2">
