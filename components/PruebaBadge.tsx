@@ -1,0 +1,22 @@
+'use client'
+
+import { installPrueba, resetPrueba } from '@/lib/prueba/motor'
+
+installPrueba()
+
+/** Recuerda que es la versión de prueba y permite volver a empezar. */
+export default function PruebaBadge() {
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        if (!window.confirm('¿Volver a empezar de cero? Se borra lo que hayas creado en esta versión de prueba.')) return
+        resetPrueba()
+        window.location.href = '/'
+      }}
+      className="fixed bottom-[calc(env(safe-area-inset-bottom)+84px)] left-3 z-40 min-h-[36px] rounded-full bg-amber-300 px-3 text-xs font-semibold text-amber-950 shadow-lg lg:bottom-4 lg:left-auto lg:right-4"
+    >
+      Prueba · Reiniciar
+    </button>
+  )
+}
