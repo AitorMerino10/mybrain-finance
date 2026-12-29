@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { supabase } from '@/lib/supabase'
 import { createTag } from '@/lib/tags'
 import { guideHref, remainingText, type GuideStepId } from '@/lib/onboarding'
@@ -32,7 +32,6 @@ export default function OnboardingGuide({ idFamily, idUser }: { idFamily: string
   const guide = useGuide(idFamily, idUser)
   const { ready, steps, remaining, next, progress } = guide
   const [opened, setOpened] = useState<GuideStepId | 'none' | null>(null)
-  const topRef = useRef<HTMLElement>(null)
   const openId = opened ?? next?.id ?? null
   const completed = steps.length - remaining
 
@@ -54,7 +53,7 @@ export default function OnboardingGuide({ idFamily, idUser }: { idFamily: string
 
   if (!ready) {
     return (
-      <section id="primeros-pasos" className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm" aria-busy={!guide.error}>
+      <section id="primeros-pasos" className="min-h-screen scroll-mt-24 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm" aria-busy={!guide.error}>
         {guide.error ? (
           <>
             <p className="text-sm text-gray-700">No se ha podido comprobar qué pasos tienes hechos.</p>
@@ -75,7 +74,7 @@ export default function OnboardingGuide({ idFamily, idUser }: { idFamily: string
   }
 
   return (
-    <section ref={topRef} id="primeros-pasos" className="scroll-mt-24 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+    <section id="primeros-pasos" className="scroll-mt-24 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
       <div className="border-b border-gray-100 p-4 sm:p-6">
         <p className="text-xs font-semibold uppercase tracking-wider text-[#0d9488]">Primeros pasos</p>
         <h2 className="mt-1 text-xl font-bold text-gray-900 sm:text-2xl" aria-live="polite">
