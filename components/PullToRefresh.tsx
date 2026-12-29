@@ -8,8 +8,8 @@ const TRIGGER = 64
 const MAX_PULL = 92
 /** El indicador baja menos que el dedo, como en las apps del móvil */
 const RESISTANCE = 0.45
-/** La calculadora guarda varios pasos sin enviar: ahí no se refresca */
-const EXCLUDED_PATHS = ['/budgets/calculator', '/auth']
+/** La calculadora y la guía guardan pasos sin enviar: ahí no se refresca */
+const EXCLUDED_PATHS = ['/budgets/calculator', '/auth', '/guia']
 
 type Phase = 'idle' | 'pulling' | 'refreshing' | 'offline'
 

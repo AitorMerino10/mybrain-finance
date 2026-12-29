@@ -3,11 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import {
-  GUIDE_EVENT,
   GUIDE_STEPS,
   loadGuideFacts,
   readGuideProgress,
-  setActiveStep,
   syncGuideProgress,
   writeGuideProgress,
   type GuideFacts,
@@ -29,18 +27,19 @@ export function useGuide(idFamily: string, idUser: string) {
     const run = ++lastRun.current
     try {
       const next = await loadGuideFacts(supabase, idFamily, idUser, readGuideProgress(idUser).done)
-      if (run !== lastRun.current) return
+      if (run !== lastRun.current) return next
       setFacts(next)
       setError(false)
+      return next
     } catch (err) {
       console.warn('No se pudo comprobar el progreso de la guía:', err)
       if (run === lastRun.current) setError(true)
+      return null
     }
   }, [idFamily, idUser])
 
   useEffect(() => {
     let alive = true
-    let timer: ReturnType<typeof setTimeout> | undefined
     setAndroid(/android/i.test(navigator.userAgent))
     syncGuideProgress(supabase, idUser).then((synced) => {
       if (!alive) return
@@ -48,20 +47,13 @@ export function useGuide(idFamily: string, idUser: string) {
       setProgress(installed ? writeGuideProgress(supabase, idUser, { done: [...synced.done, 'instalar'] }) : synced)
       refresh()
     })
-    // Se espera a que acabe de guardar: aceptar varias verticales avisa una vez por cada una
-    const later = () => {
-      clearTimeout(timer)
-      timer = setTimeout(refresh, 900)
-    }
+    // Al volver de Scriptable o de Atajos, puede que ya funcionen
     const onVisible = () => {
-      if (document.visibilityState === 'visible') later()
+      if (document.visibilityState === 'visible') refresh()
     }
-    window.addEventListener(GUIDE_EVENT, later)
     document.addEventListener('visibilitychange', onVisible)
     return () => {
       alive = false
-      clearTimeout(timer)
-      window.removeEventListener(GUIDE_EVENT, later)
       document.removeEventListener('visibilitychange', onVisible)
     }
   }, [idUser, refresh])
@@ -90,13 +82,10 @@ export function useGuide(idFamily: string, idUser: string) {
     remaining: pending.length,
     next: pending[0] ?? null,
     refresh,
-    setActive: (id: GuideStepId | null) => setProgress(setActiveStep(idUser, id)),
     markDone: (id: GuideStepId) =>
       write({ done: [...current().done.filter((item) => item !== id), id], skipped: current().skipped.filter((item) => item !== id) }),
-    skip: (id: GuideStepId) => write({ skipped: [...current().skipped.filter((item) => item !== id), id], active: null }),
-    undo: (id: GuideStepId) =>
-      write({ done: current().done.filter((item) => item !== id), skipped: current().skipped.filter((item) => item !== id), finished: false }),
+    skip: (id: GuideStepId) => write({ skipped: [...current().skipped.filter((item) => item !== id), id] }),
     dismiss: () => write({ dismissed: true }),
-    finish: () => write({ finished: true, active: null }),
+    finish: () => write({ finished: true }),
   }
 }

@@ -4,7 +4,8 @@ import Navigation from '@/components/Navigation'
 import { getUserFamilies } from '@/lib/family'
 import Link from 'next/link'
 import { isMyBrainFamilyAllowed } from '@/lib/mybrain/access'
-import OnboardingGuide from '@/components/onboarding/OnboardingGuide'
+import Glossary from '@/components/onboarding/Glossary'
+import GuideBar from '@/components/onboarding/GuideBar'
 
 export default async function HelpPage({
   searchParams,
@@ -59,12 +60,14 @@ export default async function HelpPage({
               <div>
                 <h1 className="text-2xl sm:text-3xl font-bold italic text-gray-900 mb-1.5">MyBrain</h1>
                 <p className="text-sm sm:text-base text-gray-500">
-                  Guía paso a paso para dejarlo todo listo y sacarle partido.
+                  Primeros pasos y ayuda.
                 </p>
               </div>
             </div>
 
-            <OnboardingGuide idFamily={selectedFamilyId} idUser={user.id} />
+            <GuideBar key={selectedFamilyId} idFamily={selectedFamilyId} idUser={user.id} always />
+
+            <Glossary />
 
             <section className="bg-gradient-to-r from-[#90EBD6]/15 to-[#7DD3C1]/15 rounded-2xl shadow-sm border border-[#90EBD6]/30 p-4 sm:p-6 space-y-3">
               <div className="flex items-center gap-2">

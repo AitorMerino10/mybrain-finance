@@ -1,4 +1,3 @@
-import { notifyGuide } from '@/lib/onboarding'
 import type { Database } from '@/types/supabase'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { convertMonthYearToDBFormat, formatMonthDeclared } from './date-utils'
@@ -101,7 +100,6 @@ export async function createTransaction(
 
   // Se vacía otra vez al acabar: si alguna pantalla leyó a mitad del guardado, no se queda con datos a medias
   invalidateTransactionsCache()
-  notifyGuide()
   return data
 }
 
