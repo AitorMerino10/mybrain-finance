@@ -20,7 +20,7 @@ const STOPS: Stop[] = [
     text: 'El mes declarado puede no ser el del pago. Si cobras la nómina el 30 de enero para vivir en febrero, pon febrero.',
   },
   { target: 'analitica', path: '/analytics', title: 'Entiende tus gastos', text: 'General resume, Detalle enseña y corrige cada movimiento, Comparador enfrenta meses y Presupuestos dice cómo vas.' },
-  { target: 'nueva-vertical', path: '/settings', query: 'section=verticales', title: 'Crea más verticales', text: 'Y para añadir subverticales, toca «Editar» en la vertical que quieras.' },
+  { target: 'nueva-vertical', path: '/settings', query: 'section=verticales', title: 'Crea más verticales', text: 'Para una subvertical nueva, toca «+ Subvertical» dentro de su vertical.' },
   { target: 'menu-config', path: '/settings', query: 'section=verticales', title: 'Lo demás, en Configuración', text: 'Desliza esta fila: gastos recurrentes, notificaciones, widget, presupuestos y ayuda.' },
   { target: 'presupuestos', path: '/budgets', title: 'Cambia tu presupuesto', text: 'Aquí cambias los importes cuando quieras. Más abajo eliges qué verticales van a cada partida.' },
 ]

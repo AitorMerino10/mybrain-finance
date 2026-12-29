@@ -530,9 +530,7 @@ export default function HomePageClient({
       </div>
 
       {/* Seguimiento de presupuestos y controles */}
-      <div data-tour="resumen">
-        <HomeBudgetOverview idFamily={idFamily} idUser={idUser} refreshKey={refreshKey} />
-      </div>
+      <HomeBudgetOverview idFamily={idFamily} idUser={idUser} refreshKey={refreshKey} />
     </div>
     )}
     </>
