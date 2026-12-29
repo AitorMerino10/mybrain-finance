@@ -60,6 +60,53 @@ export async function getSubcategoriesByCategory(
   return data || []
 }
 
+/** Subcategorías de varias categorías en una sola consulta, agrupadas por categoría. */
+export async function getSubcategoriesByCategories(
+  supabase: SupabaseClient<Database>,
+  idCategories: string[]
+): Promise<Record<string, Subcategory[]>> {
+  const grouped: Record<string, Subcategory[]> = Object.fromEntries(idCategories.map((id) => [id, []]))
+  if (idCategories.length === 0) return grouped
+  const { data, error } = await supabase
+    .from('pml_dim_subcategory')
+    .select('*')
+    .in('id_category', idCategories)
+    .order('ds_subcategory', { ascending: true })
+
+  if (error) {
+    console.error('Error al obtener subcategorías:', error)
+    throw error
+  }
+  for (const sub of data || []) if (sub.id_category) grouped[sub.id_category]?.push(sub)
+  return grouped
+}
+
+/** Cambia el nombre o el icono de una categoría. */
+export async function updateCategory(
+  supabase: SupabaseClient<Database>,
+  idCategory: string,
+  patch: { ds_category?: string; ds_icon?: string | null }
+): Promise<void> {
+  const { error } = await supabase.from('pml_dim_category').update(patch).eq('id_category', idCategory)
+  if (error) {
+    console.error('Error al actualizar categoría:', error)
+    throw error
+  }
+}
+
+/** Cambia el nombre de una subcategoría. */
+export async function renameSubcategory(
+  supabase: SupabaseClient<Database>,
+  idSubcategory: string,
+  name: string
+): Promise<void> {
+  const { error } = await supabase.from('pml_dim_subcategory').update({ ds_subcategory: name }).eq('id_subcategory', idSubcategory)
+  if (error) {
+    console.error('Error al actualizar subcategoría:', error)
+    throw error
+  }
+}
+
 /**
  * Obtiene el ID del tipo de transacción por su nombre
  * @param supabase - Cliente de Supabase

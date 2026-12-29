@@ -519,6 +519,10 @@ export default function TransactionForm({
   const handleCategoryCreated = (newCategory: Category) => {
     setCategories((prev) => [...prev, newCategory])
     setFormData((prev) => ({ ...prev, id_category: newCategory.id_category }))
+    // Sus subverticales pueden venir ya relacionadas con una partida: así se propone al elegirlas
+    getSubcategoryBudgetDefaults(supabase, idFamily)
+      .then(setBudgetDefaults)
+      .catch((err) => console.warn('No se pudieron actualizar las relaciones:', err))
   }
 
   const handleSubcategoryCreated = (newSubcategory: Subcategory) => {

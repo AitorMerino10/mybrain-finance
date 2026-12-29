@@ -596,7 +596,7 @@ export default function OnboardingGuide({ idFamily }: { idFamily: string }) {
             {
               icon: '🗂️',
               title: 'Verticales',
-              text: 'Crea las categorías y subcategorías de gasto e ingreso que uses de verdad y ordénalas: las primeras salen antes al registrar.',
+              text: 'Acepta las que te sugerimos (Gastos casa, Facturas, Ocio…) o crea las tuyas, y ordénalas: las primeras salen antes al registrar.',
               href: `/settings?${family}&section=verticales`,
             },
             {
@@ -655,10 +655,10 @@ export default function OnboardingGuide({ idFamily }: { idFamily: string }) {
           <NumberedList
             items={[
               <>
-                <strong>Crea tus partidas</strong> en Presupuestos → Partidas (por ejemplo Fijo, Necesario y Vida cada mes; Viaje o Regalos al año).
+                <strong>Pulsa «Crear presupuesto»</strong> y acepta las partidas sugeridas: Fijo, Necesario y Vida cada mes, y Viajes al año. También puedes crear las tuyas.
               </>,
               <>
-                <strong>Asigna la partida por defecto</strong> de cada vertical en Presupuestos → Por defecto. Así, al registrar «Supermercado», se propone sola la partida
+                <strong>Revisa a qué partida va cada vertical.</strong> Las sugeridas ya vienen relacionadas: al registrar «Compra comida» se propone sola la partida
                 Necesario.
               </>,
               <>

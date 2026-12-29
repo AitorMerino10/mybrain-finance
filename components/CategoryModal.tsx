@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { createCategory } from '@/lib/categories'
+import { createVertical, VERTICAL_TEMPLATES, type VerticalTemplate } from '@/lib/starter-templates'
+import EmojiPicker from '@/components/verticals/EmojiPicker'
 import type { Category } from '@/types/transactions'
 
 interface CategoryModalProps {
@@ -13,144 +14,195 @@ interface CategoryModalProps {
   transactionType: 'Income' | 'Expense'
 }
 
-export default function CategoryModal({
-  isOpen,
-  onClose,
-  onCategoryCreated,
-  idFamily,
-  transactionType: initialTransactionType,
-}: CategoryModalProps) {
-  const [categoryName, setCategoryName] = useState('')
-  const [transactionType, setTransactionType] = useState<'Income' | 'Expense'>(initialTransactionType)
+const inputClass =
+  'block w-full rounded-xl border border-gray-200 px-4 py-3 text-base focus:border-[#0d9488] focus:outline-none focus:ring-2 focus:ring-[#90EBD6]'
+
+/** Crear una vertical de una vez: nombre, icono y sus subverticales, con ideas para no partir de cero. */
+export default function CategoryModal({ isOpen, onClose, onCategoryCreated, idFamily, transactionType }: CategoryModalProps) {
+  const [name, setName] = useState('')
+  const [emoji, setEmoji] = useState<string | null>(null)
+  const [pickingEmoji, setPickingEmoji] = useState(false)
+  const [subs, setSubs] = useState<string[]>([])
+  const [subDraft, setSubDraft] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // Resetear el tipo cuando se abre el modal
   useEffect(() => {
-    if (isOpen) {
-      setTransactionType(initialTransactionType)
-      setCategoryName('')
-      setError(null)
-    }
-  }, [isOpen, initialTransactionType])
+    if (!isOpen) return
+    setName('')
+    setEmoji(null)
+    setPickingEmoji(false)
+    setSubs([])
+    setSubDraft('')
+    setError(null)
+  }, [isOpen])
 
   if (!isOpen) return null
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    
-    if (!categoryName.trim()) {
-      setError('El nombre de la categoría es requerido')
-      return
-    }
-
-    setLoading(true)
+  const isExpense = transactionType === 'Expense'
+  const withDraft = (): string[] => {
+    const draft = subDraft.trim()
+    return draft && !subs.some((sub) => sub.toLowerCase() === draft.toLowerCase()) ? [...subs, draft] : subs
+  }
+  const addSub = () => {
+    setSubs(withDraft())
+    setSubDraft('')
+  }
+  const applyIdea = (template: VerticalTemplate) => {
+    setName(template.name)
+    setEmoji(template.emoji)
+    setSubs(template.subs.map((sub) => sub.name))
     setError(null)
+  }
 
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault()
+    // El modal vive dentro del formulario de gastos: que no se envíe también aquel
+    event.stopPropagation()
+    if (!name.trim()) return
     try {
-      const newCategory = await createCategory(supabase, {
-        ds_category: categoryName.trim(),
-        id_family: idFamily,
-        is_income: transactionType === 'Income',
-        is_expense: transactionType === 'Expense',
-      })
-
-      onCategoryCreated(newCategory)
-      setCategoryName('')
-      setTransactionType(initialTransactionType)
+      setLoading(true)
+      setError(null)
+      const { category } = await createVertical(supabase, { idFamily, name, emoji, type: transactionType, subs: withDraft() })
+      onCategoryCreated(category)
       onClose()
     } catch (err) {
-      console.error('Error al crear categoría:', err)
-      setError(err instanceof Error ? err.message : 'Error al crear la categoría')
+      setError(err instanceof Error ? err.message : 'No se pudo crear la vertical')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 sm:p-8 shadow-xl max-h-[90vh] overflow-y-auto">
-        <h2 className="mb-6 text-xl font-bold text-gray-900">
-          Crear Nueva Categoría
-        </h2>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4">
+      <div role="dialog" aria-modal="true" aria-label="Nueva vertical" className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 shadow-xl sm:rounded-3xl sm:p-6">
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-bold text-gray-900">Nueva vertical de {isExpense ? 'gasto' : 'ingreso'}</h2>
+            <p className="mt-0.5 text-sm text-gray-500">
+              {isExpense ? 'El tema general del gasto. Dentro van los detalles: Ocio › Restaurantes.' : 'De dónde viene el dinero: Nómina, Alquileres…'}
+            </p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Cerrar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100">
+            ✕
+          </button>
+        </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          {/* Selector de tipo */}
+          {isExpense && (
+            <div>
+              <p className="mb-2 text-sm font-medium text-gray-700">Parte de una idea</p>
+              <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+                {VERTICAL_TEMPLATES.map((template) => (
+                  <button
+                    key={template.key}
+                    type="button"
+                    disabled={loading}
+                    onClick={() => applyIdea(template)}
+                    className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-full border px-3 text-sm transition-colors ${
+                      name === template.name ? 'border-[#0d9488] bg-[#90EBD6]/30 font-semibold text-gray-900' : 'border-gray-200 text-gray-600 hover:border-gray-300'
+                    }`}
+                  >
+                    {template.emoji} {template.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Tipo de categoría
+            <label htmlFor="categoryName" className="mb-2 block text-sm font-medium text-gray-700">
+              Nombre e icono
             </label>
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => setTransactionType('Expense')}
-                className={`flex-1 rounded-xl px-4 py-3 text-sm font-medium transition-colors touch-manipulation min-h-[44px] ${
-                  transactionType === 'Expense'
-                    ? 'bg-[#f18a8a] text-white shadow-sm'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
+                onClick={() => setPickingEmoji((value) => !value)}
+                aria-expanded={pickingEmoji}
+                aria-label="Elegir icono"
+                className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-gray-50 text-2xl hover:bg-gray-100"
               >
-                Gastos
+                {emoji ?? '🗂️'}
               </button>
-              <button
-                type="button"
-                onClick={() => setTransactionType('Income')}
-                className={`flex-1 rounded-xl px-4 py-3 text-sm font-medium transition-colors touch-manipulation min-h-[44px] ${
-                  transactionType === 'Income'
-                    ? 'bg-[#A8D5E2] text-white shadow-sm'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
-              >
-                Ingresos
-              </button>
+              <input
+                id="categoryName"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                className={inputClass}
+                placeholder={isExpense ? 'Ej.: Mascotas' : 'Ej.: Nómina'}
+                disabled={loading}
+              />
             </div>
+            {pickingEmoji && (
+              <div className="mt-2">
+                <EmojiPicker
+                  value={emoji}
+                  onChange={(value) => {
+                    setEmoji(value)
+                    setPickingEmoji(false)
+                  }}
+                />
+              </div>
+            )}
           </div>
 
           <div>
-            <label
-              htmlFor="categoryName"
-              className="block text-sm font-medium text-gray-700 mb-2"
-            >
-              Nombre de la categoría
+            <label htmlFor="newSubcategory" className="mb-1 block text-sm font-medium text-gray-700">
+              Subverticales <span className="font-normal text-gray-400">(opcional)</span>
             </label>
-            <input
-              type="text"
-              id="categoryName"
-              value={categoryName}
-              onChange={(e) => setCategoryName(e.target.value)}
-              className="block w-full rounded-xl border border-gray-200 px-4 py-3 text-base shadow-sm focus:border-[#90EBD6] focus:outline-none focus:ring-2 focus:ring-[#90EBD6]/20 touch-manipulation transition-colors"
-              placeholder="Ej: Alimentación, Transporte..."
-              disabled={loading}
-              autoFocus
-            />
-          </div>
-
-          {error && (
-            <div className="rounded-xl bg-red-50 border border-red-200 p-3">
-              <p className="text-sm font-medium text-red-800">{error}</p>
+            {subs.length > 0 && (
+              <ul className="mb-2 flex flex-wrap gap-1.5">
+                {subs.map((sub) => (
+                  <li key={sub} className="inline-flex items-center rounded-full bg-[#90EBD6]/30 pl-3 text-sm text-teal-900">
+                    {sub}
+                    <button
+                      type="button"
+                      onClick={() => setSubs((current) => current.filter((item) => item !== sub))}
+                      aria-label={`Quitar ${sub}`}
+                      className="flex h-9 w-9 items-center justify-center text-teal-700/60 hover:text-red-600"
+                    >
+                      ✕
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="flex gap-2">
+              <input
+                id="newSubcategory"
+                value={subDraft}
+                onChange={(event) => setSubDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter') return
+                  event.preventDefault()
+                  addSub()
+                }}
+                className={inputClass}
+                placeholder={isExpense ? 'Ej.: Veterinario' : 'Ej.: Bonus'}
+                disabled={loading}
+              />
+              <button
+                type="button"
+                onClick={addSub}
+                disabled={!subDraft.trim()}
+                className="shrink-0 rounded-xl border border-gray-200 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+              >
+                Añadir
+              </button>
             </div>
-          )}
-
-          <div className="flex justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={loading}
-              className="rounded-xl border border-gray-200 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 active:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 touch-manipulation min-h-[44px] transition-colors"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={loading || !categoryName.trim()}
-              className="rounded-xl bg-[#90EBD6] px-5 py-2.5 text-sm font-medium text-[#0d9488] hover:bg-[#90EBD6]/90 active:bg-[#90EBD6]/80 disabled:cursor-not-allowed disabled:opacity-50 touch-manipulation min-h-[44px] transition-colors shadow-sm"
-            >
-              {loading ? 'Creando...' : 'Crear'}
-            </button>
           </div>
+
+          {error && <p className="rounded-xl bg-red-50 p-3 text-sm font-medium text-red-800">{error}</p>}
+
+          <button
+            type="submit"
+            disabled={loading || !name.trim()}
+            className="min-h-[48px] w-full rounded-xl bg-[#0d9488] px-5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {loading ? 'Creando…' : 'Crear vertical'}
+          </button>
         </form>
       </div>
     </div>
   )
 }
-

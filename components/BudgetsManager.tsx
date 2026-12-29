@@ -14,6 +14,7 @@ import {
   getBudgetSubtypes,
   getBudgetTypes,
   getUserBudgetHistory,
+  hasFamilyBudgetTypes,
   saveUserBudgetVersion,
   getSubcategoryBudgetDefaults,
   deleteCategoryBudgetDefaults,
@@ -109,7 +110,8 @@ export default function BudgetsManager({ idFamily, idUser, controlsSlot }: Budge
         ] as const)
       )
 
-      setBudgetTypes(budgetTypesData)
+      // Las globales de ejemplo no son de la familia: se ofrecen como sugerencias
+      setBudgetTypes(hasFamilyBudgetTypes(budgetTypesData, idFamily) ? budgetTypesData : [])
       setPlans(plansData.plans)
       setSubtypes(subtypesData.subtypes)
       setFamilyMembers(membersData)
@@ -382,7 +384,7 @@ export default function BudgetsManager({ idFamily, idUser, controlsSlot }: Budge
         {(
           [
             ['partidas', '🗂️ Partidas'],
-            ['defaults', '🔗 Categorías <> Partidas'],
+            ['defaults', '🔗 Verticales y partidas'],
             ...(controlsSlot ? ([['controles', '🎯 Controles de gasto']] as const) : []),
           ] as const
         ).map(([value, label]) => (
@@ -404,7 +406,9 @@ export default function BudgetsManager({ idFamily, idUser, controlsSlot }: Budge
       {tab === 'defaults' && (
         <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
           <p className="border-b border-gray-100 bg-gray-50 px-4 py-2 text-xs text-gray-500">
-            Partida que se propone por defecto al crear un gasto de cada vertical o subvertical. Al registrar el gasto puedes elegir otra.
+            {budgetTypes.length === 0
+              ? 'Primero añade alguna partida en la pestaña Partidas. Después podrás elegir aquí cuál le toca a cada vertical.'
+              : 'Partida que se propone por defecto al crear un gasto de cada vertical o subvertical. Al registrar el gasto puedes elegir otra.'}
           </p>
           <div className="divide-y divide-gray-100">
             {categories.map((category) => {

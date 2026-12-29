@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
 import type { BudgetSubtype, BudgetType } from '@/lib/budgets'
+import PartidaSuggestions from '@/components/PartidaSuggestions'
 
 const fieldClass =
   'rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-900 placeholder:text-gray-400 focus:border-[#0d9488] focus:outline-none focus:ring-2 focus:ring-[#90EBD6] disabled:bg-gray-50 disabled:text-gray-400'
@@ -188,7 +188,7 @@ function PartidaRow({
 
 /**
  * Paso "¿Qué presupuestos quieres tener?": solo decide las partidas (y sus subpartidas), sin importes.
- * Arriba, crear una nueva; debajo, editar las que ya existen.
+ * Arriba, las sugeridas para aceptar; debajo, crear una propia y editar las que ya existen.
  */
 export default function PartidasStep({
   idFamily,
@@ -198,9 +198,9 @@ export default function PartidasStep({
   budgetTypes,
   subtypes,
   subtypesAvailable,
-  canManage,
   busy,
   error,
+  onSuggestionsAccepted,
   onCreate,
   onUpdate,
   onRemove,
@@ -214,10 +214,10 @@ export default function PartidasStep({
   budgetTypes: BudgetType[]
   subtypes: BudgetSubtype[]
   subtypesAvailable: boolean
-  /** La familia ya tiene partidas propias (si no, hay que crearlas desde Presupuestos) */
-  canManage: boolean
   busy: boolean
   error: string | null
+  /** Tras aceptar sugeridas: volver a leer partidas y relaciones */
+  onSuggestionsAccepted: () => Promise<void> | void
   onCreate: (params: { name: string; cadence: Cadence; onlyForScope: boolean }) => Promise<boolean>
   onUpdate: (type: BudgetType, patch: PartidaPatch) => Promise<boolean>
   onRemove: (type: BudgetType) => void
@@ -234,8 +234,9 @@ export default function PartidasStep({
   }
 
   return (
+    <div className="space-y-3">
+    <PartidaSuggestions idFamily={idFamily} types={budgetTypes} onAccepted={onSuggestionsAccepted} />
     <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
-      {canManage ? (
         <form
           onSubmit={(event) => {
             event.preventDefault()
@@ -246,7 +247,7 @@ export default function PartidasStep({
           <input
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="Nueva partida (ej.: Mascotas)"
+            placeholder="Crear otra partida (ej.: Mascotas)"
             aria-label="Nombre de la nueva partida"
             className={`${fieldClass} min-w-[200px] flex-1`}
           />
@@ -276,19 +277,10 @@ export default function PartidasStep({
             + Añadir
           </button>
         </form>
-      ) : (
-        <p className="border-b border-gray-100 px-3 py-2.5 text-sm text-gray-600">
-          Tu familia aún usa las partidas de ejemplo. Para crear o editar partidas,{' '}
-          <Link href={`/budgets?family=${idFamily}`} className="font-semibold text-[#0d9488] underline">
-            gestiónalas desde Presupuestos
-          </Link>
-          .
-        </p>
-      )}
       {error && <p className="m-2 rounded-lg bg-red-50 p-2 text-sm text-red-700">{error}</p>}
 
       {budgetTypes.length === 0 ? (
-        <p className="p-4 text-center text-sm text-gray-500">Todavía no hay partidas.</p>
+        <p className="p-4 text-center text-sm text-gray-500">Tus partidas aparecerán aquí. Añade las sugeridas o escribe la tuya.</p>
       ) : (
         <ul className="divide-y divide-gray-50">
           {budgetTypes.map((type) => (
@@ -297,7 +289,7 @@ export default function PartidasStep({
               type={type}
               subs={subtypes.filter((sub) => sub.id_budget_type === type.id_budget_type)}
               members={members}
-              canManage={canManage}
+              canManage
               subtypesAvailable={subtypesAvailable}
               busy={busy}
               onUpdate={onUpdate}
@@ -313,5 +305,6 @@ export default function PartidasStep({
         en la propia fila.
       </p>
     </section>
+    </div>
   )
 }

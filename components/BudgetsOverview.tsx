@@ -378,7 +378,7 @@ export default function BudgetsOverview({
                         </li>
                       )
                     })}
-                    {budgetTypes.length === 0 && <li className="py-4 text-sm text-gray-500">Aún no hay partidas.</li>}
+                    {budgetTypes.length === 0 && <li className="py-4 text-sm text-gray-500">Pulsa «Crear presupuesto»: te sugerimos las partidas y te guiamos paso a paso.</li>}
                   </ul>
 
                   {/* Resumen */}
