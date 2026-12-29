@@ -1224,7 +1224,7 @@ export default function TransactionForm({
         )}
 
         {/* Botones de acción */}
-        <div className="flex flex-col sm:flex-row gap-3 pt-6 border-t border-gray-200">
+        <div data-tour="guardar" className="flex flex-col sm:flex-row gap-3 pt-6 border-t border-gray-200">
           <button
             type="submit"
             onClick={() => { submitModeRef.current = 'saveAndNew' }}

@@ -29,6 +29,8 @@ export const TOUR_STOPS: TourStop[] = [
   { chapter: 'Apuntar', target: 'mes-declarado', title: 'Mes declarado', text: 'El mes en el que cuenta, aunque pagues otro día. Si cobras el 30 de enero para vivir en febrero, pon febrero.' },
   { chapter: 'Apuntar', target: 'tag', title: 'Tag', text: 'Junta gastos de algo concreto, como un viaje o una boda, aunque sean de verticales distintas.' },
   { chapter: 'Apuntar', target: 'lugar', title: 'Lugar', text: 'Busca el sitio y lo verás luego en el mapa de gastos: el botón 🗺️ de arriba en el móvil.' },
+  { chapter: 'Apuntar', target: 'guardar', title: 'Guardar', text: 'Guarda y sal, o guarda y sigue apuntando.' },
+  { chapter: 'Apuntar', target: 'cerrar-alta', tap: { go: '/' }, title: 'Para salir sin guardar, toca la ✕', text: 'Mientras apuntas no se ve el menú de abajo. Al cerrar, vuelve.' },
 
   { chapter: 'Analítica', target: 'nav-analitica', tap: { go: '/analytics' }, title: 'Para ver tus gastos, toca Analítica', text: 'Todo lo que apuntas acaba aquí.' },
   { chapter: 'Analítica', target: 'ana-general', title: 'General', text: 'Ingresos, gastos y beneficio mes a mes, y en qué verticales se va el dinero.' },
