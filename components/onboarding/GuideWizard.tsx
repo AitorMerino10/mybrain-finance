@@ -9,6 +9,7 @@ import { BudgetStep } from './GuideBudgetStep'
 import { ExpenseStep, TagStep } from './GuideDataSteps'
 import { InstallStep, ShortcutStep, WidgetStep } from './GuidePhoneSteps'
 import { VerticalsStep } from './GuideVerticalsStep'
+import { TourButton } from './Tour'
 import { Footer, type StepProps } from './guide-ui'
 import { useGuide } from './useGuide'
 
@@ -125,18 +126,41 @@ export default function GuideWizard({ idFamily, idUser }: { idFamily: string; id
               )}
             </div>
           ) : (
-            <div className="flex flex-1 flex-col items-center justify-center pb-16 text-center">
-              <p className="text-6xl" aria-hidden>
-                🎉
-              </p>
-              <h1 className="mt-4 text-3xl font-bold text-gray-900">¡Todo listo!</h1>
-              {steps.some((item) => item.skipped) && <p className="mt-2 text-gray-600">Lo que has omitido sigue en Configuración → Ayuda.</p>}
-              <Link href={home} className="mt-8 flex min-h-[52px] w-full items-center justify-center rounded-2xl bg-[#0d9488] font-semibold text-white">
+            <div className="flex flex-1 flex-col justify-center pb-[calc(env(safe-area-inset-bottom)+16px)]">
+              <div className="text-center">
+                <p className="text-6xl" aria-hidden>
+                  🎉
+                </p>
+                <h1 className="mt-4 text-3xl font-bold text-gray-900">¡Todo listo!</h1>
+                {steps.some((item) => item.skipped) && <p className="mt-2 text-gray-600">Lo que has omitido sigue en Configuración → Ayuda.</p>}
+              </div>
+              <TourButton idFamily={idFamily} className="mt-8 min-h-[52px] w-full rounded-2xl bg-[#0d9488] font-semibold text-white" />
+              <Link href={home} className="mt-1 flex min-h-[48px] w-full items-center justify-center font-semibold text-[#0d9488]">
                 Ir a Inicio
               </Link>
-              <Link href={`/analytics?family=${idFamily}`} className="mt-2 flex min-h-[48px] w-full items-center justify-center font-semibold text-[#0d9488]">
-                Ver mi analítica
-              </Link>
+              <h2 className="mb-2 mt-6 font-semibold text-gray-900">Para cambiarlo cuando quieras</h2>
+              <ul className="divide-y divide-gray-100 rounded-2xl border border-gray-200">
+                {[
+                  { emoji: '🗂️', title: 'Verticales y subverticales', where: 'Configuración › Verticales', href: `/settings?family=${idFamily}&section=verticales` },
+                  { emoji: '📖', title: 'Presupuestos y partidas', where: 'Configuración › Presupuestos', href: `/budgets?family=${idFamily}` },
+                  { emoji: '📊', title: 'Tus gastos ya apuntados', where: 'Analítica › Detalle', href: `/analytics?family=${idFamily}` },
+                ].map((item) => (
+                  <li key={item.title}>
+                    <Link href={item.href} className="flex min-h-[64px] items-center gap-3 px-4 py-2">
+                      <span className="text-2xl" aria-hidden>
+                        {item.emoji}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-semibold text-gray-900">{item.title}</span>
+                        <span className="block text-sm text-gray-500">{item.where}</span>
+                      </span>
+                      <span aria-hidden className="text-gray-400">
+                        ›
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
         </div>

@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { isMyBrainFamilyAllowed } from '@/lib/mybrain/access'
 import Glossary from '@/components/onboarding/Glossary'
 import GuideBar from '@/components/onboarding/GuideBar'
+import { TourButton } from '@/components/onboarding/Tour'
 
 export default async function HelpPage({
   searchParams,
@@ -66,6 +67,11 @@ export default async function HelpPage({
             </div>
 
             <GuideBar key={selectedFamilyId} idFamily={selectedFamilyId} idUser={user.id} always />
+
+            <TourButton
+              idFamily={selectedFamilyId}
+              className="flex min-h-[52px] w-full items-center justify-center rounded-2xl border border-[#0d9488] bg-white font-semibold text-[#0d9488] hover:bg-[#90EBD6]/15"
+            />
 
             <Glossary />
 

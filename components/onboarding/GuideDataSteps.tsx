@@ -83,6 +83,7 @@ export function ExpenseStep({ idFamily, idUser, onSaved, onSkip }: StepProps) {
   const [idSub, setIdSub] = useState<string | null>(null)
   const [pickedType, setPickedType] = useState<string | null>(null)
   const [pickedTag, setPickedTag] = useState<string | null>(null)
+  const [month, setMonth] = useState(getCurrentMonthYear)
   const [savedPartial, setSavedPartial] = useState(false)
   const { busy, error, setError, save } = useSaving()
   if (!data) return <Waiting failed={failed} />
@@ -117,7 +118,7 @@ export function ExpenseStep({ idFamily, idUser, onSaved, onSkip }: StepProps) {
             id_family: idFamily,
             id_user_creator: idUser,
           },
-          getCurrentMonthYear(),
+          month,
           idTag,
           [idUser]
         )
@@ -186,11 +187,28 @@ export function ExpenseStep({ idFamily, idUser, onSaved, onSkip }: StepProps) {
           <Row label="Tag">
             <Select value={idTag} onChange={setPickedTag} label="Tag" options={data.tags.map((tag) => [tag.id_tag, tag.ds_tag])} />
           </Row>
+          <Row label="Mes declarado">
+            <Select value={month} onChange={setMonth} label="Mes declarado" options={monthOptions()} />
+          </Row>
         </dl>
+      )}
+      {idSub && (
+        <p className="mt-3 text-sm leading-relaxed text-gray-600">
+          El <strong>mes declarado</strong> es el mes en el que cuenta, aunque pagues otro día. Casi siempre es el actual, pero si cobras la nómina el 30 de enero para vivir en febrero, pon febrero.
+        </p>
       )}
       <Footer label="Guardar gasto" onClick={create} disabled={value <= 0 || !idSub || !idType} busy={busy} error={error} onSkip={onSkip} />
     </>
   )
+}
+
+/** El mes pasado, este y el que viene, en el formato MM-AAAA que espera createTransaction */
+function monthOptions(): Array<[string, string]> {
+  const now = new Date()
+  return [-1, 0, 1].map((offset) => {
+    const date = new Date(now.getFullYear(), now.getMonth() + offset, 1)
+    return [`${String(date.getMonth() + 1).padStart(2, '0')}-${date.getFullYear()}`, date.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })]
+  })
 }
 
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (

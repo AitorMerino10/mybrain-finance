@@ -383,6 +383,7 @@ export default function CategoryManager({ idFamily }: { idFamily: string }) {
         <button
           type="button"
           onClick={() => setCreating(true)}
+          data-tour="nueva-vertical"
           className="min-h-[44px] shrink-0 rounded-xl bg-[#0d9488] px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-700"
         >
           + Nueva vertical
