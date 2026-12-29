@@ -53,7 +53,7 @@ html[data-hide-bottom-nav='true'] .app-bottom-nav {
     padding-bottom: env(safe-area-inset-bottom);
   }
   /* iOS hace zoom al tocar un campo con letra menor de 16px: así no se mueve la pantalla */
-  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not(.importe-grande),
   select,
   textarea {
     font-size: 16px !important;

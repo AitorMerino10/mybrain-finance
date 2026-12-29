@@ -151,7 +151,7 @@ export function BudgetStep({ idFamily, idUser, onSaved, onSkip }: StepProps) {
                 onChange={(event) => setAmounts((all) => ({ ...all, [row.id]: amountInput(event.target.value) }))}
                 placeholder="0"
                 aria-label={`${row.name}, euros ${row.annual ? 'al año' : 'al mes'}`}
-                className="w-20 bg-transparent text-right !text-xl font-semibold tabular-nums text-gray-900 placeholder:text-gray-300 focus:outline-none"
+                className="w-20 bg-transparent text-right importe-grande text-xl font-semibold tabular-nums text-gray-900 placeholder:text-gray-300 focus:outline-none"
               />
               <span className="w-11 text-xs text-gray-500">{row.annual ? '€/año' : '€/mes'}</span>
             </label>
@@ -291,7 +291,7 @@ export function ExpenseStep({ idFamily, idUser, onSaved, onSkip }: StepProps) {
           onChange={(event) => setAmount(amountInput(event.target.value))}
           placeholder="0"
           aria-label="Importe en euros"
-          className="w-40 bg-transparent text-right !text-5xl font-bold tabular-nums text-gray-900 placeholder:text-gray-300 focus:outline-none"
+          className="w-40 bg-transparent text-right importe-grande text-5xl font-bold tabular-nums text-gray-900 placeholder:text-gray-300 focus:outline-none"
         />
         <span className="w-28 text-3xl font-semibold text-gray-400">€</span>
       </label>
