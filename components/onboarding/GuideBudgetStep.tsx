@@ -54,19 +54,24 @@ const ownTypes = async (idFamily: string, idUser: string) =>
   (await getBudgetTypes(supabase, idFamily)).filter((type) => type.id_family === idFamily && budgetTypeAppliesTo(type, idUser))
 
 function BudgetForm({ idFamily, idUser, onSaved, onSkip, rows: initialRows, subs, assigned }: StepProps & { rows: Row[]; subs: Sub[]; assigned: Record<string, string> }) {
-  const [rows, setRows] = useState(initialRows)
-  const [assign, setAssign] = useState(assigned)
+  const [allRows, setAllRows] = useState(initialRows)
+  const [chosen, setChosen] = useState(assigned)
+  /** Partidas que no quiere: lo que iba en ellas se queda sin partida */
+  const [off, setOff] = useState<string[]>([])
   const [income, setIncome] = useState('')
   const [amounts, setAmounts] = useState<Record<string, string>>({})
   const [editing, setEditing] = useState<string | null>(null)
   const { busy, error, save } = useSaving()
 
+  const rows = allRows.filter((row) => !off.includes(row.key))
+  const assign = Object.fromEntries(Object.entries(chosen).map(([idSub, key]) => [idSub, off.includes(key) ? '' : key]))
   const amountOf = (key: string) => Math.round(parseNumber(amounts[key]) * 100) / 100
   const incomeValue = Math.round(parseNumber(income) * 100) / 100
   const monthly = rows.reduce((sum, row) => sum + (row.annual ? amountOf(row.key) / 12 : amountOf(row.key)), 0)
   const left = incomeValue - monthly
   const orphans = subs.filter((sub) => !assign[sub.id])
-  const move = (idSub: string, key: string) => setAssign((all) => ({ ...all, [idSub]: key }))
+  const move = (idSub: string, key: string) => setChosen((all) => ({ ...all, [idSub]: key }))
+  const toggle = (key: string) => setOff((all) => (all.includes(key) ? all.filter((item) => item !== key) : [...all, key]))
 
   const saveAll = () =>
     save(async () => {
@@ -125,6 +130,9 @@ function BudgetForm({ idFamily, idUser, onSaved, onSkip, rows: initialRows, subs
     <>
       <Explain>
         Una <strong>partida</strong> es una bolsa de dinero con un fin. Cada subvertical va a una partida: si apuntas una cena, se descuenta sola de <strong>Vida</strong>.
+        <span className="mt-2 block">
+          <strong>Nada es definitivo.</strong> Las de abajo son ideas: quita las que no quieras, crea las tuyas y cámbialas cuando te apetezca.
+        </span>
       </Explain>
 
       <label className="flex items-center gap-3 rounded-2xl bg-slate-900 p-4 text-white">
@@ -137,28 +145,37 @@ function BudgetForm({ idFamily, idUser, onSaved, onSkip, rows: initialRows, subs
       </label>
 
       <h2 className="mb-2 mt-6 font-semibold text-gray-900">¿Cómo lo repartes?</h2>
-      <ul className="space-y-3">
-        {rows.map((row) => (
-          <li key={row.key} className="rounded-2xl border border-gray-200 p-3.5">
-            <label className="flex items-center gap-3">
-              <span className="text-2xl" aria-hidden>
-                {row.emoji}
-              </span>
-              <span className="min-w-0 flex-1 font-semibold text-gray-900">{row.name}</span>
-              <span className="flex shrink-0 items-baseline gap-1.5">
+      <p className="mb-3 text-sm text-gray-600">Toca una partida para quitarla o volver a ponerla.</p>
+      <ul className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
+        {allRows.map((row) => {
+          const on = !off.includes(row.key)
+          return (
+          <li key={row.key} className={`rounded-2xl border-2 p-3.5 transition-colors ${on ? 'border-[#0d9488]/40 bg-white' : 'border-gray-100 bg-gray-50'}`}>
+            <div className="flex items-center gap-2">
+              <button type="button" role="checkbox" aria-checked={on} aria-label={`Usar la partida ${row.name}`} disabled={busy} onClick={() => toggle(row.key)} className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 text-left">
+                <span aria-hidden className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${on ? 'bg-[#0d9488] text-white' : 'border-2 border-gray-300'}`}>
+                  {on ? '✓' : ''}
+                </span>
+                <span className={`text-2xl ${on ? '' : 'opacity-40'}`} aria-hidden>
+                  {row.emoji}
+                </span>
+                <span className={`min-w-0 break-words font-semibold ${on ? 'text-gray-900' : 'text-gray-500'}`}>{row.name}</span>
+              </button>
+              {on && <span className="flex shrink-0 items-baseline gap-1.5">
                 <AmountInput value={amounts[row.key] ?? ''} onChange={(value) => setAmounts((all) => ({ ...all, [row.key]: value }))} label={`${row.name}, euros ${row.annual ? 'al año' : 'al mes'}`} />
                 <span className="w-10 text-xs text-gray-500">{row.annual ? '€/año' : '€/mes'}</span>
-              </span>
-            </label>
+              </span>}
+            </div>
             {row.purpose && <p className="mt-2 text-sm leading-snug text-gray-600">{row.purpose}</p>}
-            <Content row={row} rows={rows} subs={subs} assign={assign} open={editing === row.key} onToggle={() => setEditing(editing === row.key ? null : row.key)} onMove={move} />
+            {on && <Content row={row} rows={rows} subs={subs} assign={assign} open={editing === row.key} onToggle={() => setEditing(editing === row.key ? null : row.key)} onMove={move} />}
           </li>
-        ))}
+          )
+        })}
       </ul>
 
       {orphans.length > 0 && (
         <div className="mt-3 rounded-2xl bg-amber-50 p-3.5">
-          <p className="mb-2 text-sm font-semibold text-amber-900">Sin partida. Toca para elegir una:</p>
+          <p className="mb-2 text-sm font-semibold text-amber-900">Se han quedado sin partida. Toca para elegir una, o déjalas para luego:</p>
           <div className="flex flex-wrap gap-2">
             {orphans.map((sub) => (
               <MoveChip key={sub.id} sub={sub} current="" rows={rows} onMove={move} />
@@ -168,14 +185,19 @@ function BudgetForm({ idFamily, idUser, onSaved, onSkip, rows: initialRows, subs
       )}
 
       <NewPartida
-        exists={(name) => rows.some((row) => normalizeName(row.name) === normalizeName(name))}
+        exists={(name) => allRows.some((row) => normalizeName(row.name) === normalizeName(name))}
         onCreate={(name, annual) => {
           const key = crypto.randomUUID()
-          setRows((all) => [...all, { key, name, emoji: '📁', purpose: '', annual }])
+          setAllRows((all) => [...all, { key, name, emoji: '📁', purpose: '', annual }])
           setEditing(key)
         }}
       />
-      <p className="mb-2 mt-4 text-center text-sm text-gray-500">Luego podrás cambiarlo todo en Presupuestos.</p>
+      <div className="mb-2 mt-4 rounded-2xl border border-gray-200 p-4 text-sm leading-relaxed text-gray-700">
+        <p className="font-semibold text-gray-900">🧮 ¿No sabes qué importe poner?</p>
+        <p className="mt-1">
+          Pon algo a ojo. Luego, en <strong>Configuración › Presupuestos</strong>, tienes una calculadora más detallada: calcula cada partida con tus gastos pasados o con lo que estimes en cada subvertical.
+        </p>
+      </div>
 
       <Footer
         label="Guardar presupuesto"
@@ -207,7 +229,7 @@ function AmountInput({ value, onChange, label, dark = false }: { value: string; 
       onChange={(event) => onChange(amountInput(event.target.value))}
       placeholder="0"
       aria-label={label}
-      className={`importe-grande h-11 w-28 rounded-lg px-2 text-right text-xl font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0d9488] ${
+      className={`importe-grande h-11 w-24 rounded-lg sm:w-28 px-2 text-right text-xl font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0d9488] ${
         dark ? 'bg-white/10 text-white placeholder:text-white/40' : 'bg-gray-100 text-gray-900 placeholder:text-gray-400'
       }`}
     />

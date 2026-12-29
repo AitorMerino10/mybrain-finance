@@ -41,7 +41,7 @@ export function VerticalsStep({ idFamily, onSaved, onSkip }: StepProps) {
       </Explain>
       <p className="mb-3 text-sm text-gray-600">Toca para quitar lo que no uses y añade lo tuyo.</p>
 
-      <ul className="space-y-3">
+      <ul className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0 xl:grid-cols-3">
         {drafts.map((item) => (
           <li key={item.id} className={`rounded-2xl border-2 p-3 transition-colors ${item.on ? 'border-[#0d9488]/40 bg-white' : 'border-gray-100 bg-gray-50'}`}>
             <div className="flex items-center gap-3">

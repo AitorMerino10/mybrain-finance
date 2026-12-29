@@ -24,26 +24,39 @@ export function Footer({ label, onClick, disabled, busy, error, onSkip, skipLabe
           {error}
         </p>
       )}
+      <div className="lg:flex lg:flex-row-reverse lg:items-center lg:gap-4">
       <button
         type="button"
         onClick={onClick}
         disabled={disabled || busy}
-        className="min-h-[52px] w-full rounded-2xl bg-[#0d9488] px-5 font-semibold text-white transition-colors hover:bg-teal-700 disabled:bg-gray-200 disabled:text-gray-500"
+        className="min-h-[52px] w-full rounded-2xl lg:w-auto lg:min-w-[280px] bg-[#0d9488] px-5 font-semibold text-white transition-colors hover:bg-teal-700 disabled:bg-gray-200 disabled:text-gray-500"
       >
         {busy ? 'Guardando…' : label}
       </button>
       {onSkip && (
-        <button type="button" onClick={onSkip} disabled={busy} className="mt-1 min-h-[44px] w-full text-sm font-medium text-gray-500">
+        <button type="button" onClick={onSkip} disabled={busy} className="mt-1 min-h-[44px] w-full text-sm font-medium text-gray-500 hover:text-gray-900 lg:mt-0 lg:w-auto lg:px-4">
           {skipLabel}
         </button>
       )}
+      </div>
     </div>
   )
 }
 
 /** Explicación corta de una palabra de la app */
 export function Explain({ children }: { children: ReactNode }) {
-  return <div className="mb-4 rounded-2xl bg-[#90EBD6]/20 p-4 text-sm leading-relaxed text-gray-800">{children}</div>
+  return <div className="mb-4 rounded-2xl bg-[#90EBD6]/20 p-4 text-sm leading-relaxed text-gray-800 lg:text-base">{children}</div>
+}
+
+/** En ordenador, los pasos del iPhone no se pueden hacer: se dice cómo seguir desde el móvil */
+export function OnPhoneNote() {
+  return (
+    <div className="hidden lg:block">
+      <Explain>
+        <strong>Esto se hace en el móvil.</strong> Abre {typeof window === 'undefined' ? 'MyBrain' : window.location.host} en su navegador, entra con tu cuenta y sigue la guía desde ahí: tus pasos se guardan.
+      </Explain>
+    </div>
+  )
 }
 
 export function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {

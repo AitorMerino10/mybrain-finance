@@ -82,16 +82,16 @@ export function ExpenseStep({ idFamily, idUser, onSaved, onSkip }: StepProps) {
   const [idCategory, setIdCategory] = useState<string | null>(null)
   const [idSub, setIdSub] = useState<string | null>(null)
   const [pickedType, setPickedType] = useState<string | null>(null)
-  const [pickedTag, setPickedTag] = useState<string | null>(null)
+  const [pickedTag, setPickedTag] = useState('')
   const [month, setMonth] = useState(getCurrentMonthYear)
   const [savedPartial, setSavedPartial] = useState(false)
   const { busy, error, setError, save } = useSaving()
   if (!data) return <Waiting failed={failed} />
 
-  if (data.categories.length === 0 || data.tags.length === 0) {
+  if (data.categories.length === 0) {
     return (
       <>
-        <p className="rounded-2xl bg-amber-50 p-4 text-amber-900">Antes necesitas {data.categories.length === 0 ? 'una vertical con subverticales' : 'una tag'}. Vuelve atrás con la flecha.</p>
+        <p className="rounded-2xl bg-amber-50 p-4 text-amber-900">Antes necesitas una vertical con subverticales. Vuelve atrás con la flecha.</p>
         <Footer label="Omitir este paso" onClick={onSkip} />
       </>
     )
@@ -99,7 +99,6 @@ export function ExpenseStep({ idFamily, idUser, onSaved, onSkip }: StepProps) {
 
   const suggested = data.types.find((type) => type.id_budget_type === (idSub ? data.defaults.get(idSub) : undefined))
   const idType = pickedType ?? suggested?.id_budget_type ?? null
-  const idTag = pickedTag ?? data.tags[0].id_tag
   const value = Math.round(parseNumber(amount) * 100) / 100
 
   const create = () =>
@@ -119,7 +118,7 @@ export function ExpenseStep({ idFamily, idUser, onSaved, onSkip }: StepProps) {
             id_user_creator: idUser,
           },
           month,
-          idTag,
+          pickedTag || null,
           [idUser]
         )
         // Pase lo que pase después, no se apunta dos veces
@@ -127,7 +126,7 @@ export function ExpenseStep({ idFamily, idUser, onSaved, onSkip }: StepProps) {
       }
       const facts = await onSaved()
       if (!facts) setError('El gasto está guardado, pero no se ha podido comprobar. Pulsa otra vez.')
-      else if (!facts.gasto) setError('El gasto está guardado, pero sin su tag. Puedes ponérsela en Analítica.')
+      else if (!facts.gasto) setError('El gasto está guardado, pero falta algún dato. Puedes completarlo en Analítica › Detalle.')
     }, 'No se pudo guardar el gasto. Inténtalo de nuevo.')
 
   return (
@@ -181,12 +180,14 @@ export function ExpenseStep({ idFamily, idUser, onSaved, onSkip }: StepProps) {
 
       {idSub && (
         <dl className="mt-5 divide-y divide-gray-100 rounded-2xl bg-gray-50 px-4">
-          <Row label="Se descuenta de">
+          {data.types.length > 0 && <Row label="Se descuenta de">
             <Select value={idType ?? ''} onChange={setPickedType} label="Partida" options={data.types.map((type) => [type.id_budget_type, type.ds_budget_type])} />
-          </Row>
-          <Row label="Tag">
-            <Select value={idTag} onChange={setPickedTag} label="Tag" options={data.tags.map((tag) => [tag.id_tag, tag.ds_tag])} />
-          </Row>
+          </Row>}
+          {data.tags.length > 0 && (
+            <Row label="Tag (opcional)">
+              <Select value={pickedTag} onChange={setPickedTag} label="Tag" options={[['', 'Sin tag'], ...data.tags.map((tag): [string, string] => [tag.id_tag, tag.ds_tag])]} />
+            </Row>
+          )}
           <Row label="Mes declarado">
             <Select value={month} onChange={setMonth} label="Mes declarado" options={monthOptions()} />
           </Row>
@@ -197,7 +198,7 @@ export function ExpenseStep({ idFamily, idUser, onSaved, onSkip }: StepProps) {
           El <strong>mes declarado</strong> es el mes en el que cuenta, aunque pagues otro día. Casi siempre es el actual, pero si cobras la nómina el 30 de enero para vivir en febrero, pon febrero.
         </p>
       )}
-      <Footer label="Guardar gasto" onClick={create} disabled={value <= 0 || !idSub || !idType} busy={busy} error={error} onSkip={onSkip} />
+      <Footer label="Guardar gasto" onClick={create} disabled={value <= 0 || !idSub || (data.types.length > 0 && !idType)} busy={busy} error={error} onSkip={onSkip} />
     </>
   )
 }
@@ -221,7 +222,7 @@ const Row = ({ label, children }: { label: string; children: React.ReactNode }) 
 function Select({ value, onChange, label, options }: { value: string; onChange: (value: string) => void; label: string; options: Array<[string, string]> }) {
   return (
     <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} className="min-h-[44px] max-w-full rounded-lg border-0 bg-transparent py-0 text-right font-semibold text-gray-900 focus:ring-2 focus:ring-[#0d9488]">
-      {!value && <option value="">Elige</option>}
+      {!value && !options.some(([id]) => id === '') && <option value="">Elige</option>}
       {options.map(([id, name]) => (
         <option key={id} value={id}>
           {name}

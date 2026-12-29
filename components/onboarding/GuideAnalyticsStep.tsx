@@ -47,8 +47,8 @@ export function AnalyticsStep({ idFamily, onConfirm }: StepProps) {
 
   return (
     <>
-      <div className="-mx-4 space-y-3 bg-gray-50 px-4 py-4">
-        <p className="inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">Datos de ejemplo</p>
+      <div className="-mx-4 space-y-3 bg-gray-50 px-4 py-4 lg:mx-0 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0 lg:rounded-3xl lg:p-6">
+        <p className="inline-block justify-self-start rounded-full bg-amber-100 lg:col-span-2 px-3 py-1 text-xs font-semibold text-amber-900">Datos de ejemplo</p>
 
         <section className={card}>
           <div className="grid grid-cols-3 gap-2 text-center">
@@ -63,7 +63,7 @@ export function AnalyticsStep({ idFamily, onConfirm }: StepProps) {
               </div>
             ))}
           </div>
-          <div className="mt-4 h-44" aria-label="Ingresos y gastos de los últimos seis meses">
+          <div className="mt-4 h-44 lg:h-64" aria-label="Ingresos y gastos de los últimos seis meses">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={data}

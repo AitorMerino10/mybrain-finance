@@ -21,7 +21,7 @@ export type GuideStepInfo = {
 export const GUIDE_STEPS: GuideStepInfo[] = [
   { id: 'verticales', emoji: '🗂️', title: '¿En qué gastas?', text: 'Elige tus verticales y lo que va dentro.' },
   { id: 'presupuesto', emoji: '📖', title: 'Tu presupuesto', text: 'Reparte lo que ingresas. A ojo vale.' },
-  { id: 'tag', emoji: '🏷️', title: 'Crea una tag', text: 'Junta gastos de algo concreto, como un viaje.' },
+  { id: 'tag', emoji: '🏷️', title: 'Crea una tag', text: 'Junta gastos de algo concreto, como un viaje. Es opcional.' },
   { id: 'gasto', emoji: '🧾', title: 'Apunta tu primer gasto', text: 'Algo que hayas pagado hoy.' },
   { id: 'analitica', emoji: '📊', title: 'Mira en qué se va', text: 'Así se verá cuando lleves unos meses.' },
   { id: 'instalar', emoji: '📲', title: 'Ponla en tu móvil', text: 'Sin pasar por la tienda de apps.' },
@@ -74,11 +74,10 @@ export async function loadGuideFacts(supabase: Client, idFamily: string, idUser:
       .limit(1),
     supabase.from('pml_dim_tag').select('id_tag').eq('id_family', idFamily).limit(1),
     supabase
-      .from('pml_rel_transaction_tag')
-      .select('id_tag, gnp_fct_transactions!inner(id_transaction)')
-      .eq('gnp_fct_transactions.id_family', idFamily)
-      .not('gnp_fct_transactions.id_category', 'is', null)
-      .not('gnp_fct_transactions.id_budget_type', 'is', null)
+      .from('gnp_fct_transactions')
+      .select('id_transaction, pml_dim_category!inner(is_expense)')
+      .eq('id_family', idFamily)
+      .eq('pml_dim_category.is_expense', true)
       .limit(1),
     known.includes('widget') ? true : tokenUsed('/api/widget/token'),
     known.includes('atajo') ? true : tokenUsed('/api/pending/token'),
