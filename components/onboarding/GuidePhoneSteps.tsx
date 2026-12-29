@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useState, type ReactNode } from 'react'
 import { buildWidgetScript } from '@/lib/widget-script'
 import { AddDialogVisual, ChromeMenuVisual, HomeScreenVisual, SafariMenuVisual, SafariToolbarVisual, ShareSheetVisual } from './InstallVisuals'
@@ -87,7 +88,7 @@ function useKey(url: string, idFamily: string) {
 /** Desde iOS 26 Safari guarda Compartir en el menú «···». Su versión va en «Version/26.0» */
 const newSafari = () => Number(navigator.userAgent.match(/Version\/(\d+)/)?.[1] ?? 26) >= 26
 
-export function InstallStep({ android, onConfirm, onSkip }: StepProps) {
+export function InstallStep({ android, onConfirm, onSkip, footer }: StepProps) {
   // Solo se dibuja en el navegador: el paso aparece cuando ya se han leído los datos
   const [modern, setModern] = useState(newSafari)
   const steps = android
@@ -122,14 +123,14 @@ export function InstallStep({ android, onConfirm, onSkip }: StepProps) {
           </li>
         ))}
       </ol>
-      <Footer label="Ya la tengo" onClick={onConfirm} onSkip={onSkip} />
+      {footer ?? <Footer label="Ya la tengo" onClick={onConfirm} onSkip={onSkip} />}
     </>
   )
 }
 
 /* ---------- Widget ---------- */
 
-export function WidgetStep({ idFamily, onConfirm, onSkip }: StepProps) {
+export function WidgetStep({ idFamily, onConfirm, onSkip, footer }: StepProps) {
   const key = useKey('/api/widget/token', idFamily)
   return (
     <>
@@ -145,20 +146,29 @@ export function WidgetStep({ idFamily, onConfirm, onSkip }: StepProps) {
             ),
           },
           {
-            text: key.exists && !key.token ? 'Ya tienes un script creado. Si lo has perdido, haz otro en Configuración → Widget' : 'Copia tu script',
+            text: key.exists && !key.token ? 'Ya creaste tu script. Por seguridad no se vuelve a mostrar: si lo necesitas otra vez, crea uno nuevo' : 'Copia tu script',
             action: key.token ? (
               <CopyAction value={buildWidgetScript(`${window.location.origin}/api/widget`, key.token)} label="Copiar script" />
             ) : key.exists === false ? (
               <button type="button" onClick={key.create} disabled={key.busy} className={actionClass}>
                 {key.busy ? 'Creando…' : 'Crear script'}
               </button>
+            ) : key.exists ? (
+              <Link href={`/settings?family=${idFamily}&section=widget`} className={actionClass}>
+                Ir a crear otro
+              </Link>
             ) : undefined,
           },
           { text: <>En Scriptable, toca <strong>+</strong>, pégalo y llámalo <strong>MyBrain</strong></> },
           { text: <>Mantén pulsada tu pantalla de inicio, añade el widget de <strong>Scriptable</strong> y elige <strong>MyBrain</strong></> },
         ]}
       />
-      <Footer label="Ya lo tengo" onClick={onConfirm} error={key.error} onSkip={onSkip} />
+      {footer && key.error && (
+        <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">
+          {key.error}
+        </p>
+      )}
+      {footer ?? <Footer label="Ya lo tengo" onClick={onConfirm} error={key.error} onSkip={onSkip} />}
     </>
   )
 }
@@ -172,7 +182,7 @@ const FIELDS: Array<[string, string]> = [
   ['date', 'Fecha'],
 ]
 
-export function ShortcutStep({ idFamily, onConfirm, onSkip }: StepProps) {
+export function ShortcutStep({ idFamily, onConfirm, onSkip, footer }: StepProps) {
   const key = useKey('/api/pending/token', idFamily)
   const endpoint = typeof window === 'undefined' ? '' : `${window.location.origin}/api/pending`
   return (
@@ -189,7 +199,7 @@ export function ShortcutStep({ idFamily, onConfirm, onSkip }: StepProps) {
           {
             text:
               key.exists && !key.token ? (
-                'Ya tienes una clave creada. Si la has perdido, haz otra en Configuración → Pagos con el móvil'
+                'Ya creaste tu clave. Por seguridad no se vuelve a mostrar: si la necesitas otra vez, crea una nueva'
               ) : (
                 <>En <strong>Mostrar más</strong>: método <strong>POST</strong> y un encabezado <strong>Authorization</strong> con tu clave</>
               ),
@@ -199,6 +209,10 @@ export function ShortcutStep({ idFamily, onConfirm, onSkip }: StepProps) {
               <button type="button" onClick={key.create} disabled={key.busy} className={actionClass}>
                 {key.busy ? 'Creando…' : 'Crear clave'}
               </button>
+            ) : key.exists ? (
+              <Link href={`/settings?family=${idFamily}&section=pagos`} className={actionClass}>
+                Ir a crear otra
+              </Link>
             ) : undefined,
           },
           {
@@ -218,7 +232,12 @@ export function ShortcutStep({ idFamily, onConfirm, onSkip }: StepProps) {
           },
         ]}
       />
-      <Footer label="Ya lo tengo" onClick={onConfirm} error={key.error} onSkip={onSkip} />
+      {footer && key.error && (
+        <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">
+          {key.error}
+        </p>
+      )}
+      {footer ?? <Footer label="Ya lo tengo" onClick={onConfirm} error={key.error} onSkip={onSkip} />}
     </>
   )
 }

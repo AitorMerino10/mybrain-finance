@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { isMyBrainFamilyAllowed } from '@/lib/mybrain/access'
 import Glossary from '@/components/onboarding/Glossary'
 import GuideBar from '@/components/onboarding/GuideBar'
+import { HelpTopics } from '@/components/onboarding/lessons'
 import { TourButton } from '@/components/onboarding/Tour'
 
 export default async function HelpPage({
@@ -68,6 +69,8 @@ export default async function HelpPage({
 
             <GuideBar key={selectedFamilyId} idFamily={selectedFamilyId} idUser={user.id} always />
 
+            <HelpTopics idFamily={selectedFamilyId} />
+
             <TourButton
               idFamily={selectedFamilyId}
               className="flex min-h-[52px] w-full items-center justify-center rounded-2xl border border-[#0d9488] bg-white font-semibold text-[#0d9488] hover:bg-[#90EBD6]/15"
@@ -99,7 +102,7 @@ export default async function HelpPage({
                 <span className="text-lg">📊</span>
               </h2>
               <p className="text-sm sm:text-base text-gray-700 leading-relaxed">
-                La analítica es donde MyBrain Finance brilla: identifica beneficios mensuales, categorías habituales,
+                La analítica es donde MyBrain Finance brilla: identifica beneficios mensuales, verticales habituales,
                 picos de gasto y oportunidades reales de ahorro. Entender tu dinero es el primer paso para optimizarlo.
               </p>
               <Link

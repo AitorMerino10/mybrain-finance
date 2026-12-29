@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { remainingText, type GuideStepId } from '@/lib/onboarding'
 import GuideProgressBar from './GuideProgressBar'
@@ -11,6 +12,7 @@ import { InstallStep, ShortcutStep, WidgetStep } from './GuidePhoneSteps'
 import { VerticalsStep } from './GuideVerticalsStep'
 import { TourButton } from './Tour'
 import { Footer, type StepProps } from './guide-ui'
+import { LessonBody, LESSONS } from './lessons'
 import { useGuide } from './useGuide'
 
 const STEP: Record<GuideStepId, (props: StepProps) => JSX.Element> = {
@@ -27,17 +29,24 @@ const STEP: Record<GuideStepId, (props: StepProps) => JSX.Element> = {
 /** Pasos con pocos campos: en ordenador no se estiran a todo lo ancho */
 const NARROW: GuideStepId[] = ['tag', 'gasto']
 
-export default function GuideWizard({ idFamily, idUser }: { idFamily: string; idUser: string }) {
+/** Se hacen fuera de la app: al repasarlos hacen falta otra vez las instrucciones */
+const ON_PHONE: GuideStepId[] = ['instalar', 'widget', 'atajo']
+
+/** `review`: se ha abierto un tema desde Ayuda, y se vuelve allí */
+export default function GuideWizard({ idFamily, idUser, initial = null, review = false }: { idFamily: string; idUser: string; initial?: GuideStepId | null; review?: boolean }) {
+  const router = useRouter()
   const guide = useGuide(idFamily, idUser)
   const { ready, steps, remaining, next, progress } = guide
   /** Paso que está mirando si no es el que toca */
-  const [viewing, setViewing] = useState<GuideStepId | null>(null)
+  const [viewing, setViewing] = useState<GuideStepId | null>(initial)
   const scrollRef = useRef<HTMLDivElement>(null)
   const home = `/?family=${idFamily}`
+  const help = `/help?family=${idFamily}`
 
   const step = steps.find((item) => item.id === viewing) ?? steps.find((item) => item.id === next?.id) ?? null
   const index = step ? steps.indexOf(step) : steps.length
   const Body = step ? STEP[step.id] : null
+  const learning = step !== null && (step.done || (review && step.id === 'analitica'))
 
   useEffect(() => {
     if (ready && remaining === 0 && !progress?.finished) guide.finish()
@@ -49,10 +58,43 @@ export default function GuideWizard({ idFamily, idUser }: { idFamily: string; id
   }, [step?.id])
 
   /** Al repasar pasos hechos se avanza de uno en uno; si no, al siguiente pendiente */
+  const following = steps[index + 1]
   const forward = () => {
-    const following = steps[index + 1]
+    if (review) {
+      if (following) setViewing(following.id)
+      else router.push(help)
+      return
+    }
     setViewing(viewing && following && (following.done || following.skipped) ? following.id : null)
   }
+
+  const stepProps: StepProps = {
+    idFamily,
+    idUser,
+    android: guide.android,
+    onSaved: async () => {
+      const facts = await guide.refresh()
+      if (facts && !review) setViewing(null)
+      return facts
+    },
+    onConfirm: () => {
+      if (step) guide.markDone(step.id)
+      if (!review) setViewing(null)
+    },
+    onSkip: () => {
+      if (review) return router.push(help)
+      if (step) guide.skip(step.id)
+      setViewing(null)
+    },
+  }
+  const reviewFooter = (
+    <Footer
+      label={!review ? 'Siguiente' : following ? `Siguiente: ${LESSONS[following.id].title}` : 'Volver a Ayuda'}
+      onClick={forward}
+      onSkip={review && following ? () => router.push(help) : undefined}
+      skipLabel="Volver a Ayuda"
+    />
+  )
 
   return (
     <div className="fixed inset-0 z-50 bg-white lg:bg-gray-100 lg:p-8">
@@ -68,13 +110,13 @@ export default function GuideWizard({ idFamily, idUser }: { idFamily: string; id
             ←
           </button>
           <p className="px-1 text-center text-[13px] font-semibold lg:text-base leading-tight text-gray-700" aria-live="polite">
-            {!ready ? '' : remaining === 0 ? 'Todo hecho' : remainingText(remaining)}
+            {!ready ? '' : review ? 'Ayuda' : remaining === 0 ? 'Todo hecho' : remainingText(remaining)}
           </p>
-          <Link href={home} aria-label="Salir de la guía" className="-mr-2 flex h-11 w-11 items-center justify-center text-lg text-gray-500">
+          <Link href={review ? help : home} aria-label={review ? 'Volver a Ayuda' : 'Salir de la guía'} className="-mr-2 flex h-11 w-11 items-center justify-center text-lg text-gray-500">
             ✕
           </Link>
         </div>
-        <GuideProgressBar total={steps.length} completed={ready ? steps.length - remaining : 0} />
+        {!review && <GuideProgressBar total={steps.length} completed={ready ? steps.length - remaining : 0} />}
       </header>
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain">
@@ -93,39 +135,25 @@ export default function GuideWizard({ idFamily, idUser }: { idFamily: string; id
           ) : step && Body ? (
             <div key={step.id} className={`flex w-full flex-1 flex-col ${NARROW.includes(step.id) ? 'lg:mx-auto lg:max-w-2xl' : ''} motion-safe:animate-[section-text-in_.25s_ease-out]`}>
               <h1 className="text-2xl font-bold lg:text-3xl text-gray-900">
-                <span aria-hidden>{step.emoji}</span> {step.title}
+                <span aria-hidden>{step.emoji}</span> {learning ? LESSONS[step.id].title : step.title}
               </h1>
-              {step.done && step.id !== 'analitica' ? (
+              {learning ? (
                 <>
-                  <p className="mt-6 flex items-center gap-3 rounded-2xl bg-[#90EBD6]/20 p-4 font-semibold text-gray-900">
-                    <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0d9488] text-white">
-                      ✓
-                    </span>
-                    Este ya lo tienes
-                  </p>
-                  <Footer label="Siguiente" onClick={forward} />
+                  <p className="mb-5 mt-1 text-gray-600 lg:text-lg">{LESSONS[step.id].intro}</p>
+                  <LessonBody id={step.id} idFamily={idFamily} />
+                  {ON_PHONE.includes(step.id) ? (
+                    <>
+                      {LESSONS[step.id].points.length > 0 && <h2 className="mb-3 mt-3 text-xl font-bold text-gray-900">Cómo ponerlo</h2>}
+                      <Body {...stepProps} footer={reviewFooter} />
+                    </>
+                  ) : (
+                    reviewFooter
+                  )}
                 </>
               ) : (
                 <>
                   <p className="mb-5 mt-1 text-gray-600 lg:text-lg">{step.text}</p>
-                  <Body
-                    idFamily={idFamily}
-                    idUser={idUser}
-                    android={guide.android}
-                    onSaved={async () => {
-                      const facts = await guide.refresh()
-                      if (facts) setViewing(null)
-                      return facts
-                    }}
-                    onConfirm={() => {
-                      guide.markDone(step.id)
-                      setViewing(null)
-                    }}
-                    onSkip={() => {
-                      guide.skip(step.id)
-                      setViewing(null)
-                    }}
-                  />
+                  <Body {...stepProps} />
                 </>
               )}
             </div>
@@ -142,12 +170,13 @@ export default function GuideWizard({ idFamily, idUser }: { idFamily: string; id
               <Link href={home} className="mt-1 flex min-h-[48px] w-full items-center justify-center font-semibold text-[#0d9488]">
                 Ir a Inicio
               </Link>
-              <h2 className="mb-2 mt-6 font-semibold text-gray-900">Para cambiarlo cuando quieras</h2>
+              <h2 className="mb-2 mt-6 font-semibold text-gray-900">Para cambiarlo o repasarlo cuando quieras</h2>
               <ul className="divide-y divide-gray-100 rounded-2xl border border-gray-200">
                 {[
                   { emoji: '🗂️', title: 'Verticales y subverticales', where: 'Configuración › Verticales', href: `/settings?family=${idFamily}&section=verticales` },
                   { emoji: '📖', title: 'Presupuestos y partidas', where: 'Configuración › Presupuestos, con calculadora', href: `/budgets?family=${idFamily}` },
                   { emoji: '📊', title: 'Tus gastos ya apuntados', where: 'Analítica › Detalle', href: `/analytics?family=${idFamily}` },
+                  { emoji: '❓', title: 'Repasar cualquier paso', where: 'Configuración › Ayuda, también el widget y el atajo', href: help },
                 ].map((item) => (
                   <li key={item.title}>
                     <Link href={item.href} className="flex min-h-[64px] items-center gap-3 px-4 py-2">
