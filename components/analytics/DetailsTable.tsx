@@ -26,7 +26,7 @@ type Editing = { rowKey: string; field: Field; anchor: DOMRect }
 
 const FIELD_NAMES: Record<InlineChange['field'], string> = {
   date: 'la fecha',
-  classification: 'la categoría',
+  classification: 'la vertical',
   tag: 'la tag',
   place: 'la localización',
   users: 'las personas',
@@ -36,8 +36,8 @@ const FIELD_NAMES: Record<InlineChange['field'], string> = {
 
 const POPOVERS: Partial<Record<Field, { title: string; height: number }>> = {
   date: { title: 'Cambiar fecha', height: 290 },
-  category: { title: 'Cambiar categoría', height: 400 },
-  subcategory: { title: 'Cambiar subcategoría', height: 400 },
+  category: { title: 'Cambiar vertical', height: 400 },
+  subcategory: { title: 'Cambiar subvertical', height: 400 },
   tag: { title: 'Cambiar tag', height: 430 },
   place: { title: 'Cambiar localización', height: 460 },
   users: { title: 'Cambiar personas', height: 260 },
@@ -205,8 +205,8 @@ export default function DetailsTable({
             <tr className="border-b border-gray-200">
               <th className={`text-left ${TH}`}>Fecha</th>
               <th className={`text-left ${TH}`}>Tipo</th>
-              <th className={`text-left ${TH}`}>Categoría</th>
-              <th className={`text-left ${TH}`}>Subcategoría</th>
+              <th className={`text-left ${TH}`}>Vertical</th>
+              <th className={`text-left ${TH}`}>Subvertical</th>
               <th className={`text-left ${TH}`}>Comentario</th>
               <th className={`text-left ${TH}`}>Tag</th>
               <th className={`text-left ${TH}`}>Localización</th>
@@ -224,7 +224,7 @@ export default function DetailsTable({
                 </td>
               </tr>
             ) : (
-              rows.map((t) => {
+              rows.map((t, index) => {
                 const isEditing = (field: Field) => editing?.rowKey === t.uniqueKey && editing.field === field
                 const people = (t.users || []).map((user) => user.ds_user || 'Sin nombre').join(', ')
                 const placeName = t.ds_place_name || t.ds_place_address || (t.ds_location_url ? 'Ubicación del pago' : '')
@@ -245,12 +245,12 @@ export default function DetailsTable({
                       </span>
                     </td>
                     <td className="py-2 px-4 text-sm text-gray-900">
-                      <EditableCell label="Cambiar categoría" empty="+ Categoría" {...cell(t, 'category')}>
+                      <EditableCell label="Cambiar vertical" empty="+ Vertical" {...cell(t, 'category')}>
                         {t.category?.ds_category}
                       </EditableCell>
                     </td>
                     <td className="py-2 px-4 text-sm text-gray-900">
-                      <EditableCell label="Cambiar subcategoría" empty="+ Subcategoría" {...cell(t, 'subcategory')}>
+                      <EditableCell label="Cambiar subvertical" empty="+ Subvertical" {...cell(t, 'subcategory')}>
                         {t.subcategory?.ds_subcategory}
                       </EditableCell>
                     </td>
@@ -303,7 +303,7 @@ export default function DetailsTable({
                         people || '-'
                       )}
                     </td>
-                    <td className="whitespace-nowrap py-2 px-4 text-sm text-right font-semibold text-gray-900">
+                    <td data-tour={index === 0 ? 'cambiar-importe' : undefined} className="whitespace-nowrap py-2 px-4 text-sm text-right font-semibold text-gray-900">
                       {isEditing('amount') ? (
                         <InlineTextEditor
                           label="Importe"

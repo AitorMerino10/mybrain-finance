@@ -1086,6 +1086,7 @@ export default function BudgetCalculator({
             <button
               key={item.id}
               type="button"
+              data-tour={`paso-${item.id}`}
               onClick={() => setStep(item.id)}
               title={item.hint}
               className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition ${
@@ -1145,7 +1146,7 @@ export default function BudgetCalculator({
             ]}
             result="Al terminar sabrás tu ingreso medio mensual."
           />
-          <section className="rounded-2xl border border-gray-100 bg-white px-4 py-3 shadow-sm">
+          <section data-tour="periodo" className="rounded-2xl border border-gray-100 bg-white px-4 py-3 shadow-sm">
             <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
               <div>
                 <label className="mb-0.5 block text-xs font-medium text-gray-500">Desde</label>
@@ -1333,6 +1334,7 @@ export default function BudgetCalculator({
             </div>
           ) : (
           <>
+          <div data-tour="relacionar">
           <RelateStep
             categories={relateCategories}
             budgetTypes={budgetTypes}
@@ -1341,6 +1343,7 @@ export default function BudgetCalculator({
             onAssignMany={handleAssignMany}
             onAssignSuggested={handleAssignSuggested}
           />
+          </div>
           <VerticalSuggestions
             idFamily={idFamily}
             existingNames={verticals.map((vertical) => vertical.category.ds_category)}

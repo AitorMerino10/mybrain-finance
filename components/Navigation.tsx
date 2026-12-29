@@ -22,6 +22,9 @@ const SIDEBAR_EMOJIS: Record<string, string> = {
   settings: '⚙️',
 }
 
+/** Paradas del tour (components/onboarding/Tour.tsx) en el menú de escritorio */
+const SIDEBAR_TOUR: Record<string, string> = { 'Nueva Transacción': 'nuevo', Analítica: 'nav-analitica', Configuración: 'nav-config' }
+
 interface NavigationProps {
   idFamily: string
   idUser: string
@@ -239,7 +242,7 @@ export default function Navigation({
                   <Link
                     href={item.href}
                     title={item.name}
-                    data-tour={item.name === 'Nueva Transacción' ? 'nuevo' : undefined}
+                    data-tour={SIDEBAR_TOUR[item.name]}
                     className={`sidebar-item group flex gap-x-3 rounded-lg p-3 text-sm font-semibold leading-6 transition-colors ${
                       item.active ? 'bg-slate-700 text-white' : 'text-slate-300 hover:bg-slate-700 hover:text-white'
                     }`}
@@ -263,6 +266,7 @@ export default function Navigation({
       >
         <div className="mx-auto flex h-16 max-w-md items-center justify-around px-2">
           <Link
+            data-tour="nav-analitica"
             href={`/analytics${currentFamilyId ? `?family=${currentFamilyId}` : ''}`}
             aria-current={isActive('/analytics') ? 'page' : undefined}
             className="flex flex-1 flex-col items-center justify-center gap-0.5 py-1 touch-manipulation"
@@ -290,6 +294,7 @@ export default function Navigation({
             </span>
           </Link>
           <Link
+            data-tour="nav-config"
             href={`/settings${currentFamilyId ? `?family=${currentFamilyId}` : ''}`}
             aria-current={isConfigActive ? 'page' : undefined}
             className="flex flex-1 flex-col items-center justify-center gap-0.5 py-1 touch-manipulation"

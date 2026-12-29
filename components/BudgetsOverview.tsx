@@ -284,10 +284,11 @@ export default function BudgetsOverview({
                       {card.since ? `Vigente desde ${monthLabel(card.since, true)}` : 'Sin presupuesto vigente'}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2" data-tour="presupuestos">
+                  <div className="flex items-center gap-2">
                     {hasBudget ? (
                       <>
                         <Link
+                          data-tour="editar-presupuesto"
                           href={calculatorHref(card.member.id_user, { edit: true, month: nowMonth })}
                           className="rounded-xl border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
                         >
@@ -303,6 +304,7 @@ export default function BudgetsOverview({
                       </>
                     ) : (
                       <Link
+                        data-tour="editar-presupuesto"
                         href={calculatorHref(card.member.id_user)}
                         className="rounded-xl bg-[#0d9488] px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-700"
                       >
