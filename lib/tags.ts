@@ -1,4 +1,3 @@
-import { notifyGuide } from '@/lib/onboarding'
 import type { Database } from '@/types/supabase'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
@@ -58,7 +57,6 @@ export async function createTag(
     console.error('Error al crear tag:', error)
     throw error
   }
-  notifyGuide()
 
   return data
 }

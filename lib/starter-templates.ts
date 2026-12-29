@@ -2,7 +2,6 @@ import type { Database } from '@/types/supabase'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Category, Subcategory } from '@/lib/categories'
 import type { BudgetType } from '@/lib/budgets'
-import { notifyGuide } from '@/lib/onboarding'
 
 /**
  * Sugerencias de partida para quien empieza: verticales con sus subverticales y las partidas
@@ -351,7 +350,6 @@ export async function createVertical(
     throw new Error('No se pudieron crear las subverticales. Inténtalo de nuevo.')
   }
   if (params.type === 'Expense') await linkNewSubcategories(supabase, category, subcategories || [])
-  notifyGuide()
   return { category, subcategories: subcategories || [] }
 }
 

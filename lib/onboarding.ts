@@ -2,8 +2,8 @@ import type { Database } from '@/types/supabase'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 /**
- * Guía de primeros pasos. Cada paso se completa haciendo la cosa de verdad: los de datos se comprueban en la
- * base de datos y el resto (instalar, widget, atajo) se detecta o lo confirma la persona.
+ * Guía de primeros pasos (/guia). Todo se hace dentro de la propia guía. Los pasos de datos se comprueban en la
+ * base de datos y el resto (analítica, instalar, widget, atajo) se detecta o lo confirma la persona.
  */
 
 export type GuideStepId = 'verticales' | 'presupuesto' | 'tag' | 'gasto' | 'analitica' | 'instalar' | 'widget' | 'atajo'
@@ -12,85 +12,24 @@ export type GuideStepInfo = {
   id: GuideStepId
   emoji: string
   title: string
-  /** Lo que se dice al completarlo */
-  doneText: string
-  /** Dónde se hace. Sin ruta, se hace en la propia guía o en el móvil */
-  path?: string
-  /** Qué hacer una vez en esa pantalla */
-  hint?: string
+  /** Una sola frase: si hace falta más, sobra algo en el paso */
+  text: string
   /** No existe en Android */
   iphoneOnly?: boolean
 }
 
 export const GUIDE_STEPS: GuideStepInfo[] = [
-  {
-    id: 'verticales',
-    emoji: '🗂️',
-    title: 'Crea tus verticales y subverticales',
-    doneText: 'Ya tienes verticales',
-    path: '/settings?section=verticales',
-    hint: 'Acepta las sugeridas que te sirvan o crea la tuya con «+ Nueva vertical». Tiene que llevar al menos una subvertical.',
-  },
-  {
-    id: 'presupuesto',
-    emoji: '📖',
-    title: 'Define un presupuesto',
-    doneText: 'Ya tienes presupuesto',
-    path: '/budgets/calculator',
-    hint: 'Acepta las partidas sugeridas, pon cuánto quieres gastar en cada una y guarda en el último paso.',
-  },
-  { id: 'tag', emoji: '🏷️', title: 'Crea una tag', doneText: 'Ya tienes una tag' },
-  {
-    id: 'gasto',
-    emoji: '🧾',
-    title: 'Apunta un gasto con vertical, tag y partida',
-    doneText: 'Has apuntado un gasto completo',
-    path: '/?action=new-transaction',
-    hint: 'Pon el importe, elige vertical y subvertical, comprueba la partida, elige tu tag más abajo y guarda.',
-  },
-  {
-    id: 'analitica',
-    emoji: '📊',
-    title: 'Mira tu analítica',
-    doneText: 'Ya conoces la analítica',
-    path: '/analytics',
-    hint: 'Aquí ves en qué se va el dinero. Busca el gasto que acabas de apuntar y prueba a filtrar por tu tag.',
-  },
-  { id: 'instalar', emoji: '📲', title: 'Descarga la app en el móvil', doneText: 'Ya tienes la app instalada' },
-  {
-    id: 'widget',
-    emoji: '📱',
-    title: 'Pon el widget',
-    doneText: 'Ya tienes el widget',
-    path: '/settings?section=widget',
-    hint: 'Crea la clave, copia el script y pégalo en Scriptable. El paso se completa solo cuando el widget cargue tu mes.',
-    iphoneOnly: true,
-  },
-  {
-    id: 'atajo',
-    emoji: '⚡',
-    title: 'Haz el atajo de pagos',
-    doneText: 'Ya tienes el atajo',
-    path: '/settings?section=pagos',
-    hint: 'Crea la clave y monta el atajo con los datos de abajo. El paso se completa solo cuando llegue tu primer pago.',
-    iphoneOnly: true,
-  },
+  { id: 'verticales', emoji: '🗂️', title: '¿En qué gastas?', text: 'Toca las que no quieras.' },
+  { id: 'presupuesto', emoji: '📖', title: '¿Cuánto quieres gastar?', text: 'A ojo vale. Podrás cambiarlo.' },
+  { id: 'tag', emoji: '🏷️', title: 'Crea una tag', text: 'Junta gastos de algo concreto, como un viaje.' },
+  { id: 'gasto', emoji: '🧾', title: 'Apunta tu primer gasto', text: 'Algo que hayas pagado hoy.' },
+  { id: 'analitica', emoji: '📊', title: 'Mira en qué se va', text: 'Toca para verlo de tres formas.' },
+  { id: 'instalar', emoji: '📲', title: 'Ponla en tu móvil', text: 'Sin pasar por la tienda de apps.' },
+  { id: 'widget', emoji: '📱', title: 'Pon el widget', text: 'Tu mes, sin abrir la app.', iphoneOnly: true },
+  { id: 'atajo', emoji: '⚡', title: 'Que se apunte solo', text: 'Pagas con Apple Pay y el gasto te llega aquí.', iphoneOnly: true },
 ]
 
-export const guideStep = (id: GuideStepId): GuideStepInfo => GUIDE_STEPS.find((step) => step.id === id)!
-
-export const guideHref = (path: string, idFamily: string): string => `${path}${path.includes('?') ? '&' : '?'}family=${idFamily}`
-
 export const remainingText = (count: number): string => (count === 1 ? 'Te queda 1 paso' : `Te quedan ${count} pasos`)
-
-// ==================== AVISO DE CAMBIOS ====================
-
-export const GUIDE_EVENT = 'mybrain:guide-check'
-
-/** Se llama al guardar algo que puede completar un paso: la guía, si está en pantalla, lo vuelve a comprobar. */
-export function notifyGuide(): void {
-  if (typeof window !== 'undefined') window.dispatchEvent(new Event(GUIDE_EVENT))
-}
 
 // ==================== LO QUE YA HA HECHO ====================
 
@@ -101,8 +40,6 @@ export type GuideFacts = {
   gasto: boolean
   widget: boolean
   atajo: boolean
-  /** Tiene algún gasto, aunque le falte vertical, tag o partida */
-  anyExpense: boolean
 }
 
 type Client = SupabaseClient<Database>
@@ -120,7 +57,7 @@ async function tokenUsed(url: string): Promise<boolean> {
 }
 
 export async function loadGuideFacts(supabase: Client, idFamily: string, idUser: string, known: GuideStepId[]): Promise<GuideFacts> {
-  const [verticals, budget, tag, complete, expense, widget, atajo] = await Promise.all([
+  const [verticals, budget, tag, complete, widget, atajo] = await Promise.all([
     supabase
       .from('pml_dim_category')
       .select('id_category, pml_dim_subcategory!inner(id_subcategory)')
@@ -143,18 +80,16 @@ export async function loadGuideFacts(supabase: Client, idFamily: string, idUser:
       .not('gnp_fct_transactions.id_category', 'is', null)
       .not('gnp_fct_transactions.id_budget_type', 'is', null)
       .limit(1),
-    supabase.from('gnp_fct_transactions').select('id_transaction, pml_dim_transaction_type!inner(ds_type)').eq('id_family', idFamily).eq('pml_dim_transaction_type.ds_type', 'Expense').limit(1),
     known.includes('widget') ? true : tokenUsed('/api/widget/token'),
     known.includes('atajo') ? true : tokenUsed('/api/pending/token'),
   ])
-  for (const result of [verticals, budget, tag, complete, expense]) if (result.error) throw result.error
+  for (const result of [verticals, budget, tag, complete]) if (result.error) throw result.error
   const any = (result: { data: unknown[] | null }) => (result.data?.length ?? 0) > 0
   return {
     verticales: any(verticals),
     presupuesto: any(budget),
     tag: any(tag),
     gasto: any(complete),
-    anyExpense: any(expense),
     widget,
     atajo,
   }
@@ -167,8 +102,6 @@ export type GuideProgress = {
   done: GuideStepId[]
   /** Pasos que la persona no quiere hacer */
   skipped: GuideStepId[]
-  /** Paso que está haciendo ahora en otra pantalla */
-  active: GuideStepId | null
   /** Ocultó el aviso de Inicio */
   dismissed: boolean
   /** La terminó: no se le vuelve a avisar */
@@ -177,7 +110,7 @@ export type GuideProgress = {
   at: number
 }
 
-const EMPTY: GuideProgress = { done: [], skipped: [], active: null, dismissed: false, finished: false, at: 0 }
+const EMPTY: GuideProgress = { done: [], skipped: [], dismissed: false, finished: false, at: 0 }
 const LEGACY_KEY = 'mybrain-onboarding-v1'
 const META_KEY = 'mybrain_guide'
 const storageKey = (idUser: string) => `mybrain-guide:${idUser}`
@@ -191,7 +124,6 @@ function parseProgress(value: unknown): GuideProgress | null {
   return {
     done: stepIds(raw.done),
     skipped: stepIds(raw.skipped),
-    active: stepIds([raw.active])[0] ?? null,
     dismissed: raw.dismissed === true,
     finished: raw.finished === true,
     at: typeof raw.at === 'number' ? raw.at : 0,
@@ -223,18 +155,10 @@ function storeLocal(idUser: string, progress: GuideProgress): void {
 export function writeGuideProgress(supabase: Client, idUser: string, patch: Partial<GuideProgress>): GuideProgress {
   const next = { ...readGuideProgress(idUser), ...patch, at: Date.now() }
   storeLocal(idUser, next)
-  const { active: _active, ...shared } = next
   supabase.auth
-    .updateUser({ data: { [META_KEY]: shared } })
+    .updateUser({ data: { [META_KEY]: next } })
     .then(({ error }) => error && console.warn('El progreso de la guía solo se ha guardado en este dispositivo:', error.message))
     .catch(() => undefined)
-  return next
-}
-
-/** El paso en curso es de este dispositivo: no hace falta guardarlo en la cuenta. */
-export function setActiveStep(idUser: string, active: GuideStepId | null): GuideProgress {
-  const next = { ...readGuideProgress(idUser), active }
-  storeLocal(idUser, next)
   return next
 }
 
@@ -245,9 +169,8 @@ export async function syncGuideProgress(supabase: Client, idUser: string): Promi
     const { data } = await supabase.auth.getUser()
     const remote = parseProgress(data.user?.user_metadata?.[META_KEY])
     if (!remote || remote.at <= local.at) return local
-    const next = { ...remote, active: local.active }
-    storeLocal(idUser, next)
-    return next
+    storeLocal(idUser, remote)
+    return remote
   } catch {
     return local
   }

@@ -1,7 +1,6 @@
 import { createClient } from '@/lib/supabase-server'
 import { redirect } from 'next/navigation'
 import Navigation from '@/components/Navigation'
-import GuideBar from '@/components/onboarding/GuideBar'
 import BudgetCalculator from '@/components/budget-calculator/BudgetCalculator'
 import HelpTooltip from '@/components/HelpTooltip'
 import { getUserFamilies } from '@/lib/family'
@@ -57,8 +56,6 @@ export default async function BudgetCalculatorPage({
               </h1>
               <HelpTooltip content="Construye tus presupuestos paso a paso a partir de tus ingresos y de tu histórico real de gastos." />
             </div>
-
-            <GuideBar key={selectedFamilyId} idFamily={selectedFamilyId} idUser={user.id} />
 
             <BudgetCalculator
               idFamily={selectedFamilyId}
