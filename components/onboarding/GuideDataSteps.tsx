@@ -1,170 +1,17 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { getCategoriesByType, getSubcategoriesByCategories, getTransactionTypeId, type Category, type Subcategory } from '@/lib/categories'
-import { budgetTypeAppliesTo, getBudgetTypes, getSubcategoryBudgetDefaults, saveUserBudgetVersion, type BudgetType } from '@/lib/budgets'
-import { currentMonthKey, formatMoney, parseNumber } from '@/lib/budget-calculator'
+import { budgetTypeAppliesTo, getBudgetTypes, getSubcategoryBudgetDefaults, type BudgetType } from '@/lib/budgets'
+import { parseNumber } from '@/lib/budget-calculator'
 import { getCurrentMonthYear, getTodayISOString } from '@/lib/date-utils'
 import { createTag, getTagsByFamily } from '@/lib/tags'
 import { createTransaction } from '@/lib/transactions'
-import { acceptPartidas, createVertical, findPartida, missingVerticalTemplates, PARTIDA_TEMPLATES, verticalEmoji, type PartidaKey } from '@/lib/starter-templates'
-import { Chip, Footer, useSaving, type StepProps } from './guide-ui'
+import { verticalEmoji } from '@/lib/starter-templates'
+import { amountInput, Chip, Footer, useLoad, useSaving, Waiting, type StepProps } from './guide-ui'
 
-/** Lee lo que necesita el paso al abrirlo */
-function useLoad<T>(load: () => Promise<T>) {
-  const [data, setData] = useState<T | null>(null)
-  const [failed, setFailed] = useState(false)
-  useEffect(() => {
-    let alive = true
-    load().then(
-      (value) => alive && setData(value),
-      () => alive && setFailed(true)
-    )
-    return () => {
-      alive = false
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-  return { data, failed }
-}
-
-const Waiting = ({ failed }: { failed: boolean }) => (
-  <p className="py-10 text-center text-gray-500">{failed ? 'No se ha podido cargar. Sal de la guía y vuelve a entrar.' : 'Cargando…'}</p>
-)
-
-const amountInput = (value: string) => value.replace(/[^\d.,]/g, '')
-
-/* ---------- 1. Verticales ---------- */
-
-export function VerticalsStep({ idFamily, onSaved, onSkip }: StepProps) {
-  const { data: existing, failed } = useLoad(() => getCategoriesByType(supabase, idFamily, 'Expense'))
-  const [removed, setRemoved] = useState<string[]>([])
-  const { busy, error, save } = useSaving()
-  if (!existing) return <Waiting failed={failed} />
-
-  const templates = missingVerticalTemplates(existing.map((item) => item.ds_category))
-  const chosen = templates.filter((item) => !removed.includes(item.key))
-  const accept = () =>
-    save(async () => {
-      // Se vuelve a leer: si antes se quedó a medias, no se repiten las ya creadas
-      const names = (await getCategoriesByType(supabase, idFamily, 'Expense')).map((item) => item.ds_category)
-      const missing = missingVerticalTemplates(names).map((item) => item.key)
-      for (const item of chosen.filter((template) => missing.includes(template.key)))
-        await createVertical(supabase, { idFamily, name: item.name, emoji: item.emoji, type: 'Expense', subs: item.subs.map((sub) => sub.name) })
-      await onSaved()
-    }, 'No se pudieron añadir. Inténtalo de nuevo.')
-
-  return (
-    <>
-      <ul className="grid grid-cols-2 gap-2.5">
-        {templates.map((item) => {
-          const on = !removed.includes(item.key)
-          return (
-            <li key={item.key}>
-              <button
-                type="button"
-                aria-pressed={on}
-                disabled={busy}
-                onClick={() => setRemoved((list) => (on ? [...list, item.key] : list.filter((key) => key !== item.key)))}
-                className={`relative h-full w-full rounded-2xl border-2 p-3 text-left transition-colors ${on ? 'border-[#0d9488] bg-[#90EBD6]/15' : 'border-gray-200 opacity-50'}`}
-              >
-                <span className="text-2xl" aria-hidden>
-                  {item.emoji}
-                </span>
-                <span aria-hidden className={`absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full text-xs ${on ? 'bg-[#0d9488] text-white' : 'border border-gray-300'}`}>
-                  {on ? '✓' : ''}
-                </span>
-                <span className="block font-semibold text-gray-900">{item.name}</span>
-                <span className="line-clamp-2 text-xs leading-snug text-gray-500">{item.subs.map((sub) => sub.name).join(', ')}</span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-      <Footer
-        label={chosen.length === 1 ? 'Añadir 1' : `Añadir ${chosen.length}`}
-        onClick={accept}
-        disabled={chosen.length === 0}
-        busy={busy}
-        error={error}
-        onSkip={onSkip}
-      />
-    </>
-  )
-}
-
-/* ---------- 2. Presupuesto ---------- */
-
-const SHORT_PURPOSE: Record<PartidaKey, string> = {
-  fixed: 'Alquiler, luz, wifi…',
-  necessary: 'Súper, gasolina…',
-  life: 'Comer fuera, ropa…',
-  travel: 'Vuelos, hoteles…',
-}
-
-export function BudgetStep({ idFamily, idUser, onSaved, onSkip }: StepProps) {
-  const ownTypes = async () => (await getBudgetTypes(supabase, idFamily)).filter((type) => type.id_family === idFamily && budgetTypeAppliesTo(type, idUser))
-  const { data: types, failed } = useLoad(ownTypes)
-  const [amounts, setAmounts] = useState<Record<string, string>>({})
-  const { busy, error, save } = useSaving()
-  if (!types) return <Waiting failed={failed} />
-
-  // Si la familia ya tiene partidas, se usan las suyas en vez de sugerir otras
-  const rows =
-    types.length > 0
-      ? types.map((type) => ({ id: type.id_budget_type, name: type.ds_budget_type, emoji: '📁', text: '', annual: type.ds_periodicity === 'annual' }))
-      : PARTIDA_TEMPLATES.map((item) => ({ id: item.key as string, name: item.name, emoji: item.emoji, text: SHORT_PURPOSE[item.key], annual: item.periodicity === 'annual' }))
-  const amountOf = (id: string) => parseNumber(amounts[id])
-  const monthly = rows.filter((row) => !row.annual).reduce((sum, row) => sum + amountOf(row.id), 0)
-
-  const saveBudget = () =>
-    save(async () => {
-      if (types.length === 0) await acceptPartidas(supabase, idFamily, PARTIDA_TEMPLATES.map((item) => item.key))
-      const current = types.length > 0 ? types : await ownTypes()
-      for (const row of rows) {
-        const amount = amountOf(row.id)
-        const type = types.length > 0 ? types.find((item) => item.id_budget_type === row.id) : findPartida(current, row.id as PartidaKey)
-        if (amount <= 0) continue
-        if (!type) throw new Error(`No se pudo crear la partida «${row.name}». Inténtalo de nuevo.`)
-        await saveUserBudgetVersion(supabase, { idFamily, idUser, idBudgetType: type.id_budget_type, amount, startMonth: `${currentMonthKey()}-01` })
-      }
-      await onSaved()
-    }, 'No se pudo guardar. Inténtalo de nuevo.')
-
-  return (
-    <>
-      <ul className="space-y-2.5">
-        {rows.map((row) => (
-          <li key={row.id}>
-            <label className="flex items-center gap-3 rounded-2xl border border-gray-200 p-3 focus-within:border-[#0d9488]">
-              <span className="text-2xl" aria-hidden>
-                {row.emoji}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold text-gray-900">{row.name}</span>
-                {row.text && <span className="block truncate text-xs text-gray-500">{row.text}</span>}
-              </span>
-              <input
-                inputMode="decimal"
-                value={amounts[row.id] ?? ''}
-                onChange={(event) => setAmounts((all) => ({ ...all, [row.id]: amountInput(event.target.value) }))}
-                placeholder="0"
-                aria-label={`${row.name}, euros ${row.annual ? 'al año' : 'al mes'}`}
-                className="w-20 bg-transparent text-right importe-grande text-xl font-semibold tabular-nums text-gray-900 placeholder:text-gray-300 focus:outline-none"
-              />
-              <span className="w-11 text-xs text-gray-500">{row.annual ? '€/año' : '€/mes'}</span>
-            </label>
-          </li>
-        ))}
-      </ul>
-      {monthly > 0 && <p className="mt-3 text-right text-sm text-gray-600">Al mes: {formatMoney(monthly, Number.isInteger(monthly) ? 0 : 2)}</p>}
-      <Footer label="Guardar presupuesto" onClick={saveBudget} disabled={!rows.some((row) => amountOf(row.id) > 0)} busy={busy} error={error} onSkip={onSkip} />
-    </>
-  )
-}
-
-/* ---------- 3. Tag ---------- */
+/* ---------- Tag ---------- */
 
 export function TagStep({ idFamily, onSaved, onSkip }: StepProps) {
   const [name, setName] = useState('')
@@ -200,7 +47,7 @@ export function TagStep({ idFamily, onSaved, onSkip }: StepProps) {
   )
 }
 
-/* ---------- 4. Gasto ---------- */
+/* ---------- Gasto ---------- */
 
 type ExpenseData = {
   idType: string
@@ -363,89 +210,5 @@ function Select({ value, onChange, label, options }: { value: string; onChange: 
         </option>
       ))}
     </select>
-  )
-}
-
-/* ---------- 5. Analítica ---------- */
-
-const VIEWS = ['Vertical', 'Partida', 'Tag'] as const
-
-export function AnalyticsStep({ idFamily, idUser, onConfirm }: StepProps) {
-  const [view, setView] = useState<(typeof VIEWS)[number]>('Vertical')
-  const { data, failed } = useLoad(async () => {
-    const [idType, categories, types, tags] = await Promise.all([
-      getTransactionTypeId(supabase, 'Expense'),
-      getCategoriesByType(supabase, idFamily, 'Expense'),
-      getBudgetTypes(supabase, idFamily),
-      getTagsByFamily(supabase, idFamily),
-    ])
-    if (!idType) throw new Error('Sin tipo de gasto')
-    // Por persona se suma su parte (ft_amount_user), nunca el total del gasto
-    const { data: rows, error } = await supabase
-      .from('gnp_fct_transactions')
-      .select('id_category, id_budget_type, pml_rel_transaction_user!inner(ft_amount_user), pml_rel_transaction_tag(id_tag)')
-      .eq('id_family', idFamily)
-      .eq('id_type', idType)
-      .eq('ds_month_declared', currentMonthKey())
-      .eq('pml_rel_transaction_user.id_user', idUser)
-    if (error) throw error
-    const names = {
-      Vertical: new Map(categories.map((item) => [item.id_category, `${verticalEmoji(item)} ${item.ds_category}`])),
-      Partida: new Map(types.map((item) => [item.id_budget_type, item.ds_budget_type])),
-      Tag: new Map(tags.map((item) => [item.id_tag, item.ds_tag])),
-    }
-    const totals = { Vertical: new Map<string, number>(), Partida: new Map<string, number>(), Tag: new Map<string, number>() }
-    for (const row of rows || []) {
-      const amount = row.pml_rel_transaction_user.reduce((sum, item) => sum + (item.ft_amount_user || 0), 0)
-      const ids = { Vertical: row.id_category, Partida: row.id_budget_type, Tag: row.pml_rel_transaction_tag[0]?.id_tag }
-      for (const key of VIEWS) {
-        const name = names[key].get(ids[key] ?? '') ?? `Sin ${key.toLowerCase()}`
-        totals[key].set(name, (totals[key].get(name) ?? 0) + amount)
-      }
-    }
-    return totals
-  })
-  const bars = data ? Array.from(data[view].entries()).sort((a, b) => b[1] - a[1]).slice(0, 6) : []
-  const max = Math.max(...bars.map(([, amount]) => amount), 1)
-
-  return (
-    <>
-      <div className="grid grid-cols-3 rounded-2xl bg-gray-100 p-1" role="group" aria-label="Ver por">
-        {VIEWS.map((item) => (
-          <button
-            key={item}
-            type="button"
-            aria-pressed={view === item}
-            onClick={() => setView(item)}
-            className={`min-h-[44px] rounded-xl text-sm font-semibold transition-colors ${view === item ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600'}`}
-          >
-            {item}
-          </button>
-        ))}
-      </div>
-      {!data ? (
-        <Waiting failed={failed} />
-      ) : bars.length === 0 ? (
-        <p className="py-10 text-center text-gray-500">Aún no hay gastos este mes.</p>
-      ) : (
-        <>
-          <p className="mb-3 mt-5 text-sm text-gray-500">Tus gastos de este mes</p>
-          <ul className="space-y-4">
-            {bars.map(([name, amount]) => (
-              <li key={name}>
-                <div className="flex justify-between gap-3">
-                  <span className="truncate font-medium text-gray-900">{name}</span>
-                  <span className="font-semibold tabular-nums text-gray-900">{formatMoney(amount, 2)}</span>
-                </div>
-                <div className="mt-1.5 h-3 rounded-full bg-gray-100">
-                  <div className="h-3 rounded-full bg-[#0d9488] transition-all duration-500" style={{ width: `${Math.max((amount / max) * 100, 3)}%` }} />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      <Footer label="Siguiente" onClick={onConfirm} />
-    </>
   )
 }

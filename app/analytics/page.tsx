@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase-server'
 import { redirect } from 'next/navigation'
 import Navigation from '@/components/Navigation'
@@ -10,7 +11,7 @@ import { isMyBrainFamilyAllowed } from '@/lib/mybrain/access'
 export default async function AnalyticsPage({
   searchParams,
 }: {
-  searchParams: { family?: string; tab?: string }
+  searchParams: { guia?: string; family?: string; tab?: string }
 }) {
   const supabase = createClient()
   const {
@@ -69,6 +70,14 @@ export default async function AnalyticsPage({
             initialSection={searchParams.tab === 'budgets' ? 'budgets' : undefined}
           />
         </div>
+        {searchParams.guia && (
+          <Link
+            href={`/guia?family=${selectedFamilyId}`}
+            className="fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+92px)] z-40 mx-auto flex min-h-[52px] max-w-sm items-center justify-center rounded-2xl bg-slate-900 px-5 font-semibold text-white shadow-2xl lg:bottom-6"
+          >
+            Volver a la guía →
+          </Link>
+        )}
       </main>
     </div>
   )

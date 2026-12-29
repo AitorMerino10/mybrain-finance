@@ -4,8 +4,11 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { remainingText, type GuideStepId } from '@/lib/onboarding'
 import GuideProgressBar from './GuideProgressBar'
-import { AnalyticsStep, BudgetStep, ExpenseStep, TagStep, VerticalsStep } from './GuideDataSteps'
+import { AnalyticsStep } from './GuideAnalyticsStep'
+import { BudgetStep } from './GuideBudgetStep'
+import { ExpenseStep, TagStep } from './GuideDataSteps'
 import { InstallStep, ShortcutStep, WidgetStep } from './GuidePhoneSteps'
+import { VerticalsStep } from './GuideVerticalsStep'
 import { Footer, type StepProps } from './guide-ui'
 import { useGuide } from './useGuide'
 
@@ -59,7 +62,7 @@ export default function GuideWizard({ idFamily, idUser }: { idFamily: string; id
           >
             ←
           </button>
-          <p className="text-sm font-semibold text-gray-700" aria-live="polite">
+          <p className="px-1 text-center text-[13px] font-semibold leading-tight text-gray-700" aria-live="polite">
             {!ready ? '' : remaining === 0 ? 'Todo hecho' : remainingText(remaining)}
           </p>
           <Link href={home} aria-label="Salir de la guía" className="-mr-2 flex h-11 w-11 items-center justify-center text-lg text-gray-500">
