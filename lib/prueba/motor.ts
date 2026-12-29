@@ -420,6 +420,8 @@ export function installPrueba() {
     if (url.origin !== window.location.origin || !url.pathname.startsWith('/api/')) return original(input, init)
     if (url.pathname === '/api/analytics/transactions') return analyticsRoute(JSON.parse(String(init?.body ?? '{}')))
     if (url.pathname === '/api/push/check') return json({ ok: true })
+    // Claves inventadas: dejan ver la guía entera, pero no conectan con nada
+    if (/^\/api\/(widget|pending)\/token$/.test(url.pathname)) return json({ token: init?.method === 'POST' ? 'clave-de-prueba' : null })
     return json({ error: 'Esto no funciona en la versión de prueba' }, 503)
   }
 }

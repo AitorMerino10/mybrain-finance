@@ -1,11 +1,14 @@
 'use client'
 
+import { usePathname } from 'next/navigation'
 import { installPrueba, resetPrueba } from '@/lib/prueba/motor'
 
 installPrueba()
 
 /** Recuerda que es la versión de prueba y permite volver a empezar. */
 export default function PruebaBadge() {
+  // En la guía taparía los botones de abajo
+  if (usePathname() === '/guia') return null
   return (
     <button
       type="button"
