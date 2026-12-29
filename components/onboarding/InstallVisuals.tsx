@@ -30,7 +30,7 @@ const Page = ({ dim = false, position = 'top' }: { dim?: boolean; position?: str
 )
 
 const Svg = ({ size = 20, children, color = 'currentColor' }: { size?: number; children: ReactNode; color?: string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
+  <svg width={size} height={size} className="shrink-0" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
     {children}
   </svg>
 )
@@ -69,7 +69,7 @@ export function SafariMenuVisual() {
   return (
     <Screen label="Safari con el menú de tres puntos abierto y la opción Compartir señalada" height={310} end="bottom">
       <Page position="center 35%" />
-      <div className={`absolute bottom-[66px] right-3 w-[185px] rounded-[24px] py-2 text-[14px] text-black ${glass}`} style={{ background: 'rgba(250,250,252,.95)' }}>
+      <div className={`absolute bottom-[66px] right-3 w-[205px] rounded-[24px] py-2 text-[14px] text-black ${glass}`} style={{ background: 'rgba(250,250,252,.95)' }}>
         <div className="relative flex items-center gap-3 px-4 py-2">
           <ShareIcon size={19} /> Compartir
           <Target className="inset-x-1.5 inset-y-0 rounded-[14px]" />

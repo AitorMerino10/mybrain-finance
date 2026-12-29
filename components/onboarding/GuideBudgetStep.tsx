@@ -140,19 +140,17 @@ function BudgetForm({ idFamily, idUser, onSaved, onSkip, rows: initialRows, subs
       <ul className="space-y-3">
         {rows.map((row) => (
           <li key={row.key} className="rounded-2xl border border-gray-200 p-3.5">
-            <label className="flex items-start gap-3">
+            <label className="flex items-center gap-3">
               <span className="text-2xl" aria-hidden>
                 {row.emoji}
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold text-gray-900">{row.name}</span>
-                {row.purpose && <span className="block text-sm leading-snug text-gray-600">{row.purpose}</span>}
-              </span>
+              <span className="min-w-0 flex-1 font-semibold text-gray-900">{row.name}</span>
               <span className="flex shrink-0 items-baseline gap-1.5">
                 <AmountInput value={amounts[row.key] ?? ''} onChange={(value) => setAmounts((all) => ({ ...all, [row.key]: value }))} label={`${row.name}, euros ${row.annual ? 'al año' : 'al mes'}`} />
                 <span className="w-10 text-xs text-gray-500">{row.annual ? '€/año' : '€/mes'}</span>
               </span>
             </label>
+            {row.purpose && <p className="mt-2 text-sm leading-snug text-gray-600">{row.purpose}</p>}
             <Content row={row} rows={rows} subs={subs} assign={assign} open={editing === row.key} onToggle={() => setEditing(editing === row.key ? null : row.key)} onMove={move} />
           </li>
         ))}
@@ -209,7 +207,7 @@ function AmountInput({ value, onChange, label, dark = false }: { value: string; 
       onChange={(event) => onChange(amountInput(event.target.value))}
       placeholder="0"
       aria-label={label}
-      className={`importe-grande h-11 w-20 rounded-lg px-2 text-right text-xl font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0d9488] ${
+      className={`importe-grande h-11 w-28 rounded-lg px-2 text-right text-xl font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0d9488] ${
         dark ? 'bg-white/10 text-white placeholder:text-white/40' : 'bg-gray-100 text-gray-900 placeholder:text-gray-400'
       }`}
     />
