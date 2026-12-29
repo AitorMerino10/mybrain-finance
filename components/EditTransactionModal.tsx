@@ -336,7 +336,7 @@ export default function EditTransactionModal({
             {/* Categoría */}
             <div>
               <label className="block text-sm font-medium text-gray-700">
-                Categoría *
+                Vertical *
               </label>
               <div className="mt-1 flex gap-2">
                 <select
@@ -353,7 +353,7 @@ export default function EditTransactionModal({
                   disabled={loading}
                   className="flex-1 rounded-md border border-gray-300 px-3 py-2.5 text-base shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100 touch-manipulation"
                 >
-                  <option value="">Selecciona una categoría</option>
+                  <option value="">Selecciona una vertical</option>
                   {categories.map((category) => (
                     <option key={category.id_category} value={category.id_category}>
                       {category.ds_category}
@@ -378,7 +378,7 @@ export default function EditTransactionModal({
             {transactionType === 'Expense' && formData.id_category && (
               <div>
                 <label className="block text-sm font-medium text-gray-700">
-                  Subcategoría {loadingSubcategories && '(Cargando...)'}
+                  Subvertical {loadingSubcategories && '(Cargando...)'}
                 </label>
                 <div className="mt-1 flex gap-2">
                   <select
@@ -401,7 +401,7 @@ export default function EditTransactionModal({
                     disabled={loadingSubcategories || loading}
                     className="flex-1 rounded-md border border-gray-300 px-3 py-2.5 text-base shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100 touch-manipulation"
                   >
-                    <option value="">Sin subcategoría</option>
+                    <option value="">Sin subvertical</option>
                     {subcategories.map((subcategory) => (
                       <option
                         key={subcategory.id_subcategory}
