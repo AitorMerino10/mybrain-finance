@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import { buildWidgetScript } from '@/lib/widget-script'
-import { InstallVisual } from './GuideVisuals'
+import { AddDialogVisual, ChromeMenuVisual, HomeScreenVisual, SafariMenuVisual, SafariToolbarVisual, ShareSheetVisual } from './InstallVisuals'
 import { Footer, type StepProps } from './guide-ui'
 
 function Steps({ items }: { items: Array<{ text: ReactNode; action?: ReactNode }> }) {
@@ -82,35 +82,51 @@ function useKey(url: string, idFamily: string) {
   return { exists, token, busy, error, create }
 }
 
-/* ---------- 6. Instalar ---------- */
+/* ---------- Instalar ---------- */
+
+/** Desde iOS 26 Safari guarda Compartir en el menú «···». Su versión va en «Version/26.0» */
+const newSafari = () => Number(navigator.userAgent.match(/Version\/(\d+)/)?.[1] ?? 26) >= 26
 
 export function InstallStep({ android, onConfirm, onSkip }: StepProps) {
+  // Solo se dibuja en el navegador: el paso aparece cuando ya se han leído los datos
+  const [modern, setModern] = useState(newSafari)
+  const steps = android
+    ? [
+        { text: <>En Chrome, toca <strong>⋮</strong> y elige <strong>Instalar aplicación</strong></>, action: <ChromeMenuVisual /> },
+        { text: <>Ábrela desde el icono nuevo</>, action: <HomeScreenVisual /> },
+      ]
+    : [
+        modern
+          ? { text: <>En Safari, toca <strong>···</strong> y después <strong>Compartir</strong></>, action: <SafariMenuVisual /> }
+          : { text: <>En Safari, toca <strong>Compartir</strong></>, action: <SafariToolbarVisual /> },
+        { text: <>Baja y elige <strong>Añadir a pantalla de inicio</strong></>, action: <ShareSheetVisual /> },
+        { text: <>Deja activado <strong>Abrir como app web</strong> y toca <strong>Añadir</strong></>, action: <AddDialogVisual /> },
+        { text: <>Ábrela desde el icono nuevo</>, action: <HomeScreenVisual /> },
+      ]
   return (
     <>
-      <Steps
-        items={
-          android
-            ? [
-                { text: <>En Chrome, toca <strong>⋮</strong></> },
-                { text: <>Elige <strong>Instalar aplicación</strong></> },
-                { text: <>Ábrela desde el icono nuevo</> },
-              ]
-            : [
-                { text: <>En Safari, toca <strong>Compartir</strong> (puede estar en <strong>···</strong>)</> },
-                { text: <>Elige <strong>Añadir a pantalla de inicio</strong></> },
-                { text: <>Ábrela desde el icono nuevo</> },
-              ]
-        }
-      />
-      <div className="mt-5">
-        <InstallVisual platform={android ? 'android' : 'ios'} />
-      </div>
+      <ol className="space-y-7">
+        {steps.map((step, index) => (
+          <li key={index}>
+            <p className="mb-3 flex items-start gap-3 text-gray-900">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-bold text-white">{index + 1}</span>
+              <span className="pt-0.5">{step.text}</span>
+            </p>
+            {step.action}
+            {index === 0 && !android && (
+              <button type="button" onClick={() => setModern(!modern)} className="mx-auto mt-1 block min-h-[44px] text-sm font-medium text-[#0d9488]">
+                Mi Safari no se ve así
+              </button>
+            )}
+          </li>
+        ))}
+      </ol>
       <Footer label="Ya la tengo" onClick={onConfirm} onSkip={onSkip} />
     </>
   )
 }
 
-/* ---------- 7. Widget ---------- */
+/* ---------- Widget ---------- */
 
 export function WidgetStep({ idFamily, onConfirm, onSkip }: StepProps) {
   const key = useKey('/api/widget/token', idFamily)
@@ -145,7 +161,7 @@ export function WidgetStep({ idFamily, onConfirm, onSkip }: StepProps) {
   )
 }
 
-/* ---------- 8. Atajo ---------- */
+/* ---------- Atajo ---------- */
 
 const FIELDS: Array<[string, string]> = [
   ['amount', 'Importe'],

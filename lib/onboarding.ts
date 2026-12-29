@@ -12,24 +12,24 @@ export type GuideStepInfo = {
   id: GuideStepId
   emoji: string
   title: string
-  /** Una sola frase: si hace falta más, sobra algo en el paso */
+  /** Una sola frase; lo que haga falta explicar va en el paso */
   text: string
   /** No existe en Android */
   iphoneOnly?: boolean
 }
 
 export const GUIDE_STEPS: GuideStepInfo[] = [
-  { id: 'verticales', emoji: '🗂️', title: '¿En qué gastas?', text: 'Toca las que no quieras.' },
-  { id: 'presupuesto', emoji: '📖', title: '¿Cuánto quieres gastar?', text: 'A ojo vale. Podrás cambiarlo.' },
+  { id: 'verticales', emoji: '🗂️', title: '¿En qué gastas?', text: 'Elige tus verticales y lo que va dentro.' },
+  { id: 'presupuesto', emoji: '📖', title: 'Tu presupuesto', text: 'Reparte lo que ingresas. A ojo vale.' },
   { id: 'tag', emoji: '🏷️', title: 'Crea una tag', text: 'Junta gastos de algo concreto, como un viaje.' },
   { id: 'gasto', emoji: '🧾', title: 'Apunta tu primer gasto', text: 'Algo que hayas pagado hoy.' },
-  { id: 'analitica', emoji: '📊', title: 'Mira en qué se va', text: 'Toca para verlo de tres formas.' },
+  { id: 'analitica', emoji: '📊', title: 'Mira en qué se va', text: 'Así se verá cuando lleves unos meses.' },
   { id: 'instalar', emoji: '📲', title: 'Ponla en tu móvil', text: 'Sin pasar por la tienda de apps.' },
   { id: 'widget', emoji: '📱', title: 'Pon el widget', text: 'Tu mes, sin abrir la app.', iphoneOnly: true },
   { id: 'atajo', emoji: '⚡', title: 'Que se apunte solo', text: 'Pagas con Apple Pay y el gasto te llega aquí.', iphoneOnly: true },
 ]
 
-export const remainingText = (count: number): string => (count === 1 ? 'Te queda 1 paso' : `Te quedan ${count} pasos`)
+export const remainingText = (count: number): string => `${count === 1 ? 'Te queda 1 paso' : `Te quedan ${count} pasos`} para dejarlo todo listo`
 
 // ==================== LO QUE YA HA HECHO ====================
 
