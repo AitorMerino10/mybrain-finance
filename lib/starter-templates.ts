@@ -2,6 +2,7 @@ import type { Database } from '@/types/supabase'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Category, Subcategory } from '@/lib/categories'
 import type { BudgetType } from '@/lib/budgets'
+import { notifyGuide } from '@/lib/onboarding'
 
 /**
  * Sugerencias de partida para quien empieza: verticales con sus subverticales y las partidas
@@ -76,6 +77,7 @@ export const PARTIDA_TEMPLATES: PartidaTemplate[] = [
   },
 ]
 
+/** Cada subvertical es una sola cosa: nada de «Internet y móvil» */
 export const VERTICAL_TEMPLATES: VerticalTemplate[] = [
   {
     key: 'home',
@@ -85,28 +87,27 @@ export const VERTICAL_TEMPLATES: VerticalTemplate[] = [
     partida: 'necessary',
     aliases: ['casa', 'hogar', 'gastos de casa', 'gastos del hogar'],
     subs: [
-      { name: 'Compra comida', partida: 'necessary', aliases: ['compra', 'supermercado'] },
+      { name: 'Supermercado', partida: 'necessary', aliases: ['compra', 'compra comida'] },
       { name: 'Limpieza', partida: 'necessary' },
       { name: 'Reparaciones', partida: 'necessary' },
-      { name: 'Muebles y decoración', partida: 'life', aliases: ['muebles', 'decoración'] },
+      { name: 'Muebles', partida: 'life', aliases: ['muebles y decoración', 'decoración'] },
     ],
   },
   {
     key: 'bills',
-    name: 'Facturas',
+    name: 'Facturas casa',
     emoji: '🧾',
     description: 'Los recibos que llegan solos',
     partida: 'fixed',
-    aliases: ['factura', 'facturas casa', 'recibo', 'recibos'],
+    aliases: ['factura', 'facturas de casa', 'recibo', 'recibos'],
     subs: [
-      { name: 'Alquiler o hipoteca', partida: 'fixed', aliases: ['alquiler', 'hipoteca'] },
-      { name: 'Luz', partida: 'fixed', aliases: ['electricidad'] },
+      { name: 'Alquiler', partida: 'fixed', aliases: ['alquiler o hipoteca'] },
+      { name: 'Hipoteca', partida: 'fixed', aliases: ['alquiler o hipoteca'] },
+      { name: 'Wifi', partida: 'fixed', aliases: ['internet', 'internet y móvil', 'fibra'] },
       { name: 'Agua', partida: 'fixed' },
-      { name: 'Gas', partida: 'fixed' },
-      { name: 'Internet y móvil', partida: 'fixed', aliases: ['internet', 'wifi', 'móvil', 'teléfono'] },
-      { name: 'Comunidad', partida: 'fixed' },
-      { name: 'Seguros', partida: 'fixed', aliases: ['seguro de hogar'] },
-      { name: 'Suscripciones', partida: 'fixed', aliases: ['netflix', 'icloud', 'amazon prime', 'hbo max'] },
+      { name: 'Luz', partida: 'fixed', aliases: ['electricidad'] },
+      { name: 'Netflix', partida: 'fixed' },
+      { name: 'Claude', partida: 'fixed' },
     ],
   },
   {
@@ -117,10 +118,10 @@ export const VERTICAL_TEMPLATES: VerticalTemplate[] = [
     partida: 'life',
     aliases: [],
     subs: [
-      { name: 'Restaurantes', partida: 'life', aliases: ['restaurante', 'comida fuera', 'comidas fuera'] },
-      { name: 'Cafés y copas', partida: 'life', aliases: ['copas', 'cerveza', 'café'] },
-      { name: 'Cine y conciertos', partida: 'life', aliases: ['cine', 'conciertos'] },
-      { name: 'Fiestas y planes', partida: 'life', aliases: ['fiesta'] },
+      { name: 'Comer fuera', partida: 'life', aliases: ['restaurante', 'comida fuera'] },
+      { name: 'Cerveza', partida: 'life', aliases: ['copas', 'cafés y copas'] },
+      { name: 'Fiesta', partida: 'life', aliases: ['fiestas y planes'] },
+      { name: 'Concierto', partida: 'life', aliases: ['cine y conciertos'] },
     ],
   },
   {
@@ -132,10 +133,8 @@ export const VERTICAL_TEMPLATES: VerticalTemplate[] = [
     aliases: [],
     subs: [
       { name: 'Ropa', partida: 'life' },
-      { name: 'Peluquería y cuidado', partida: 'necessary', aliases: ['peluquería'] },
-      { name: 'Médico y farmacia', partida: 'necessary', aliases: ['médico', 'farmacia', 'medicinas', 'medicamentos'] },
-      { name: 'Regalos', partida: 'life' },
-      { name: 'Libros y cursos', partida: 'life', aliases: ['libros', 'cursos'] },
+      { name: 'Peluquería', partida: 'necessary', aliases: ['peluquería y cuidado'] },
+      { name: 'Libros', partida: 'life', aliases: ['libros y cursos'] },
     ],
   },
   {
@@ -147,9 +146,10 @@ export const VERTICAL_TEMPLATES: VerticalTemplate[] = [
     aliases: ['deporte'],
     subs: [
       { name: 'Gimnasio', partida: 'life', aliases: ['gym'] },
-      { name: 'Clases y pistas', partida: 'life' },
-      { name: 'Carreras y competiciones', partida: 'life', aliases: ['carreras'] },
-      { name: 'Material deportivo', partida: 'life' },
+      { name: 'Bicicleta', partida: 'life', aliases: ['bici', 'ciclismo'] },
+      { name: 'Rugby', partida: 'life' },
+      { name: 'Carreras', partida: 'life', aliases: ['carreras y competiciones'] },
+      { name: 'Competiciones', partida: 'life', aliases: ['competición', 'carreras y competiciones'] },
     ],
   },
   {
@@ -162,9 +162,7 @@ export const VERTICAL_TEMPLATES: VerticalTemplate[] = [
     subs: [
       { name: 'Gasolina', partida: 'necessary', aliases: ['gasolina coche', 'gasolina moto'] },
       { name: 'Seguro', partida: 'fixed', aliases: ['seguro coche', 'seguro moto'] },
-      { name: 'Taller y revisiones', partida: 'necessary', aliases: ['mantenimiento', 'taller'] },
-      { name: 'Parking y peajes', partida: 'necessary', aliases: ['parking', 'peajes'] },
-      { name: 'Impuesto de circulación', partida: 'fixed', aliases: ['tasa de circulación'] },
+      { name: 'Taller', partida: 'necessary', aliases: ['mantenimiento', 'taller y revisiones'] },
     ],
   },
   {
@@ -176,10 +174,10 @@ export const VERTICAL_TEMPLATES: VerticalTemplate[] = [
     strict: true,
     aliases: ['viajes', 'vacaciones'],
     subs: [
-      { name: 'Vuelos y transporte', partida: 'travel', aliases: ['vuelos'] },
+      { name: 'Vuelos', partida: 'travel', aliases: ['vuelo', 'vuelos y transporte'] },
       { name: 'Alojamiento', partida: 'travel', aliases: ['hotel'] },
-      { name: 'Comida y bebida', partida: 'travel' },
-      { name: 'Actividades', partida: 'travel' },
+      { name: 'Actividades', partida: 'travel', aliases: ['actividad'] },
+      { name: 'Global', partida: 'travel' },
     ],
   },
   {
@@ -190,10 +188,8 @@ export const VERTICAL_TEMPLATES: VerticalTemplate[] = [
     partida: 'life',
     aliases: ['caprichos'],
     subs: [
-      { name: 'Caprichos', partida: 'life' },
-      { name: 'Multas y recargos', partida: 'life', aliases: ['multas'] },
-      { name: 'Compras por impulso', partida: 'life' },
-      { name: 'Suscripciones sin usar', partida: 'life' },
+      { name: 'Invitaciones a otros', partida: 'life', aliases: ['invitaciones'] },
+      { name: 'Suscripciones que no uso', partida: 'life', aliases: ['suscripciones sin usar'] },
     ],
   },
 ]
@@ -355,6 +351,7 @@ export async function createVertical(
     throw new Error('No se pudieron crear las subverticales. Inténtalo de nuevo.')
   }
   if (params.type === 'Expense') await linkNewSubcategories(supabase, category, subcategories || [])
+  notifyGuide()
   return { category, subcategories: subcategories || [] }
 }
 

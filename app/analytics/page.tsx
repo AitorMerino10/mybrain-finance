@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase-server'
 import { redirect } from 'next/navigation'
 import Navigation from '@/components/Navigation'
+import GuideBar from '@/components/onboarding/GuideBar'
 import AnalyticsPageClient from '@/components/AnalyticsPageClient'
 import { getFamilyMembers, getUserFamilies } from '@/lib/family'
 import { getAllCategoriesByFamily } from '@/lib/categories'
@@ -59,6 +60,9 @@ export default async function AnalyticsPage({
       {/* Main Content */}
       <main className="app-main">
         <div className="pt-4 sm:pt-6 pb-6 lg:pb-8 lg:pt-12">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <GuideBar key={selectedFamilyId} idFamily={selectedFamilyId} idUser={user.id} />
+          </div>
           <AnalyticsPageClient
             key={selectedFamilyId}
             idFamily={selectedFamilyId}

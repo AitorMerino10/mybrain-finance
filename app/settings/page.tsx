@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase-server'
 import { redirect } from 'next/navigation'
 import Navigation from '@/components/Navigation'
+import GuideBar from '@/components/onboarding/GuideBar'
 import CategoryManager from '@/components/CategoryManager'
 import NotificationsSettings from '@/components/NotificationsSettings'
 import RecurringSettings from '@/components/RecurringSettings'
@@ -87,6 +88,7 @@ export default async function SettingsPage({
               </div>
             </div>
 
+            <GuideBar key={selectedFamilyId} idFamily={selectedFamilyId} idUser={user.id} />
             <SettingsMenu idFamily={selectedFamilyId} active={section} showAdmin={showAdmin} />
 
             <div className="rounded-2xl bg-white p-4 sm:p-6 shadow-sm border border-gray-100">
