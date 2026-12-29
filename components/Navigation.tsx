@@ -239,6 +239,7 @@ export default function Navigation({
                   <Link
                     href={item.href}
                     title={item.name}
+                    data-tour={item.name === 'Nueva Transacción' ? 'nuevo' : undefined}
                     className={`sidebar-item group flex gap-x-3 rounded-lg p-3 text-sm font-semibold leading-6 transition-colors ${
                       item.active ? 'bg-slate-700 text-white' : 'text-slate-300 hover:bg-slate-700 hover:text-white'
                     }`}
@@ -282,7 +283,7 @@ export default function Navigation({
             aria-label="Nueva transacción"
             className="flex flex-1 items-center justify-center touch-manipulation"
           >
-            <span className="-mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-slate-900 text-white shadow-lg ring-4 ring-white transition-transform active:scale-95">
+            <span data-tour="nuevo" className="-mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-slate-900 text-white shadow-lg ring-4 ring-white transition-transform active:scale-95">
               <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" strokeWidth="3" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
               </svg>

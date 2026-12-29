@@ -1030,13 +1030,13 @@ export default function TransactionForm({
             )}
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2" data-tour="mes-declarado">
             <label
               htmlFor="monthDeclared"
               className="flex items-center gap-2 text-sm font-semibold text-gray-700"
             >
               Mes Declarado *
-              <HelpTooltip content="Este es el mes donde se contabilizará la transacción. Puedes cambiarlo en caso de no cobrar los primeros de mes." />
+              <HelpTooltip content="El mes en el que cuenta el movimiento, aunque lo pagues o cobres otro día. Si cobras la nómina el 30 de enero para vivir en febrero, pon febrero." />
             </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
@@ -1066,7 +1066,7 @@ export default function TransactionForm({
               />
             </div>
             <p className="text-xs text-gray-500">
-              Formato: MM-YYYY.
+              El mes en el que cuenta, con el formato MM-AAAA.
             </p>
             {errors.ds_month_declared && (
               <p className="mt-1 text-sm text-red-600 font-medium">{errors.ds_month_declared}</p>

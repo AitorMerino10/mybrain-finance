@@ -284,7 +284,7 @@ export default function BudgetsOverview({
                       {card.since ? `Vigente desde ${monthLabel(card.since, true)}` : 'Sin presupuesto vigente'}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2" data-tour="presupuestos">
                     {hasBudget ? (
                       <>
                         <Link

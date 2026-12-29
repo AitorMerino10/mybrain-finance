@@ -6,6 +6,7 @@ import PullToRefresh from "@/components/PullToRefresh";
 import PruebaBadge from "@/components/PruebaBadge";
 import SplashScreen from "@/components/SplashScreen";
 import SectionTransitionHost from "@/components/SectionTransition";
+import TourHost from "@/components/onboarding/Tour";
 import { splashStartupImages } from "@/lib/app-splash";
 import { skipSplashScript } from "@/lib/app-refresh";
 
@@ -47,6 +48,7 @@ export default function RootLayout({
         <PruebaBadge />
         <PullToRefresh />
         <SectionTransitionHost />
+        <TourHost />
       </body>
     </html>
   );
