@@ -24,6 +24,9 @@ const STEP: Record<GuideStepId, (props: StepProps) => JSX.Element> = {
   atajo: ShortcutStep,
 }
 
+/** Pasos con pocos campos: en ordenador no se estiran a todo lo ancho */
+const NARROW: GuideStepId[] = ['tag', 'gasto']
+
 export default function GuideWizard({ idFamily, idUser }: { idFamily: string; idUser: string }) {
   const guide = useGuide(idFamily, idUser)
   const { ready, steps, remaining, next, progress } = guide
@@ -52,8 +55,9 @@ export default function GuideWizard({ idFamily, idUser }: { idFamily: string; id
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-white">
-      <header className="mx-auto w-full max-w-lg px-4 pb-3 pt-[calc(env(safe-area-inset-top)+8px)]">
+    <div className="fixed inset-0 z-50 bg-white lg:bg-gray-100 lg:p-8">
+    <div className="mx-auto flex h-full flex-col bg-white lg:max-w-6xl lg:overflow-hidden lg:rounded-3xl lg:shadow-xl">
+      <header className="mx-auto w-full max-w-lg px-4 pb-3 lg:max-w-none lg:px-10 lg:pb-4 lg:pt-5 pt-[calc(env(safe-area-inset-top)+8px)]">
         <div className="flex h-11 items-center justify-between">
           <button
             type="button"
@@ -63,7 +67,7 @@ export default function GuideWizard({ idFamily, idUser }: { idFamily: string; id
           >
             ←
           </button>
-          <p className="px-1 text-center text-[13px] font-semibold leading-tight text-gray-700" aria-live="polite">
+          <p className="px-1 text-center text-[13px] font-semibold lg:text-base leading-tight text-gray-700" aria-live="polite">
             {!ready ? '' : remaining === 0 ? 'Todo hecho' : remainingText(remaining)}
           </p>
           <Link href={home} aria-label="Salir de la guía" className="-mr-2 flex h-11 w-11 items-center justify-center text-lg text-gray-500">
@@ -74,7 +78,7 @@ export default function GuideWizard({ idFamily, idUser }: { idFamily: string; id
       </header>
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain">
-        <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pt-3">
+        <div className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 pt-3 lg:max-w-none lg:px-10 lg:pb-3 lg:pt-6">
           {!ready ? (
             guide.error ? (
               <div className="py-16 text-center">
@@ -87,8 +91,8 @@ export default function GuideWizard({ idFamily, idUser }: { idFamily: string; id
               <p className="py-16 text-center text-gray-500">Cargando…</p>
             )
           ) : step && Body ? (
-            <div key={step.id} className="flex flex-1 flex-col motion-safe:animate-[section-text-in_.25s_ease-out]">
-              <h1 className="text-2xl font-bold text-gray-900">
+            <div key={step.id} className={`flex w-full flex-1 flex-col ${NARROW.includes(step.id) ? 'lg:mx-auto lg:max-w-2xl' : ''} motion-safe:animate-[section-text-in_.25s_ease-out]`}>
+              <h1 className="text-2xl font-bold lg:text-3xl text-gray-900">
                 <span aria-hidden>{step.emoji}</span> {step.title}
               </h1>
               {step.done && step.id !== 'analitica' ? (
@@ -103,7 +107,7 @@ export default function GuideWizard({ idFamily, idUser }: { idFamily: string; id
                 </>
               ) : (
                 <>
-                  <p className="mb-5 mt-1 text-gray-600">{step.text}</p>
+                  <p className="mb-5 mt-1 text-gray-600 lg:text-lg">{step.text}</p>
                   <Body
                     idFamily={idFamily}
                     idUser={idUser}
@@ -126,7 +130,7 @@ export default function GuideWizard({ idFamily, idUser }: { idFamily: string; id
               )}
             </div>
           ) : (
-            <div className="flex flex-1 flex-col justify-center pb-[calc(env(safe-area-inset-bottom)+16px)]">
+            <div className="flex w-full flex-1 flex-col justify-center lg:mx-auto lg:max-w-2xl pb-[calc(env(safe-area-inset-bottom)+16px)]">
               <div className="text-center">
                 <p className="text-6xl" aria-hidden>
                   🎉
@@ -142,7 +146,7 @@ export default function GuideWizard({ idFamily, idUser }: { idFamily: string; id
               <ul className="divide-y divide-gray-100 rounded-2xl border border-gray-200">
                 {[
                   { emoji: '🗂️', title: 'Verticales y subverticales', where: 'Configuración › Verticales', href: `/settings?family=${idFamily}&section=verticales` },
-                  { emoji: '📖', title: 'Presupuestos y partidas', where: 'Configuración › Presupuestos', href: `/budgets?family=${idFamily}` },
+                  { emoji: '📖', title: 'Presupuestos y partidas', where: 'Configuración › Presupuestos, con calculadora', href: `/budgets?family=${idFamily}` },
                   { emoji: '📊', title: 'Tus gastos ya apuntados', where: 'Analítica › Detalle', href: `/analytics?family=${idFamily}` },
                 ].map((item) => (
                   <li key={item.title}>
@@ -165,6 +169,7 @@ export default function GuideWizard({ idFamily, idUser }: { idFamily: string; id
           )}
         </div>
       </div>
+    </div>
     </div>
   )
 }

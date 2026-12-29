@@ -50,6 +50,8 @@ export const TOUR_STOPS: TourStop[] = [
   { chapter: 'Tu presupuesto', target: 'nueva-partida', title: 'Crear una partida', text: 'Ponle nombre y elige si el importe es al mes o para todo el periodo, como en Viajes.' },
   { chapter: 'Tu presupuesto', target: 'paso-3', tap: {}, title: 'Toca Relacionar', text: 'Para decidir qué gastos van a cada partida.' },
   { chapter: 'Tu presupuesto', target: 'relacionar', title: 'Relacionar verticales y partidas', text: 'Elige la partida de toda la vertical, o ábrela y ponle una distinta a cada subvertical.' },
+  { chapter: 'Tu presupuesto', target: 'paso-4', tap: {}, title: 'Toca Importes', text: 'Es la calculadora de cada partida.' },
+  { chapter: 'Tu presupuesto', target: 'importe-partida', title: 'Calcular una partida', text: 'Usa la media de lo que has gastado, o abre «Estimar por subvertical» y escribe cuánto crees que gastarás en cada una.' },
 
   { chapter: 'Verticales', target: 'nav-config', tap: { go: '/settings' }, title: 'Para crear verticales, vuelve a Configuración', text: 'Se abre directamente en Verticales.' },
   { chapter: 'Verticales', target: 'nueva-vertical', title: 'Crear una vertical', text: 'Le pones nombre, icono y sus subverticales.' },

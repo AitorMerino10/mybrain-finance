@@ -52,7 +52,7 @@ import {
   type PeriodRow,
   type StatMethod,
 } from '@/lib/budget-calculator'
-import AmountsStep from './AmountsStep'
+import AmountsStep, { type EstimateRow } from './AmountsStep'
 import ControlsStep from './ControlsStep'
 import HistoryWindow from './HistoryWindow'
 import VerticalSuggestions from '@/components/verticals/VerticalSuggestions'
@@ -441,6 +441,27 @@ export default function BudgetCalculator({
     return result
   }, [groups, assignments, budgetTypes, method, groupOverrides, categoryOverrides, annualMonths])
 
+  // Todas las subverticales de cada partida, también las que aún no tienen gastos, con lo gastado en el periodo
+  const estimateRows = useMemo(() => {
+    const typeById = new Map(budgetTypes.map((item) => [item.id_budget_type, item]))
+    const statsByKey = new Map(groups.map((group) => [group.key, group.stats]))
+    const map = new Map<string, EstimateRow[]>()
+    for (const group of relateCategories.flatMap((category) => category.groups)) {
+      const type = typeById.get(assignments[group.key])
+      if (!type) continue
+      const stats = statsByKey.get(group.key)
+      map.set(type.id_budget_type, [
+        ...(map.get(type.id_budget_type) ?? []),
+        {
+          key: group.key,
+          name: group.dsSubcategory ? `${group.dsCategory} › ${group.dsSubcategory}` : `${group.dsCategory}`,
+          past: stats ? suggestedAmount(stats, method, type.ds_periodicity, annualMonths) : 0,
+        },
+      ])
+    }
+    return map
+  }, [relateCategories, groups, assignments, budgetTypes, method, annualMonths])
+
   const subsByType = useMemo(() => {
     const map = new Map<string, BudgetSubtype[]>()
     for (const sub of subtypes) map.set(sub.id_budget_type, [...(map.get(sub.id_budget_type) || []), sub])
@@ -696,8 +717,21 @@ export default function BudgetCalculator({
     clearOverrides(Object.keys(suggested))
   }
 
-  const handleGroupOverrideChange = (key: string, value: string) =>
-    setGroupOverrides((current) => ({ ...current, [key]: value }))
+  /** Estimación de una subvertical: el importe de su partida pasa a ser la suma de todas */
+  const handleEstimate = (idBudgetType: string, key: string, raw: string) => {
+    const next = { ...groupOverrides }
+    if (raw === '') delete next[key]
+    else next[key] = raw
+    setGroupOverrides(next)
+    const total = (estimateRows.get(idBudgetType) ?? []).reduce((sum, row) => sum + (next[row.key] !== undefined ? parseNumber(next[row.key]) : row.past), 0)
+    setAmountOverrides((current) => ({ ...current, [idBudgetType]: String(round2(total + extraOf(idBudgetType))) }))
+  }
+
+  /** Vuelve a lo calculado con los gastos pasados: ni importe a mano ni estimaciones */
+  const handleResetAmount = (idBudgetType: string) => {
+    handleAmountOverride(idBudgetType, '')
+    clearOverrides((estimateRows.get(idBudgetType) ?? []).map((row) => row.key))
+  }
 
   const handleCategoryOverrideChange = (key: string, value: string) =>
     setCategoryOverrides((current) => {
@@ -1365,7 +1399,8 @@ export default function BudgetCalculator({
             what={<>Mira cuánto sueles gastar en cada partida y elige cuánto presupuestar.</>}
             todo={[
               'Elige cuántos meses de histórico usar (por defecto, los últimos 12).',
-              'En cada partida pulsa la cifra que quieras usar, o escribe tu importe. Si quieres ver de dónde sale, abre «Ver cómo salen estas cifras».',
+              'En cada partida pulsa la cifra que quieras usar, o escribe tu importe.',
+              'Si aún no tienes gastos o prefieres ir al detalle, abre «Estimar por subvertical» y escribe cuánto crees que gastarás en cada una.',
             ]}
             result="Por defecto se usa la media. Los cambios se ven al momento en el resumen."
           />
@@ -1381,6 +1416,10 @@ export default function BudgetCalculator({
             subAmounts={subAmounts}
             directAmounts={directAmounts}
             unassigned={typeStats.unassigned}
+            estimateRows={estimateRows}
+            estimates={groupOverrides}
+            onEstimate={handleEstimate}
+            onReset={handleResetAmount}
             onAmountChange={handleAmountOverride}
             onSubAmountChange={handleSubAmountChange}
             onDirectAmountChange={handleDirectAmountChange}

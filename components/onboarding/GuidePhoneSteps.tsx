@@ -3,11 +3,11 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { buildWidgetScript } from '@/lib/widget-script'
 import { AddDialogVisual, ChromeMenuVisual, HomeScreenVisual, SafariMenuVisual, SafariToolbarVisual, ShareSheetVisual } from './InstallVisuals'
-import { Footer, type StepProps } from './guide-ui'
+import { Footer, OnPhoneNote, type StepProps } from './guide-ui'
 
 function Steps({ items }: { items: Array<{ text: ReactNode; action?: ReactNode }> }) {
   return (
-    <ol className="space-y-2.5">
+    <ol className="space-y-2.5 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
       {items.map((item, index) => (
         <li key={index} className="flex items-start gap-3 rounded-2xl border border-gray-100 bg-gray-50 p-3.5">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-bold text-white">{index + 1}</span>
@@ -105,7 +105,8 @@ export function InstallStep({ android, onConfirm, onSkip }: StepProps) {
       ]
   return (
     <>
-      <ol className="space-y-7">
+      <OnPhoneNote />
+      <ol className="space-y-7 lg:grid lg:grid-cols-2 lg:gap-x-8 lg:gap-y-10 lg:space-y-0">
         {steps.map((step, index) => (
           <li key={index}>
             <p className="mb-3 flex items-start gap-3 text-gray-900">
@@ -132,6 +133,7 @@ export function WidgetStep({ idFamily, onConfirm, onSkip }: StepProps) {
   const key = useKey('/api/widget/token', idFamily)
   return (
     <>
+      <OnPhoneNote />
       <Steps
         items={[
           {
@@ -175,6 +177,7 @@ export function ShortcutStep({ idFamily, onConfirm, onSkip }: StepProps) {
   const endpoint = typeof window === 'undefined' ? '' : `${window.location.origin}/api/pending`
   return (
     <>
+      <OnPhoneNote />
       <Steps
         items={[
           { text: <>En la app <strong>Atajos</strong>: Automatización, <strong>+</strong>, <strong>Transacción</strong></> },
