@@ -2,10 +2,14 @@ import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import type { Database } from '@/types/supabase'
-import { APP_ADMIN_ID, APP_ADMIN_EMAIL } from '@/lib/admin'
+import { APP_ADMIN_ID, APP_ADMIN_EMAIL, isAppAdmin } from '@/lib/admin'
+import { requireUser, requireFamilyMember } from '@/lib/api-auth'
 
 export async function POST(request: NextRequest) {
   try {
+    const auth = await requireUser()
+    if (auth.error) return auth.error
+
     const { idRequest, action } = await request.json()
 
     if (!idRequest || !action) {
@@ -73,6 +77,15 @@ export async function POST(request: NextRequest) {
         { error: 'Petición no encontrada' },
         { status: 404 }
       )
+    }
+
+    // Solo el administrador, o un miembro de la familia en peticiones para unirse a ella
+    if (!isAppAdmin(auth.user.id, auth.user.email || null)) {
+      if (requestData.ds_request_type !== 'join_family' || !requestData.id_family) {
+        return NextResponse.json({ error: 'Solo el administrador puede hacer esto' }, { status: 403 })
+      }
+      const member = await requireFamilyMember(requestData.id_family)
+      if (member.error) return member.error
     }
 
     if (requestData.ds_status !== 'pending') {
