@@ -131,7 +131,7 @@ export function ItemDetail({
                 </a>
               </div>
             )}
-            {item.note && <p className="max-w-[65ch] whitespace-pre-wrap py-3.5 text-[16px] leading-relaxed">{item.note}</p>}
+            {item.note && <p className="whitespace-pre-wrap py-3.5 text-[16px] leading-relaxed">{item.note}</p>}
             {item.tags.length > 0 && (
               <ul aria-label="Etiquetas" className="flex flex-wrap gap-2 py-3.5">
                 {item.tags.map((tag) => (
