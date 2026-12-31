@@ -49,7 +49,7 @@ export function MapCanvas({ markers, onSelect }: { markers: CanvasMarker[]; onSe
     if (!ready || !map) return
     drawnRef.current.forEach((marker) => (marker.map = null))
     drawnRef.current = markers.map((marker) => {
-      const drawn = new google.maps.marker.AdvancedMarkerElement({ map, position: { lat: marker.lat, lng: marker.lng }, content: markerElement(marker), title: marker.title })
+      const drawn = new google.maps.marker.AdvancedMarkerElement({ map, position: { lat: marker.lat, lng: marker.lng }, content: markerElement(marker), title: marker.title, zIndex: marker.active ? 1000 : marker.count ?? 0 })
       drawn.addListener('click', () => selectRef.current(marker.id))
       return drawn
     })
