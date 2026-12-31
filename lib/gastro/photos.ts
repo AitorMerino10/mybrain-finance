@@ -1,27 +1,47 @@
+// VERSIÓN DE PRUEBA: las fotos se guardan solo en este navegador (IndexedDB), nunca se suben.
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { supabase } from '@/lib/supabase'
-import { GASTRO_PHOTO_BUCKET } from './constants'
 
-/** Direcciones temporales de las fotos, por ruta. */
-export async function photoUrls(client: SupabaseClient, paths: string[]): Promise<Map<string, string>> {
-  const urls = new Map<string, string>()
-  if (paths.length === 0) return urls
-  const { data } = await client.storage.from(GASTRO_PHOTO_BUCKET).createSignedUrls(paths, 60 * 60 * 6)
-  data?.forEach((entry) => {
-    if (entry.path && entry.signedUrl) urls.set(entry.path, entry.signedUrl)
+const STORE = 'fotos'
+
+function run<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const opening = indexedDB.open('mybrain-prueba', 1)
+    opening.onupgradeneeded = () => opening.result.createObjectStore(STORE)
+    opening.onerror = () => reject(new Error('No se ha podido guardar la foto en este navegador.'))
+    opening.onsuccess = () => {
+      const request = action(opening.result.transaction(STORE, mode).objectStore(STORE))
+      request.onsuccess = () => {
+        resolve(request.result)
+        opening.result.close()
+      }
+      request.onerror = () => reject(new Error('No se ha podido guardar la foto en este navegador.'))
+    }
   })
+}
+
+const cache = new Map<string, string>()
+
+export async function photoUrls(_client: SupabaseClient, paths: string[]): Promise<Map<string, string>> {
+  const urls = new Map<string, string>()
+  if (typeof window === 'undefined') return urls
+  for (const path of paths) {
+    if (!cache.has(path)) {
+      const saved = await run('readonly', (store) => store.get(path)).catch(() => null)
+      if (saved) cache.set(path, URL.createObjectURL(new Blob([saved.data], { type: saved.type })))
+    }
+    const url = cache.get(path)
+    if (url) urls.set(path, url)
+  }
   return urls
 }
 
 export async function uploadPhoto(path: string, body: Blob) {
-  const { error } = await supabase.storage.from(GASTRO_PHOTO_BUCKET).upload(path, body, { contentType: body.type || 'image/jpeg', upsert: false })
-  if (error) throw new Error('No se ha podido subir la foto. Prueba otra vez.')
+  const data = await body.arrayBuffer()
+  await run('readwrite', (store) => store.put({ data, type: body.type }, path))
 }
 
 export async function removePhotos(paths: string[]) {
-  if (paths.length === 0) return
-  const { error } = await supabase.storage.from(GASTRO_PHOTO_BUCKET).remove(paths)
-  if (error) throw new Error('No se ha podido borrar la foto. Prueba otra vez.')
+  for (const path of paths) await run('readwrite', (store) => store.delete(path))
 }
 
 /** Lado largo de 1600 px y JPEG, para que cargue rápido. Si el navegador no sabe leerla, se sube tal cual. */

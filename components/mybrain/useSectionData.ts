@@ -14,8 +14,6 @@ export function useSectionRefresh(): Refresher {
   return useContext(RefreshContext) ?? router
 }
 
-/** Next guarda la página unos segundos: si se vuelve justo después de un cambio, hay que releer. */
-const PAGE_CACHE_MS = 60_000
 const changedAt = new Map<string, number>()
 
 /**
@@ -44,7 +42,7 @@ export function useSectionData<T>(initial: T, key: string, fetcher: () => Promis
   }, [router])
 
   useEffect(() => {
-    if (Date.now() - (changedAt.get(key) ?? 0) < PAGE_CACHE_MS) load()
+    load() // Prueba: el servidor no conoce lo guardado en este navegador
   }, [key, load])
 
   const refresher = useMemo<Refresher>(

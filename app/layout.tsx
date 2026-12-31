@@ -3,6 +3,7 @@ import "./globals.css";
 import { SyncUserProfile } from "@/components/sync-user-profile";
 import PwaRegister from "@/components/PwaRegister";
 import PullToRefresh from "@/components/PullToRefresh";
+import PruebaBadge from "@/components/PruebaBadge";
 import SplashScreen from "@/components/SplashScreen";
 import SectionTransitionHost from "@/components/SectionTransition";
 import TourHost from "@/components/onboarding/Tour";
@@ -10,7 +11,7 @@ import { splashStartupImages } from "@/lib/app-splash";
 import { skipSplashScript } from "@/lib/app-refresh";
 
 export const metadata: Metadata = {
-  title: "MyBrain finance",
+  title: "MyBrain (prueba)",
   description: "Gestión inteligente de finanzas personales y familiares",
   applicationName: "MyBrain finance",
   appleWebApp: { capable: true, title: "MyBrain", statusBarStyle: "black", startupImage: splashStartupImages },
@@ -44,6 +45,7 @@ export default function RootLayout({
         <SyncUserProfile />
         <PwaRegister />
         {children}
+        <PruebaBadge />
         <PullToRefresh />
         <SectionTransitionHost />
         <TourHost />
