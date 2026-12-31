@@ -2,7 +2,7 @@
 
 import type { GastroConfig } from '@/lib/gastro/types'
 
-/** Común o individual, y bodega sí o no. */
+/** Común o individual, y botellas en casa sí o no. */
 export function SpaceChoice({ value, onChange, familyId, familyHasCommon }: { value: GastroConfig; onChange: (value: GastroConfig) => void; familyId: string; familyHasCommon: boolean }) {
   return (
     <div className="flex flex-col gap-3">
@@ -23,8 +23,8 @@ export function SpaceChoice({ value, onChange, familyId, familyHasCommon }: { va
         className="flex min-h-[64px] items-center justify-between gap-4 rounded-xl border border-[#DDD0B8] bg-white px-4 py-3 text-left"
       >
         <span>
-          <span className="block text-[17px] font-semibold">Bodega</span>
-          <span className="block text-[15px] text-[#6E5D52]">Llevar la cuenta de las botellas que hay en casa.</span>
+          <span className="block text-[17px] font-semibold">Botellas en casa</span>
+          <span className="block text-[15px] text-[#6E5D52]">Llevar la cuenta de las que quedan, dentro de Vinos.</span>
         </span>
         <span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${value.cellar ? 'bg-[#5C6630]' : 'bg-[#BFB09A]'}`} aria-hidden>
           <span className={`absolute left-0.5 top-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${value.cellar ? 'translate-x-5' : ''}`} />

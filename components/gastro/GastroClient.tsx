@@ -10,7 +10,6 @@ import { getGastroData } from '@/lib/gastro/data'
 import { saveSpace } from '@/lib/gastro/mutations'
 import type { GastroConfig, GastroData, GastroEntry, GastroItem, GastroKind, GastroPurchase } from '@/lib/gastro/types'
 import { supabase } from '@/lib/supabase'
-import { CellarTab } from './CellarTab'
 import { EntryForm } from './EntryForm'
 import { ItemDetail } from './ItemDetail'
 import { ItemForm } from './ItemForm'
@@ -22,8 +21,8 @@ import { BODY, DISPLAY, ErrorText, Icon, primaryButton } from './ui'
 
 const db = supabase as unknown as SupabaseClient
 
-type Tab = GastroKind | 'cellar' | 'settings'
-const TAB_PARAM: Record<Tab, string> = { recipe: KINDS.recipe.tab, wine: KINDS.wine.tab, restaurant: KINDS.restaurant.tab, cellar: 'bodega', settings: 'ajustes' }
+type Tab = GastroKind | 'settings'
+const TAB_PARAM: Record<Tab, string> = { recipe: KINDS.recipe.tab, wine: KINDS.wine.tab, restaurant: KINDS.restaurant.tab, settings: 'ajustes' }
 
 /** Lo que está abierto encima de la ficha */
 type Form =
@@ -67,7 +66,7 @@ function Setup({ familyId, userId, familyHasCommon }: { familyId: string; userId
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-6 px-4 pb-16 pt-10 sm:px-6">
       <div>
-        <h1 className="text-[34px] leading-tight" style={{ fontFamily: DISPLAY }}>
+        <h1 className="text-[34px] leading-tight" style={DISPLAY}>
           ¿Cómo quieres usar Gastro?
         </h1>
         <p className="mt-2 text-[17px] text-[#6E5D52]">Puedes cambiarlo cuando quieras en los ajustes.</p>
@@ -126,10 +125,9 @@ function Section({ data, config, userId, familyId, names }: { data: GastroData; 
     window.scrollTo({ top: 0 })
   }
 
-  const tabs: { key: Tab; label: string }[] = [...KIND_ORDER.map((kind) => ({ key: kind, label: KINDS[kind].plural })), ...(config.cellar ? [{ key: 'cellar' as const, label: 'Bodega' }] : [])]
-  const current: Tab = tab === 'cellar' && !config.cellar ? 'wine' : tab
+  const tabs: { key: Tab; label: string }[] = KIND_ORDER.map((kind) => ({ key: kind, label: KINDS[kind].plural }))
   const item = data.items.find((candidate) => candidate.id === openId) ?? null
-  const addKind: GastroKind | null = current === 'settings' ? null : current === 'cellar' ? 'wine' : current
+  const addKind: GastroKind | null = tab === 'settings' ? null : tab
   // En común, las notas llevan el nombre de cada uno
   const shownNames = config.familyId ? names : {}
 
@@ -139,7 +137,7 @@ function Section({ data, config, userId, familyId, names }: { data: GastroData; 
         <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6 lg:px-8">
           <div className="flex items-end justify-between gap-3">
             <div>
-              <h1 className="text-[42px] leading-none" style={{ fontFamily: DISPLAY }}>
+              <h1 className="text-[42px] leading-none" style={DISPLAY}>
                 Gastro
               </h1>
               <p className="mt-2 text-[16px] text-[#DFCDB0]">{SPLASHES.gastro.slogan}</p>
@@ -148,8 +146,8 @@ function Section({ data, config, userId, familyId, names }: { data: GastroData; 
               type="button"
               onClick={() => setTab('settings')}
               aria-label="Ajustes y listas"
-              aria-pressed={current === 'settings'}
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#8C5A52] ${current === 'settings' ? 'bg-[#FBF6EA] text-[#4A1218]' : 'hover:bg-white/10'}`}
+              aria-pressed={tab === 'settings'}
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#8C5A52] ${tab === 'settings' ? 'bg-[#FBF6EA] text-[#4A1218]' : 'hover:bg-white/10'}`}
             >
               <Icon name="settings" />
             </button>
@@ -160,8 +158,8 @@ function Section({ data, config, userId, familyId, names }: { data: GastroData; 
                 key={key}
                 type="button"
                 onClick={() => setTab(key)}
-                aria-current={current === key ? 'page' : undefined}
-                className={`min-h-[48px] shrink-0 border-b-[3px] text-[16px] ${current === key ? 'border-[#C9CF9A] font-semibold' : 'border-transparent text-[#DFCDB0] hover:text-[#FBF6EA]'}`}
+                aria-current={tab === key ? 'page' : undefined}
+                className={`min-h-[48px] shrink-0 border-b-[3px] text-[16px] ${tab === key ? 'border-[#C9CF9A] font-semibold' : 'border-transparent text-[#DFCDB0] hover:text-[#FBF6EA]'}`}
               >
                 {label}
               </button>
@@ -171,12 +169,19 @@ function Section({ data, config, userId, familyId, names }: { data: GastroData; 
       </div>
 
       <main className="mx-auto max-w-6xl px-4 pb-32 pt-5 sm:px-6 lg:px-8">
-        {current === 'settings' ? (
+        {tab === 'settings' ? (
           <SettingsTab data={data} config={config} familyId={familyId} userId={userId} />
-        ) : current === 'cellar' ? (
-          <CellarTab items={data.items} onOpen={open} onOpenBottle={(wine) => setForm({ type: 'entry', item: wine, entry: null, fromCellar: true })} />
         ) : (
-          <ItemsTab key={current} kind={current} items={data.items} options={data.options} onOpen={open} onAdd={() => setForm({ type: 'item', kind: current, item: null })} />
+          <ItemsTab
+            key={tab}
+            kind={tab}
+            items={data.items}
+            options={data.options}
+            cellar={config.cellar}
+            onOpen={open}
+            onAdd={() => setForm({ type: 'item', kind: tab, item: null })}
+            onOpenBottle={(wine) => setForm({ type: 'entry', item: wine, entry: null, fromCellar: true })}
+          />
         )}
       </main>
 

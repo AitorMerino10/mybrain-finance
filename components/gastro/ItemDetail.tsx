@@ -78,7 +78,12 @@ export function ItemDetail({
     >
       <div className="flex flex-col gap-7">
         <div className="flex flex-col gap-3">
-          {facts.length > 0 && <p className="text-[16px] text-[#6E5D52]">{facts.join(' · ')}</p>}
+          {(facts.length > 0 || averageRating(item) != null) && (
+            <p className="flex flex-wrap items-center gap-x-3 text-[16px] text-[#6E5D52]">
+              {facts.join(' · ')}
+              <Rating value={averageRating(item)} />
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <select
               aria-label="Estado"
@@ -116,16 +121,20 @@ export function ItemDetail({
         <PhotoStrip photos={item.photos} onZoom={setZoom} large />
 
         {item.kind === 'recipe' && (
-          <div className="grid gap-7 md:grid-cols-[2fr_3fr] md:gap-10">
-            <RecipeText title="Ingredientes" text={item.ingredients} onEdit={onEdit} />
-            <RecipeText title="Paso a paso" text={item.steps} onEdit={onEdit} />
+          <div className="grid overflow-hidden rounded-xl bg-white ring-1 ring-[#E5DAC5] md:grid-cols-[2fr_3fr]">
+            <div className="border-b border-[#E5DAC5] p-4 sm:p-6 md:border-b-0 md:border-r">
+              <RecipeText title="Ingredientes" text={item.ingredients} onEdit={onEdit} />
+            </div>
+            <div className="p-4 sm:p-6">
+              <RecipeText title="Paso a paso" text={item.steps} onEdit={onEdit} steps />
+            </div>
           </div>
         )}
 
         {item.kind === 'wine' && cellar && (
           <section className="flex flex-col gap-2 rounded-xl bg-[#F3EAD6] p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-[19px]" style={{ fontFamily: DISPLAY }}>
+              <h3 className="text-[19px]" style={DISPLAY}>
                 {left === 0 ? 'No queda ninguna en casa' : left === 1 ? 'Queda 1 botella en casa' : `Quedan ${left} botellas en casa`}
               </h3>
               <button type="button" className={softButton} onClick={() => onPurchase(null)}>
@@ -148,27 +157,27 @@ export function ItemDetail({
           </section>
         )}
 
-        <section className="flex flex-col gap-1">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h3 className="text-[21px]" style={{ fontFamily: DISPLAY }}>
+        {/* Las veces: otra franja, para no confundirlas con los datos de la ficha */}
+        <section className="-mx-5 flex flex-col gap-4 bg-[#4A1218] px-5 py-6 sm:-mx-7 sm:px-7">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[#FBF6EA]">
+            <h3 className="text-[23px] leading-tight" style={DISPLAY}>
               {item.entries.length === 0 ? 'Todavía sin probar' : copy.entries(item.entries.length)}
             </h3>
-            <p className="flex items-center gap-3 text-[15px]">
-              <Rating value={averageRating(item)} />
-              {spent && (
-                <span className="tabular-nums">
-                  {euros(spent.total)}
-                  {spent.count > 1 && ` en total, ${euros(spent.average)} de media`}
-                </span>
-              )}
-            </p>
+            {spent && (
+              <p className="text-[15px] tabular-nums text-[#DFCDB0]">
+                {euros(spent.total)}
+                {spent.count > 1 && ` en total, ${euros(spent.average)} de media`}
+              </p>
+            )}
           </div>
-          {item.entries.length === 0 && <p className="text-[15px] text-[#6E5D52]">Pulsa «{copy.addEntry}» para apuntar la primera vez.</p>}
-          <ul className="flex flex-col divide-y divide-[#E5DAC5]">
-            {item.entries.map((entry) => (
-              <EntryRow key={entry.id} item={item} entry={entry} names={names} onOpen={() => onEntry(entry)} onZoom={setZoom} />
-            ))}
-          </ul>
+          {item.entries.length === 0 && <p className="text-[16px] text-[#DFCDB0]">Pulsa «{copy.addEntry}» para apuntar la primera vez.</p>}
+          {item.entries.length > 0 && (
+            <ul className="flex flex-col gap-3">
+              {item.entries.map((entry) => (
+                <EntryRow key={entry.id} item={item} entry={entry} names={names} onOpen={() => onEntry(entry)} onZoom={setZoom} />
+              ))}
+            </ul>
+          )}
         </section>
 
         <DeleteButton
@@ -186,19 +195,31 @@ export function ItemDetail({
   )
 }
 
-function RecipeText({ title, text, onEdit }: { title: string; text: string | null; onEdit: () => void }) {
+/** Texto pegado, línea a línea. En los pasos, el número del principio se destaca. */
+function RecipeText({ title, text, onEdit, steps = false }: { title: string; text: string | null; onEdit: () => void; steps?: boolean }) {
+  const lines = (text ?? '').split('\n').map((line) => line.trim()).filter(Boolean)
   return (
     <section>
-      <h3 className="mb-2 text-[21px]" style={{ fontFamily: DISPLAY }}>
+      <h3 className="mb-3 text-[21px]" style={DISPLAY}>
         {title}
       </h3>
-      {text ? (
-        <p className="whitespace-pre-wrap break-words text-[17px] leading-[1.7]">{text}</p>
-      ) : (
+      {lines.length === 0 && (
         <button type="button" className={linkButton} onClick={onEdit}>
           Pegar el texto
         </button>
       )}
+      <div className={`flex flex-col break-words text-[17px] ${steps ? 'gap-4 leading-[1.6]' : 'divide-y divide-[#EFE5D0] leading-snug'}`}>
+        {lines.map((line, index) => {
+          const numbered = steps ? line.match(/^(\d{1,2})[.)]\s+(.+)$/) : null
+          if (!numbered) return <p key={index} className={steps ? '' : 'py-2.5'}>{line}</p>
+          return (
+            <p key={index} className="flex gap-3">
+              <span className="mt-px flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#5A1620] text-[15px] font-semibold text-[#FBF6EA]">{numbered[1]}</span>
+              <span className="min-w-0">{numbered[2]}</span>
+            </p>
+          )
+        })}
+      </div>
     </section>
   )
 }
@@ -224,7 +245,7 @@ function EntryRow({ item, entry, names, onOpen, onZoom }: { item: GastroItem; en
   const several = Object.keys(names).length > 1
   const approximate = cost != null && !entry.links.some((link) => link.isFull) && entry.cost != null
   return (
-    <li className="flex flex-col gap-2 py-4">
+    <li className="flex flex-col gap-2.5 rounded-xl bg-[#FBF6EA] p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <p className="text-[16px] font-semibold">
           {shortDate(entry.date)}
@@ -235,7 +256,7 @@ function EntryRow({ item, entry, names, onOpen, onZoom }: { item: GastroItem; en
               {approximate && ' aprox.'}
             </span>
           )}
-          {entry.purchaseId && <span className="font-normal text-[#6E5D52]"> · de la bodega</span>}
+          {entry.purchaseId && <span className="font-normal text-[#6E5D52]"> · de las de casa</span>}
         </p>
         <button type="button" className={`${linkButton} -my-2`} onClick={onOpen} aria-label={`Editar la entrada del ${shortDate(entry.date)}`}>
           Editar
@@ -243,11 +264,11 @@ function EntryRow({ item, entry, names, onOpen, onZoom }: { item: GastroItem; en
       </div>
       {entry.opinions.map((opinion) => (
         <div key={opinion.userId} className="text-[16px] leading-relaxed">
-          <span className="mr-2 inline-flex items-center gap-2 align-baseline">
-            {several && <span className="font-medium">{names[opinion.userId] ?? 'Otra persona'}</span>}
+          <p className="flex items-center gap-2">
+            {several && <span className="font-semibold">{names[opinion.userId] ?? 'Otra persona'}</span>}
             <Rating value={opinion.rating} />
-          </span>
-          {opinion.comment && <span className="whitespace-pre-wrap">{opinion.comment}</span>}
+          </p>
+          {opinion.comment && <p className="whitespace-pre-wrap">{opinion.comment}</p>}
         </div>
       ))}
       <PhotoStrip photos={entry.photos} onZoom={onZoom} />

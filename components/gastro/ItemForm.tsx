@@ -6,6 +6,7 @@ import { useUsualPlaces } from '@/components/useUsualPlaces'
 import { useSectionRefresh } from '@/components/mybrain/useSectionData'
 import { KINDS, TRIED, WANT, statusLabel } from '@/lib/gastro/constants'
 import { parseNumber } from '@/lib/gastro/calc'
+import { countryOfAddress } from '@/lib/gastro/map'
 import { addPhoto, createItem, deletePhoto, updateItem } from '@/lib/gastro/mutations'
 import type { GastroConfig, GastroItem, GastroKind, GastroOption } from '@/lib/gastro/types'
 import type { PlaceValue } from '@/lib/places'
@@ -69,13 +70,17 @@ export function ItemForm({
     if (form.price.trim() && parseNumber(form.price) == null) return setError('El precio no es un número.')
     setSaving(true)
     setError(null)
+    // Si se ha cambiado la dirección a mano, el punto que se buscó para la anterior ya no vale: el mapa busca otro
+    const moved = form.address.trim() !== (item?.address ?? '')
+    const point = place && !place.placeId && place.address && moved && place.address !== form.address.trim() ? null : place
     const input = {
       ...form,
       kind,
+      country: kind === 'restaurant' ? countryOfAddress(form.address) ?? (moved ? null : form.country) : form.country,
       price: parseNumber(form.price),
-      latitude: place?.latitude ?? null,
-      longitude: place?.longitude ?? null,
-      placeId: place?.placeId ?? null,
+      latitude: point?.latitude ?? null,
+      longitude: point?.longitude ?? null,
+      placeId: point?.placeId ?? null,
     }
     try {
       if (savedId.current) await updateItem(savedId.current, input)

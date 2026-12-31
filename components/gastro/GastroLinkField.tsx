@@ -127,7 +127,7 @@ export function GastroLinkField({ gastro, placeName, disabled = false }: { gastr
 function describe(choice: GastroChoice): string {
   const kind = `${KINDS[choice.kind].one}${choice.itemId ? '' : ' nuevo'}`.replace('receta nuevo', 'receta nueva')
   if (choice.target === 'new') return `${kind}, se apunta con la fecha del gasto`
-  if ('bottles' in choice.target) return `${kind}, ${choice.target.bottles === 1 ? '1 botella' : `${choice.target.bottles} botellas`} a la bodega`
+  if ('bottles' in choice.target) return `${kind}, ${choice.target.bottles === 1 ? '1 botella' : `${choice.target.bottles} botellas`} para casa`
   return `${kind}, ${shortDate(choice.target.date)}`
 }
 
@@ -238,7 +238,7 @@ function Picker({ items, cellar, placeName, onCancel, onChoose }: { items: Gastr
             <span className="text-xs font-medium text-gray-700">¿A qué corresponde el gasto?</span>
             <select className={inputClass} value={target} onChange={(event) => setTarget(event.target.value)}>
               <option value="new">{kind === 'restaurant' ? 'Una visita nueva, con la fecha del gasto' : 'Una vez nueva, con la fecha del gasto'}</option>
-              {kind === 'wine' && cellar && <option value="cellar">Botellas para la bodega</option>}
+              {kind === 'wine' && cellar && <option value="cellar">Botellas para casa</option>}
               {picked.item?.entries.map((entry) => (
                 <option key={entry.id} value={entry.id}>
                   {kind === 'restaurant' ? 'La visita' : 'La vez'} del {shortDate(entry.date)}

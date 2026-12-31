@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react'
 import { averageRating, bottlesLeft, coverPhoto, plain, shortDate, spending, euros } from '@/lib/gastro/calc'
 import { KINDS, TRIED, WANT } from '@/lib/gastro/constants'
 import type { GastroItem, GastroKind, GastroListKey, GastroOption } from '@/lib/gastro/types'
+import { HomeBottles } from './HomeBottles'
+import { MapView } from './MapView'
 import { Cover, DISPLAY, Icon, ItemRating, Pill, StatusBadge, inputClass, primaryButton } from './ui'
 
 const selectClass = 'h-11 min-w-0 max-w-full rounded-lg border border-[#DDD0B8] bg-white px-3 text-[15px] text-[#2B1B17] outline-none focus:border-[#5C6630]'
@@ -14,13 +16,31 @@ const EMPTY: Record<GastroKind, string> = {
   restaurant: 'Apunta un sitio al que queráis ir o uno al que volveríais.',
 }
 
-export function ItemsTab({ kind, items, options, onOpen, onAdd }: { kind: GastroKind; items: GastroItem[]; options: GastroOption[]; onOpen: (id: string) => void; onAdd: () => void }) {
+export function ItemsTab({
+  kind,
+  items,
+  options,
+  cellar,
+  onOpen,
+  onAdd,
+  onOpenBottle,
+}: {
+  kind: GastroKind
+  items: GastroItem[]
+  options: GastroOption[]
+  cellar: boolean
+  onOpen: (id: string) => void
+  onAdd: () => void
+  onOpenBottle: (item: GastroItem) => void
+}) {
   const copy = KINDS[kind]
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<string | null>(null)
   const [type, setType] = useState('')
   const [country, setCountry] = useState('')
   const [tag, setTag] = useState('')
+  const [atHome, setAtHome] = useState(false)
+  const [view, setView] = useState<'list' | 'map'>('list')
   const [order, setOrder] = useState<'recent' | 'rating' | 'name'>('recent')
 
   const own = useMemo(() => items.filter((item) => item.kind === kind), [items, kind])
@@ -39,6 +59,7 @@ export function ItemsTab({ kind, items, options, onOpen, onAdd }: { kind: Gastro
     const q = plain(query)
     const list = own.filter(
       (item) =>
+        (!atHome || bottlesLeft(item) > 0) &&
         (!status || item.status === status) &&
         (!type || item.type === type) &&
         (!country || item.country === country) &&
@@ -48,13 +69,13 @@ export function ItemsTab({ kind, items, options, onOpen, onAdd }: { kind: Gastro
     if (order === 'name') return [...list].sort((a, b) => a.name.localeCompare(b.name, 'es'))
     if (order === 'rating') return [...list].sort((a, b) => (averageRating(b) ?? 0) - (averageRating(a) ?? 0))
     return list
-  }, [own, query, status, type, country, tag, order])
+  }, [own, query, atHome, status, type, country, tag, order])
 
   if (own.length === 0) {
     return (
       <div className="flex flex-col items-start gap-4 py-10 sm:items-center sm:text-center">
         <Icon name={kind} className="h-12 w-12 text-[#5C6630]" />
-        <h2 className="text-[26px] leading-tight" style={{ fontFamily: DISPLAY }}>
+        <h2 className="text-[26px] leading-tight" style={DISPLAY}>
           Aún no hay {copy.plural.toLowerCase()}
         </h2>
         <p className="max-w-md text-[17px] text-[#6E5D52]">{EMPTY[kind]}</p>
@@ -65,11 +86,18 @@ export function ItemsTab({ kind, items, options, onOpen, onAdd }: { kind: Gastro
     )
   }
 
-  const filtering = Boolean(query || status || type || country || tag)
+  const bottles = own.reduce((sum, item) => sum + bottlesLeft(item), 0)
+  const filtering = Boolean(query || atHome || status || type || country || tag)
   return (
     <div className="flex flex-col gap-4">
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-        <Pill active={!status} onClick={() => setStatus(null)}>
+        <Pill
+          active={!status && !atHome}
+          onClick={() => {
+            setStatus(null)
+            setAtHome(false)
+          }}
+        >
           Todo {own.length}
         </Pill>
         <Pill active={status === WANT} onClick={() => setStatus(status === WANT ? null : WANT)}>
@@ -78,6 +106,11 @@ export function ItemsTab({ kind, items, options, onOpen, onAdd }: { kind: Gastro
         <Pill active={status === TRIED} onClick={() => setStatus(status === TRIED ? null : TRIED)}>
           {copy.tried} {count(TRIED)}
         </Pill>
+        {kind === 'wine' && cellar && (
+          <Pill active={atHome} onClick={() => setAtHome(!atHome)}>
+            En casa, {bottles === 1 ? '1 botella' : `${bottles} botellas`}
+          </Pill>
+        )}
         {statuses.map((name) => (
           <Pill key={name} active={status === name} onClick={() => setStatus(status === name ? null : name)}>
             {name} {count(name)}
@@ -93,23 +126,42 @@ export function ItemsTab({ kind, items, options, onOpen, onAdd }: { kind: Gastro
           <Filter label={copy.typeLabel} value={type} names={types} onChange={setType} />
           <Filter label="País" value={country} names={countries} onChange={setCountry} />
           <Filter label="Etiqueta" value={tag} names={tags} onChange={setTag} />
-          <select className={selectClass} value={order} onChange={(event) => setOrder(event.target.value as typeof order)} aria-label="Ordenar">
-            <option value="recent">Lo último añadido</option>
-            <option value="rating">Mejor nota</option>
-            <option value="name">Por nombre</option>
-          </select>
+          {view === 'list' && (
+            <select className={selectClass} value={order} onChange={(event) => setOrder(event.target.value as typeof order)} aria-label="Ordenar">
+              <option value="recent">Lo último añadido</option>
+              <option value="rating">Mejor nota</option>
+              <option value="name">Por nombre</option>
+            </select>
+          )}
         </div>
+        {kind !== 'recipe' && (
+          <div role="group" aria-label="Cómo verlo" className="flex self-start rounded-lg bg-[#EFE5D0] p-1 lg:ml-auto lg:self-center">
+            {(['list', 'map'] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={view === option}
+                onClick={() => setView(option)}
+                className={`flex h-10 items-center gap-2 rounded-md px-4 text-[15px] font-medium ${view === option ? 'bg-white shadow-sm' : 'text-[#6E5D52]'}`}
+              >
+                <Icon name={option === 'list' ? 'list' : 'pin'} className="h-4 w-4" />
+                {option === 'list' ? 'Lista' : 'Mapa'}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {shown.length === 0 && (
         <div className="py-8 text-[16px]">
-          <p>Nada coincide con lo que buscas.</p>
+          <p>{atHome && bottles === 0 ? 'No queda ninguna botella en casa. Cuando compréis, abre el vino y pulsa «Añadir botellas».' : 'Nada coincide con lo que buscas.'}</p>
           {filtering && (
             <button
               type="button"
               className="mt-1 min-h-[44px] font-medium text-[#5A1620] underline underline-offset-4"
               onClick={() => {
                 setQuery('')
+                setAtHome(false)
                 setStatus(null)
                 setType('')
                 setCountry('')
@@ -121,13 +173,17 @@ export function ItemsTab({ kind, items, options, onOpen, onAdd }: { kind: Gastro
           )}
         </div>
       )}
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-        {shown.map((item) => (
-          <li key={item.id}>
-            <Card item={item} onOpen={() => onOpen(item.id)} />
-          </li>
-        ))}
-      </ul>
+      {shown.length > 0 && kind !== 'recipe' && view === 'map' && <MapView kind={kind} items={shown} all={own} onOpen={onOpen} />}
+      {view === 'list' && atHome && shown.length > 0 && <HomeBottles wines={shown} onOpen={onOpen} onOpenBottle={onOpenBottle} />}
+      {view === 'list' && !atHome && (
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+          {shown.map((item) => (
+            <li key={item.id}>
+              <Card item={item} onOpen={() => onOpen(item.id)} />
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
@@ -158,7 +214,7 @@ function Card({ item, onOpen }: { item: GastroItem; onOpen: () => void }) {
       <Cover url={coverPhoto(item)?.url ?? null} kind={item.kind} alt="" className="min-h-[132px] w-28 shrink-0 self-stretch sm:h-44 sm:w-full" />
       <span className="flex min-w-0 flex-1 flex-col gap-1.5 p-3.5 sm:p-4">
         <span className="flex items-start justify-between gap-2">
-          <span className="line-clamp-2 text-[19px] leading-snug" style={{ fontFamily: DISPLAY }}>
+          <span className="line-clamp-2 text-[19px] leading-snug" style={DISPLAY}>
             {item.name}
           </span>
           <ItemRating item={item} />

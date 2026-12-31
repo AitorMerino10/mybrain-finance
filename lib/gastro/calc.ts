@@ -31,10 +31,6 @@ export const bottlesLeft = (item: GastroItem) => item.purchases.reduce((sum, pur
 /** Al abrir una botella sale de la compra más antigua que aún tenga. */
 export const nextPurchase = (item: GastroItem): GastroPurchase | null => item.purchases.find((purchase) => bottlesLeftOf(item, purchase) > 0) ?? null
 
-/** Valor de lo que queda en casa, contando solo las botellas con precio. */
-export const cellarValue = (item: GastroItem) =>
-  round(item.purchases.reduce((sum, purchase) => sum + Math.max(0, bottlesLeftOf(item, purchase)) * (purchase.price ?? 0), 0))
-
 export const coverPhoto = (item: GastroItem) => item.photos[0] ?? item.entries.flatMap((entry) => entry.photos)[0] ?? null
 
 export const plain = (text: string) =>
