@@ -136,7 +136,7 @@ function Filter({ label, value, names, onChange }: { label: string; value: strin
   if (names.length === 0) return null
   return (
     <select className={selectClass} value={value} onChange={(event) => onChange(event.target.value)} aria-label={label}>
-      <option value="">{label}: todos</option>
+      <option value="">{label}</option>
       {names.map((name) => (
         <option key={name} value={name}>
           {name}

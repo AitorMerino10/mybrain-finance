@@ -37,7 +37,7 @@ export function SettingsTab({ data, config, familyId, userId }: { data: GastroDa
         <h2 className="text-[24px]" style={{ fontFamily: DISPLAY }}>
           Cómo lo usas
         </h2>
-        <SpaceChoice value={draft} onChange={setDraft} familyId={familyId} familyHasCommon={data.familyHasCommon} />
+        <SpaceChoice value={draft} onChange={setDraft} familyId={familyId} familyHasCommon={!config.familyId && data.familyHasCommon} />
         {spaceChanged && (
           <p className="text-[15px] leading-snug">
             {draft.familyId
