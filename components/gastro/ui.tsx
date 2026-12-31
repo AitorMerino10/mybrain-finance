@@ -40,6 +40,8 @@ export function Sheet({
   const closeRef = useRef(onClose)
   closeRef.current = onClose
   const panelRef = useRef<HTMLDivElement>(null)
+  const dragRef = useRef<number | null>(null)
+  const [drag, setDrag] = useState(0)
 
   useEffect(() => {
     if (!open) return
@@ -68,14 +70,41 @@ export function Sheet({
         ref={panelRef}
         tabIndex={-1}
         className={`relative flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-[#FBF6EA] text-[#2B1B17] shadow-2xl outline-none sm:max-h-[90dvh] sm:rounded-2xl ${wide ? 'max-w-4xl' : 'max-w-lg'}`}
-        style={{ fontFamily: BODY }}
+        style={{ fontFamily: BODY, ...(drag > 0 ? { transform: `translateY(${drag}px)` } : {}) }}
       >
-        <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-5 sm:px-7">
+        {/* Arrastrar la cabecera hacia abajo también cierra */}
+        <div
+          className="relative z-10 flex touch-none items-start justify-between gap-3 px-5 pb-3 pt-7 sm:px-7 sm:pt-5"
+          onTouchStart={(event) => (dragRef.current = event.touches[0].clientY)}
+          onTouchMove={(event) => dragRef.current != null && setDrag(Math.max(0, event.touches[0].clientY - dragRef.current))}
+          onTouchEnd={() => {
+            dragRef.current = null
+            setDrag(0)
+            if (drag > 70) onClose()
+          }}
+          onTouchCancel={() => {
+            dragRef.current = null
+            setDrag(0)
+          }}
+        >
+          <span className="absolute left-1/2 top-2.5 h-1 w-10 -translate-x-1/2 rounded-full bg-[#D3C4A6] sm:hidden" aria-hidden />
           <h2 className="min-w-0 break-words text-[25px] leading-[1.15]" style={DISPLAY}>
             {title}
           </h2>
-          <button type="button" onClick={onClose} aria-label="Cerrar" className="-mr-2.5 -mt-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-[#EFE5D0]">
-            <Icon name="close" className="h-5 w-5" />
+          <button
+            type="button"
+            onClick={onClose}
+            // En el móvil se cierra al levantar el dedo, sin esperar al clic que simula el navegador
+            onTouchEnd={(event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              dragRef.current = null
+              onClose()
+            }}
+            aria-label="Cerrar"
+            className="-mr-2 -mt-2 flex h-12 w-12 shrink-0 touch-manipulation items-center justify-center rounded-full bg-[#EFE5D0] hover:bg-[#E5D8BC]"
+          >
+            <Icon name="close" className="pointer-events-none h-5 w-5" />
           </button>
         </div>
         <div className={`flex-1 overflow-y-auto overscroll-contain px-5 sm:px-7 ${footer ? 'pb-6' : 'pb-[max(1.75rem,env(safe-area-inset-bottom))]'}`}>{children}</div>

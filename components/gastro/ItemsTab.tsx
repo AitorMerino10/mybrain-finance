@@ -8,7 +8,7 @@ import { HomeBottles } from './HomeBottles'
 import { MapView } from './MapView'
 import { Cover, DISPLAY, Icon, ItemRating, Pill, StatusBadge, inputClass, primaryButton } from './ui'
 
-const selectClass = 'h-11 min-w-0 max-w-full rounded-lg border border-[#DDD0B8] bg-white px-3 text-[15px] text-[#2B1B17] outline-none focus:border-[#5C6630]'
+const selectClass = 'h-11 max-w-[220px] shrink-0 rounded-lg border border-[#DDD0B8] bg-white px-3 text-[15px] text-[#2B1B17] outline-none focus:border-[#5C6630]'
 
 const EMPTY: Record<GastroKind, string> = {
   recipe: 'Apunta un plato que queráis probar o uno que ya os salga bien.',
@@ -117,12 +117,37 @@ export function ItemsTab({
           </Pill>
         ))}
       </div>
-      <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-        <div className="relative lg:w-80">
-          <Icon name="search" className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-[#6E5D52]" />
-          <input type="search" className={`${inputClass} !pl-11`} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={kind === 'recipe' ? 'Busca por nombre o ingrediente' : 'Buscar'} aria-label={`Buscar en ${copy.plural.toLowerCase()}`} />
+      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1 lg:w-80">
+            <Icon name="search" className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-[#6E5D52]" />
+            <input
+              type="search"
+              className={`${inputClass} !pl-11`}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={kind === 'recipe' ? 'Busca por nombre o ingrediente' : 'Buscar'}
+              aria-label={`Buscar en ${copy.plural.toLowerCase()}`}
+            />
+          </div>
+          {kind !== 'recipe' && (
+            <div role="group" aria-label="Cómo verlo" className="flex shrink-0 rounded-lg bg-[#EFE5D0] p-0.5">
+              {(['list', 'map'] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={view === option}
+                  onClick={() => setView(option)}
+                  className={`flex h-11 items-center gap-1.5 rounded-md px-3 text-[15px] font-medium ${view === option ? 'bg-white shadow-sm' : 'text-[#6E5D52]'}`}
+                >
+                  <Icon name={option === 'list' ? 'list' : 'pin'} className="hidden h-4 w-4 sm:block" />
+                  {option === 'list' ? 'Lista' : 'Mapa'}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-        <div className="flex flex-1 flex-wrap gap-2">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0">
           <Filter label={copy.typeLabel} value={type} names={types} onChange={setType} />
           <Filter label="País" value={country} names={countries} onChange={setCountry} />
           <Filter label="Etiqueta" value={tag} names={tags} onChange={setTag} />
@@ -132,22 +157,6 @@ export function ItemsTab({
               <option value="rating">Mejor nota</option>
               <option value="name">Por nombre</option>
             </select>
-          )}
-          {kind !== 'recipe' && (
-            <div role="group" aria-label="Cómo verlo" className="flex rounded-lg bg-[#EFE5D0] p-0.5 lg:ml-auto">
-              {(['list', 'map'] as const).map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  aria-pressed={view === option}
-                  onClick={() => setView(option)}
-                  className={`flex h-10 items-center gap-2 rounded-md px-4 text-[15px] font-medium ${view === option ? 'bg-white shadow-sm' : 'text-[#6E5D52]'}`}
-                >
-                  <Icon name={option === 'list' ? 'list' : 'pin'} className="h-4 w-4" />
-                  {option === 'list' ? 'Lista' : 'Mapa'}
-                </button>
-              ))}
-            </div>
           )}
         </div>
       </div>
@@ -203,6 +212,7 @@ function Filter({ label, value, names, onChange }: { label: string; value: strin
 }
 
 function Card({ item, onOpen }: { item: GastroItem; onOpen: () => void }) {
+  const photo = coverPhoto(item)?.url
   const spent = spending(item)
   const left = bottlesLeft(item)
   const facts = [item.type, item.country, item.kind === 'wine' && item.price != null ? euros(item.price) : null].filter(Boolean).join(' · ')
@@ -210,18 +220,22 @@ function Card({ item, onOpen }: { item: GastroItem; onOpen: () => void }) {
     ? [KINDS[item.kind].entries(item.entries.length), item.kind === 'restaurant' && spent ? `${euros(spent.average)} de media` : `última el ${shortDate(item.entries[0].date)}`].join(', ')
     : null
   return (
-    <button type="button" onClick={onOpen} className="flex h-full w-full overflow-hidden rounded-xl bg-white text-left ring-1 ring-[#E5DAC5] transition-shadow hover:shadow-[0_6px_20px_-8px_rgba(74,18,24,0.35)] sm:flex-col">
-      <Cover url={coverPhoto(item)?.url ?? null} kind={item.kind} alt="" className="min-h-[132px] w-28 shrink-0 self-stretch sm:h-44 sm:w-full" />
-      <span className="flex min-w-0 flex-1 flex-col gap-1.5 p-3.5 sm:p-4">
+    <button
+      type="button"
+      onClick={onOpen}
+      className="flex h-full w-full overflow-hidden rounded-xl bg-white text-left ring-1 ring-[#E5DAC5] transition-shadow hover:shadow-[0_6px_20px_-8px_rgba(74,18,24,0.35)]"
+    >
+      {photo && <Cover url={photo} kind={item.kind} alt="" className="min-h-[128px] w-28 shrink-0 self-stretch sm:w-32" />}
+      <span className="flex min-w-0 flex-1 flex-col gap-1 p-4">
         <span className="flex items-start justify-between gap-2">
           <span className="line-clamp-2 text-[19px] leading-snug" style={DISPLAY}>
             {item.name}
           </span>
           <ItemRating item={item} />
         </span>
-        {facts && <span className="text-[15px] text-[#6E5D52]">{facts}</span>}
+        {facts && <span className="text-[16px]">{facts}</span>}
         {item.kind === 'restaurant' && item.address && <span className="line-clamp-1 text-[15px] text-[#6E5D52]">{item.address}</span>}
-        <span className="mt-auto flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-1 text-[14px]">
+        <span className="mt-auto flex flex-wrap items-center gap-x-2.5 gap-y-1.5 pt-2 text-[14px] text-[#6E5D52]">
           <StatusBadge status={item.status} />
           {history && <span>{history}</span>}
           {left > 0 && <span className="font-medium text-[#3E4520]">{left === 1 ? '1 en casa' : `${left} en casa`}</span>}
