@@ -19,7 +19,7 @@ export default function PruebaBadge() {
         indexedDB.deleteDatabase('mybrain-prueba')
         window.location.href = '/mybrain/gastro'
       }}
-      className={`fixed ${pathname.startsWith('/mybrain') ? 'bottom-[calc(env(safe-area-inset-bottom)+20px)]' : 'bottom-[calc(env(safe-area-inset-bottom)+156px)]'} left-3 z-40 min-h-[36px] rounded-full bg-amber-300 px-3 text-xs font-semibold text-amber-950 shadow-lg lg:bottom-4 lg:left-auto lg:right-4`}
+      className={`fixed ${pathname.startsWith('/mybrain') ? 'bottom-[calc(env(safe-area-inset-bottom)+20px)]' : 'bottom-[calc(env(safe-area-inset-bottom)+156px)]'} left-3 z-40 min-h-[36px] rounded-full bg-amber-300 px-3 text-xs font-semibold text-amber-950 shadow-lg${pathname.startsWith('/mybrain') ? '' : ' lg:bottom-4 lg:left-auto lg:right-4'}`}
     >
       Prueba · Reiniciar
     </button>
