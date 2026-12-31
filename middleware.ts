@@ -1,4 +1,4 @@
-import { createServerClient, type CookieOptions } from '@supabase/ssr'
+import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import type { Database } from '@/types/supabase'
 
@@ -14,46 +14,32 @@ export async function middleware(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookies: {
-        get(name: string) {
-          return request.cookies.get(name)?.value
+        getAll() {
+          return request.cookies.getAll()
         },
-        set(name: string, value: string, options: CookieOptions) {
-          request.cookies.set({
-            name,
-            value,
-            ...options,
-          })
+        // Todas las cookies a la vez. Una sesión larga va partida en dos (.0 y .1): si se crea una respuesta
+        // por cada cookie, solo llega la última al navegador, la sesión queda rota y vuelve a pedir el login.
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
           response = NextResponse.next({
             request: {
               headers: request.headers,
             },
           })
-          response.cookies.set({
-            name,
-            value,
-            ...options,
-          })
-        },
-        remove(name: string, options: CookieOptions) {
-          request.cookies.set({
-            name,
-            value: '',
-            ...options,
-          })
-          response = NextResponse.next({
-            request: {
-              headers: request.headers,
-            },
-          })
-          response.cookies.set({
-            name,
-            value: '',
-            ...options,
-          })
+          cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options))
         },
       },
     }
   )
+
+  // Una redirección es otra respuesta: hay que pasarle las cookies de la sesión recién renovada
+  const redirectTo = (path: string) => {
+    const url = request.nextUrl.clone()
+    url.pathname = path
+    const redirect = NextResponse.redirect(url)
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie))
+    return redirect
+  }
 
   const pathname = request.nextUrl.pathname
   
@@ -79,9 +65,7 @@ export async function middleware(request: NextRequest) {
   if (pathname.startsWith('/dashboard')) {
     if (!user) {
       console.log('❌ Usuario no autenticado, redirigiendo a login')
-      const url = request.nextUrl.clone()
-      url.pathname = '/login'
-      return NextResponse.redirect(url)
+      return redirectTo('/login')
     }
 
     console.log('✅ Usuario autenticado:', user.id)
@@ -100,17 +84,13 @@ export async function middleware(request: NextRequest) {
     // Si hay error (que no sea "no encontrado") o no hay familia, redirigir
     if ((error && error.code !== 'PGRST116') || !userFamily) {
       console.log('⚠️ Usuario sin familia, redirigiendo a unauthorized')
-      const url = request.nextUrl.clone()
-      url.pathname = '/unauthorized'
-      return NextResponse.redirect(url)
+      return redirectTo('/unauthorized')
     }
   }
 
   // Si el usuario está autenticado y va a /login, redirigir a dashboard
   if (pathname === '/login' && user) {
-    const url = request.nextUrl.clone()
-    url.pathname = '/dashboard'
-    return NextResponse.redirect(url)
+    return redirectTo('/dashboard')
   }
 
   return response
