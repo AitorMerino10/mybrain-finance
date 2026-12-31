@@ -242,5 +242,10 @@ export function ItemForm({
 /** Buscador de sitios de Finance: Google Maps y los sitios de los gastos. */
 function RestaurantPlace({ familyId, place, onPlace }: { familyId: string; place: PlaceValue | null; onPlace: (place: PlaceValue | null) => void }) {
   const { knownPlaces } = useUsualPlaces(familyId, null, null)
-  return <PlacePicker value={place} onChange={onPlace} knownPlaces={knownPlaces} />
+  // El buscador es el de Finance: aquí, con los colores de Gastro
+  return (
+    <div className="[&_input]:!rounded-lg [&_input]:!border-[#DDD0B8] [&_input]:!text-[16px] [&_input]:!shadow-none [&_label]:!text-[15px] [&_label]:!font-semibold [&_label]:!text-[#2B1B17]">
+      <PlacePicker value={place} onChange={onPlace} knownPlaces={knownPlaces} />
+    </div>
+  )
 }
