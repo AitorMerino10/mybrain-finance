@@ -8,7 +8,7 @@ import { supabase } from '@/lib/supabase'
 import { SectionRefreshProvider, useSectionData } from '@/components/mybrain/useSectionData'
 import { tabUrl } from '@/lib/mybrain/section-share'
 import { SECTION_THEME_COLOR, setThemeColor } from '@/components/SectionSplash'
-import type { Instrument, InvestmentData, Operation, Position, Signal } from '@/lib/investments/types'
+import type { Instrument, InvestmentData, KindDef, Operation, Position, Signal } from '@/lib/investments/types'
 import { buildEvolution, buildPeriods, buildPositions } from '@/lib/investments/positions'
 import { deleteOperation, followSignal, setSignalState, updateTopic } from '@/lib/investments/mutations'
 import { BrokerSplit, SummaryTab } from './SummaryTab'
@@ -20,7 +20,7 @@ import { CaptureSheet, type ValuationEdit } from './CaptureSheet'
 import { InstrumentSheet } from './InstrumentSheet'
 import { PrivateTab } from './PrivateTab'
 import { SettingsTab } from './SettingsTab'
-import { DEFAULT_FILTERS, filterData, isMarketKind, MARKET_GROUP, type Filters } from '@/lib/investments/analytics'
+import { DEFAULT_FILTERS, filterData, isMarketKind, type Filters } from '@/lib/investments/analytics'
 import { HiddenProvider, useHiddenState } from '@/lib/investments/hidden'
 import { maskData } from '@/lib/investments/mask'
 import { HiddenToggle } from './HiddenMode'
@@ -112,8 +112,17 @@ export default function InvestmentsClient({
   const value = open.reduce((s, p) => s + (p.valueEur ?? p.investedEur), 0)
   const periods = useMemo(() => buildPeriods(view, buildEvolution(view)), [view])
   const groups = data.kinds.filter((k) => data.instruments.some((i) => !i.isWatchlist && i.kindId === k.id))
-  // «Solo bolsa» solo tiene sentido si hay algo dentro y algo fuera
-  const canPickMarket = groups.some((k) => isMarketKind(k.base)) && groups.some((k) => !isMarketKind(k.base))
+  // «Bolsa» marca de una vez todos sus tipos; solo hace falta si son varios y hay algo más aparte
+  const marketKinds = groups.filter((k) => isMarketKind(k.base))
+  const otherKinds = groups.filter((k) => !isMarketKind(k.base))
+  const canPickMarket = marketKinds.length > 1 && otherKinds.length > 0
+  const isPicked = (list: KindDef[]) => list.every((k) => filters.kinds.includes(k.id))
+  /** Marca o desmarca tipos; con todos o ninguno marcados se vuelve a «Todo». */
+  const toggleKinds = (list: KindDef[]) => {
+    const off = isPicked(list)
+    const kinds = groups.filter((k) => (list.includes(k) ? !off : filters.kinds.includes(k.id))).map((k) => k.id)
+    setFilter({ kinds: kinds.length === groups.length ? [] : kinds })
+  }
   const unlisted = data.instruments.filter((i) => i.kind === 'unlisted' && !i.isWatchlist)
   const privateLabel = unlisted.length === 1 ? unlisted[0].name : 'No cotizadas'
   const setFilter = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }))
@@ -167,7 +176,11 @@ export default function InvestmentsClient({
   const signalsInstrument = signalsFor ? data.instruments.find((i) => i.id === signalsFor) : undefined
 
   const allTime = periods.find((p) => p.key === 'all')
-  const groupName = filters.group === 'all' ? 'todo' : filters.group === MARKET_GROUP ? 'solo bolsa' : data.kinds.find((k) => k.id === filters.group)?.name
+  const marketPicked = canPickMarket && isPicked(marketKinds)
+  const groupName =
+    filters.kinds.length === 0
+      ? 'todo'
+      : [...(marketPicked ? ['Bolsa'] : []), ...groups.filter((k) => filters.kinds.includes(k.id) && !(marketPicked && isMarketKind(k.base))).map((k) => k.name)].join(' + ')
 
   return (
     <SectionRefreshProvider value={refresher}>
@@ -184,7 +197,7 @@ export default function InvestmentsClient({
               {hidden ? fmtPct(allTime?.pct) : fmtEur(value)}
             </p>
             <p className="text-[13px] text-[#A6AAB2]">
-              {hidden ? `Rentabilidad desde que empezamos · ${groupName}` : filters.group === 'all' && filters.scope === 'current' ? 'Lo que vale hoy todo lo que tenemos' : `Lo que vale hoy · ${groupName}`}
+              {hidden ? `Rentabilidad desde que empezamos · ${groupName}` : filters.kinds.length === 0 && filters.scope === 'current' ? 'Lo que vale hoy todo lo que tenemos' : `Lo que vale hoy · ${groupName}`}
             </p>
           </header>
 
@@ -234,12 +247,16 @@ export default function InvestmentsClient({
         {showFilters && (
           <div className="flex flex-col gap-2 rounded-2xl bg-white p-3">
             <div className="flex gap-2 overflow-x-auto pb-1">
-              <ToggleChip active={filters.group === 'all'} onClick={() => setFilter({ group: 'all' })}>Todo</ToggleChip>
+              <ToggleChip active={filters.kinds.length === 0} onClick={() => setFilter({ kinds: [] })}>Todo</ToggleChip>
               {canPickMarket && (
-                <ToggleChip active={filters.group === MARKET_GROUP} onClick={() => setFilter({ group: MARKET_GROUP })}>Solo bolsa</ToggleChip>
+                <ToggleChip active={marketPicked} onClick={() => toggleKinds(marketKinds)}>Bolsa</ToggleChip>
               )}
-              {groups.map((g) => (
-                <ToggleChip key={g.id} active={filters.group === g.id} onClick={() => setFilter({ group: g.id })}>{g.name}</ToggleChip>
+              {(canPickMarket ? otherKinds : groups).map((g) => (
+                <ToggleChip key={g.id} active={filters.kinds.includes(g.id)} onClick={() => toggleKinds([g])}>{g.name}</ToggleChip>
+              ))}
+              {canPickMarket && <span className="mx-1 w-px shrink-0 bg-[rgba(18,20,24,0.12)]" />}
+              {canPickMarket && marketKinds.map((g) => (
+                <ToggleChip key={g.id} active={filters.kinds.includes(g.id)} onClick={() => toggleKinds([g])}>{g.name}</ToggleChip>
               ))}
             </div>
             <div className="flex gap-2 overflow-x-auto pb-1">
