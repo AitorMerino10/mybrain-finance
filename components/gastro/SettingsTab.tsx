@@ -34,7 +34,7 @@ export function SettingsTab({ data, config, familyId, userId }: { data: GastroDa
   return (
     <div className="flex max-w-4xl flex-col gap-10">
       <section className="flex flex-col gap-3">
-        <h2 className="text-[24px]" style={{ fontFamily: DISPLAY }}>
+        <h2 className="text-[24px]" style={DISPLAY}>
           Cómo lo usas
         </h2>
         <SpaceChoice value={draft} onChange={setDraft} familyId={familyId} familyHasCommon={!config.familyId && data.familyHasCommon} />
@@ -55,7 +55,7 @@ export function SettingsTab({ data, config, familyId, userId }: { data: GastroDa
 
       <section className="flex flex-col gap-3">
         <div>
-          <h2 className="text-[24px]" style={{ fontFamily: DISPLAY }}>
+          <h2 className="text-[24px]" style={DISPLAY}>
             Tus listas
           </h2>
           <p className="mt-1 text-[16px] text-[#6E5D52]">Toca una opción para cambiarle el nombre o quitarla. El cambio de nombre llega a todas las fichas.</p>

@@ -73,6 +73,18 @@ export async function updateItem(id: string, input: ItemInput) {
   check(await db.from('pml_dim_gastro_item').update(itemRow(input)).eq('id_item', id))
 }
 
+/** Punto encontrado para una dirección escrita a mano. No pisa un sitio elegido ni una dirección que haya cambiado mientras. */
+export async function saveItemPoint(id: string, address: string, point: { lat: number; lng: number; country: string | null }) {
+  check(
+    await db
+      .from('pml_dim_gastro_item')
+      .update({ ft_latitude: point.lat, ft_longitude: point.lng, ...(point.country ? { ds_country: point.country } : {}) })
+      .eq('id_item', id)
+      .eq('ds_address', address)
+      .is('ft_latitude', null),
+  )
+}
+
 export async function setItemStatus(id: string, status: string) {
   check(await db.from('pml_dim_gastro_item').update({ ds_status: status }).eq('id_item', id))
 }

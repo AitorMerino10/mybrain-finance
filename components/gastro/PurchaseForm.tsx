@@ -81,7 +81,7 @@ export function PurchaseForm({ item, purchase, familyId, userId, onClose }: { it
         {purchase && (
           <DeleteButton
             label="Borrar esta compra"
-            question={opened ? '¿Borrarla? Las veces que se ha bebido se conservan, sin su coste.' : '¿Borrarla? Esas botellas dejan de contar en la bodega.'}
+            question={opened ? '¿Borrarla? Las veces que se ha bebido se conservan, sin su coste.' : '¿Borrarla? Esas botellas dejan de contar como guardadas en casa.'}
             onConfirm={async () => {
               await deletePurchase(purchase.id)
               await section.refresh()

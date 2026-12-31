@@ -6,8 +6,9 @@ import { TRIED, WANT, statusLabel } from '@/lib/gastro/constants'
 import type { GastroItem, GastroKind } from '@/lib/gastro/types'
 
 // Paleta de Gastro: burdeos oscuro, crema y verde oliva.
-export const DISPLAY = "'Young Serif', Georgia, serif"
-export const BODY = "'Figtree', system-ui, sans-serif"
+export const BODY = "'Hanken Grotesk', system-ui, sans-serif"
+/** Títulos: la misma letra, con más peso y algo más junta */
+export const DISPLAY = { fontWeight: 600, letterSpacing: '-0.015em' }
 
 export const inputClass =
   'h-12 w-full min-w-0 rounded-lg border border-[#DDD0B8] bg-white px-3.5 text-[16px] text-[#2B1B17] outline-none placeholder:text-[#8A796B] focus:border-[#5C6630] focus:ring-2 focus:ring-[#5C6630]/20'
@@ -70,7 +71,7 @@ export function Sheet({
         style={{ fontFamily: BODY }}
       >
         <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-5 sm:px-7">
-          <h2 className="min-w-0 break-words text-[25px] leading-[1.15]" style={{ fontFamily: DISPLAY }}>
+          <h2 className="min-w-0 break-words text-[25px] leading-[1.15]" style={DISPLAY}>
             {title}
           </h2>
           <button type="button" onClick={onClose} aria-label="Cerrar" className="-mr-2.5 -mt-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-[#EFE5D0]">
@@ -97,6 +98,7 @@ const ICONS = {
   search: 'M11 18a7 7 0 100-14 7 7 0 000 14zM16 16l4.5 4.5',
   receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
   chevron: 'M9 5l7 7-7 7',
+  list: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
 }
 export type IconName = keyof typeof ICONS
 
