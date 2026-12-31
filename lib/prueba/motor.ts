@@ -11,7 +11,7 @@ const tables = schema as unknown as Record<string, { cols: string[]; fk: Record<
 
 export const PRUEBA_USER = '11111111-1111-4111-8111-111111111111'
 export const PRUEBA_FAMILY = '22222222-2222-4222-8222-222222222222'
-const KEY = 'mybrain:prueba'
+const KEY = 'mybrain:prueba:2'
 const META = 'mybrain:prueba-cuenta'
 const ORIGIN_DATE = '2026-01-01T00:00:00.000Z'
 
@@ -109,7 +109,7 @@ const SET_NULL: Record<string, string[]> = {
 function seed(): Db {
   const db: Db = Object.fromEntries(Object.keys(tables).map((name) => [name, []]))
   const put = (table: string, row: Row) => db[table].push(complete(table, { dt_created: ORIGIN_DATE, dt_updated: ORIGIN_DATE, ...row }))
-  put('pml_dim_user', { id_user: PRUEBA_USER, ds_user: 'Invitado', ds_email: 'invitado@example.com' })
+  put('pml_dim_user', { id_user: PRUEBA_USER, ds_user: 'Marcos', ds_email: 'invitado@example.com' })
   put('pml_dim_family', { id_family: PRUEBA_FAMILY, ds_family: 'Mi familia' })
   put('pml_rel_user_family', { id_family: PRUEBA_FAMILY, id_user: PRUEBA_USER, dt_inclusion: ORIGIN_DATE })
   put('pml_dim_transaction_type', { id_type: '33333333-3333-4333-8333-333333333331', ds_type: 'Income' })
@@ -139,7 +139,7 @@ function seedGastro(put: (table: string, row: Row) => void) {
   const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10)
   const uid = (group: number, n: number) => `${String(group).repeat(8)}-0000-4000-8000-${String(n).padStart(12, '0')}`
   const PAREJA = '11111111-1111-4111-8111-222222222222'
-  put('pml_dim_user', { id_user: PAREJA, ds_user: 'Pareja', ds_email: 'pareja@example.com' })
+  put('pml_dim_user', { id_user: PAREJA, ds_user: 'Lucía', ds_email: 'pareja@example.com' })
   put('pml_rel_user_family', { id_family: PRUEBA_FAMILY, id_user: PAREJA, dt_inclusion: ORIGIN_DATE })
 
   const [ocio, casa, fuera, vino, compra] = [uid(5, 1), uid(5, 2), uid(6, 1), uid(6, 2), uid(6, 3)]
@@ -177,8 +177,13 @@ function seedGastro(put: (table: string, row: Row) => void) {
   item(2, { ds_kind: 'recipe', ds_name: 'Tarta de queso al horno', ds_type: 'Postre', ds_url: 'https://www.youtube.com/results?search_query=tarta+de+queso+al+horno' })
   item(3, { ds_kind: 'wine', ds_name: 'Ribera Crianza', ds_status: 'tried', ds_type: 'Tinto', ds_country: 'España', nu_price: 13.5 })
   item(4, { ds_kind: 'wine', ds_name: 'Champagne Brut', ds_type: 'Champagne', ds_country: 'Francia', nu_price: 39, ds_tags: ['Ocasión especial'] })
-  item(5, { ds_kind: 'restaurant', ds_name: 'Casa Lola', ds_status: 'tried', ds_type: 'Tapas', ds_address: 'Calle Mayor 12, Madrid', ds_tags: ['Para repetir'] })
-  item(6, { ds_kind: 'restaurant', ds_name: 'Sushi Kaito', ds_type: 'Japonesa', ds_note: 'Nos lo recomendaron unos amigos. Pedir la barra.' })
+  item(5, { ds_kind: 'restaurant', ds_name: 'Casa Lola', ds_status: 'tried', ds_type: 'Tapas', ds_country: 'España', ds_address: 'Calle Mayor 12, 28013 Madrid, España', ft_latitude: 40.4158, ft_longitude: -3.7086, ds_tags: ['Para repetir'] })
+  item(6, { ds_kind: 'restaurant', ds_name: 'Sushi Kaito', ds_type: 'Japonesa', ds_country: 'España', ds_address: 'Calle de Ponzano 40, 28003 Madrid, España', ft_latitude: 40.4408, ft_longitude: -3.6992, ds_note: 'Nos lo recomendaron unos amigos. Pedir la barra.' })
+  item(7, { ds_kind: 'restaurant', ds_name: 'Asador Itxaso', ds_type: 'Asador', ds_country: 'España', ds_address: 'Kale Nagusia 5, 20003 San Sebastián, Gipuzkoa, España', ft_latitude: 43.3232, ft_longitude: -1.9846 })
+  item(8, { ds_kind: 'restaurant', ds_name: 'Tasca do Rio', ds_type: 'Tapas', ds_country: 'Portugal', ds_address: 'Rua da Prata 80, 1100-420 Lisboa, Portugal', ft_latitude: 38.7105, ft_longitude: -9.1368 })
+  item(9, { ds_kind: 'wine', ds_name: 'Rioja Reserva', ds_type: 'Tinto', ds_country: 'España', nu_price: 18 })
+  item(10, { ds_kind: 'wine', ds_name: 'Douro Tinto', ds_type: 'Tinto', ds_country: 'Portugal', nu_price: 11 })
+  item(11, { ds_kind: 'wine', ds_name: 'Malbec de Mendoza', ds_type: 'Tinto', ds_country: 'Argentina', nu_price: 14 })
 
   put('gnp_fct_gastro_purchase', { id_purchase: uid(4, 1), id_item: uid(9, 3), id_user: PRUEBA_USER, dt_date: day(20), nu_bottles: 6, nu_price: 13.5 })
   const entry = (n: number, itemId: string, ago: number, row: Row, opinions: [string, number, string][]) => {
@@ -186,6 +191,7 @@ function seedGastro(put: (table: string, row: Row) => void) {
     for (const [id_user, nu_rating, ds_comment] of opinions) put('gnp_fct_gastro_opinion', { id_entry: uid(3, n), id_item: itemId, id_user, nu_rating, ds_comment })
   }
   entry(1, uid(9, 1), 5, { nu_cost: 9 }, [[PRUEBA_USER, 4, 'Muy bueno. La próxima, más setas.'], [PAREJA, 5, 'El mejor hasta ahora.']])
+  entry(5, uid(9, 1), 47, {}, [[PRUEBA_USER, 3, 'Se nos pasó un poco el arroz.'], [PAREJA, 4, 'Con más parmesano, mejor.']])
   entry(2, uid(9, 3), 8, { id_purchase: uid(4, 1) }, [[PRUEBA_USER, 4, 'Con carne a la brasa, perfecto.']])
   entry(3, uid(9, 5), 3, {}, [[PRUEBA_USER, 5, 'Croquetas y tortilla. Reservar con tiempo.'], [PAREJA, 4, 'Un poco de ruido, pero todo rico.']])
   entry(4, uid(9, 5), 41, {}, [[PRUEBA_USER, 4, 'Primera vez. Volveremos.']])
@@ -370,7 +376,7 @@ const USER = {
   role: 'authenticated',
   email: 'invitado@example.com',
   app_metadata: {},
-  user_metadata: { full_name: 'Invitado' },
+  user_metadata: { full_name: 'Marcos' },
   created_at: ORIGIN_DATE,
 }
 
