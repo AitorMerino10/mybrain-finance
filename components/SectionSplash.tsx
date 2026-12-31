@@ -1,10 +1,10 @@
 import { BRAIN_FOLDS, BRAIN_HALF } from '@/lib/app-logo'
 import { SPLASH_SLOGAN } from '@/lib/app-splash'
 
-export type SplashSection = 'finance' | 'relojes' | 'inversiones' | 'ropa'
+export type SplashSection = 'finance' | 'relojes' | 'inversiones' | 'ropa' | 'gastro'
 
 /** Color de la barra del navegador / estado del móvil en cada sección */
-export const SECTION_THEME_COLOR: Record<SplashSection, string> = { finance: '#121418', relojes: '#183A2B', inversiones: '#0E1A2E', ropa: '#F2CFA5' }
+export const SECTION_THEME_COLOR: Record<SplashSection, string> = { finance: '#121418', relojes: '#183A2B', inversiones: '#0E1A2E', ropa: '#F2CFA5', gastro: '#4A1218' }
 
 /** Cambia el color que Safari/Chrome pintan arriba. */
 export function setThemeColor(color: string) {
@@ -18,6 +18,7 @@ export const SPLASHES: Record<SplashSection, Splash> = {
   relojes: { bg: '#183A2B', fg: '#F4EFE3', accent: '#C9A55C', name: 'watches', slogan: 'No es lujo ni estatus: es la historia que hay detrás', italic: true },
   inversiones: { bg: '#0E1A2E', fg: '#EEF1F5', accent: '#8EC5FF', name: 'inversiones', slogan: 'Es el mercado, amigo', italic: false },
   ropa: { bg: '#F2CFA5', fg: '#2B211A', accent: '#873709', name: 'moda', slogan: 'Compra menos, elige bien y haz que dure', italic: false },
+  gastro: { bg: '#4A1218', fg: '#FBF6EA', accent: '#C9CF9A', name: 'gastro', slogan: 'Lo que se disfruta, se recuerda', italic: false },
 }
 
 function Half({ color }: { color: string }) {
@@ -32,6 +33,17 @@ function Half({ color }: { color: string }) {
 }
 
 export function SectionIcon({ section, accent, bg }: { section: SplashSection; accent: string; bg: string }) {
+  if (section === 'gastro') {
+    // Una copa y un tenedor
+    return (
+      <svg width="56" height="56" viewBox="0 0 96 96" aria-hidden="true">
+        <path d="M14 12 H52 L50 34 C48.5 46 42 52 33 52 C24 52 17.5 46 16 34 Z" fill={accent} />
+        <path d="M33 52 V82 M19 84 H47" fill="none" stroke={accent} strokeWidth="5" strokeLinecap="round" />
+        <path d="M18 28 H48" stroke={bg} strokeWidth="3" />
+        <path d="M64 12 V32 C64 38 67 41 72 41 C77 41 80 38 80 32 V12 M72 12 V84" fill="none" stroke={accent} strokeWidth="5" strokeLinecap="round" />
+      </svg>
+    )
+  }
   if (section === 'ropa') {
     // Dos bolsas de compra
     return (

@@ -41,6 +41,7 @@ import SubcategoryModal from './SubcategoryModal'
 import TagModal from './TagModal'
 import TagPicker from './TagPicker'
 import PlacePicker from './PlacePicker'
+import { GastroLinkField, useGastroLink } from './gastro/GastroLinkField'
 import { useUsualPlaces } from './useUsualPlaces'
 import { placeFromTransaction, placeToTransactionFields, type PlaceValue } from '@/lib/places'
 
@@ -101,6 +102,7 @@ export default function EditTransactionModal({
     transactionType === 'Expense' ? formData.id_category : null,
     formData.id_subcategory
   )
+  const gastro = useGastroLink(idFamily, idUser, transaction.id_transaction, transactionType === 'Expense')
   const [loading, setLoading] = useState(false)
   const [loadingSubcategories, setLoadingSubcategories] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -267,6 +269,15 @@ export default function EditTransactionModal({
           throw new Error(
             'Se han guardado los cambios, pero no el reparto entre partidas (¿falta ejecutar la migración 20261026130000?).'
           )
+        }
+      }
+
+      if (gastro.enabled) {
+        try {
+          await gastro.persist({ id: transaction.id_transaction, date: formData.dt_date, amount: amountToSend, place })
+        } catch (gastroError) {
+          console.error('Error al relacionar el gasto con Gastro:', gastroError)
+          throw new Error('Se han guardado los cambios del gasto, pero no su relación con Gastro. Prueba otra vez.')
         }
       }
 
@@ -678,6 +689,8 @@ export default function EditTransactionModal({
               usualScope={usualPlaces.scope}
               knownPlaces={usualPlaces.knownPlaces}
             />
+
+            <GastroLinkField gastro={gastro} placeName={place?.name} disabled={loading} />
 
             {/* Comentarios */}
             <div>

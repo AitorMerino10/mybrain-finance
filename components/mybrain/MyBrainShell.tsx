@@ -47,6 +47,20 @@ export default function MyBrainShell({ children }: MyBrainShellProps) {
     )
   }
 
+  // Gastro: cabecera burdeos y fondo crema.
+  if (isActive(pathname, '/mybrain/gastro')) {
+    return (
+      <div className="min-h-screen bg-[#FBF6EA]">
+        <header className="sticky top-0 z-40 bg-[#4A1218]" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+          <div className="mx-auto flex h-16 max-w-6xl items-center px-4 sm:px-6 lg:px-8">
+            <AppSwitcher current="gastro" idSuffix="-gastro" />
+          </div>
+        </header>
+        {children}
+      </div>
+    )
+  }
+
   // Watches: cabecera verde británico.
   if (isActive(pathname, '/mybrain/relojes')) {
     return (

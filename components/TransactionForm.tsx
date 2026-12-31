@@ -41,6 +41,7 @@ import TagModal from './TagModal'
 import TagPicker from './TagPicker'
 import HelpTooltip from './HelpTooltip'
 import PlacePicker from './PlacePicker'
+import { GastroLinkField, useGastroLink } from './gastro/GastroLinkField'
 import PendingPicker from './PendingPicker'
 import { DuplicateDialog, DuplicateNotice } from './DuplicateWarning'
 import { findPossibleDuplicates, pendingMatches, type PossibleDuplicate } from '@/lib/duplicates'
@@ -78,7 +79,9 @@ interface TransactionFormProps {
     userIds?: string[]
   }
   /** Se llama justo después de crear la transacción (también con "Guardar y nueva") */
-  onCreated?: () => void | Promise<void>
+  onCreated?: (idTransaction: string) => void | Promise<void>
+  /** false: no se ofrece relacionarlo con Gastro (el formulario ya se ha abierto desde allí) */
+  gastroLink?: boolean
   /** Se llama al terminar "Guardar y crear otra", con el formulario ya vacío */
   onSavedAndNew?: () => void
   /** Gastos precreados (móvil y recurrentes) que se enseñan dentro del formulario */
@@ -103,6 +106,7 @@ export default function TransactionForm({
   activePendingId = null,
   onUsePending,
   onDiscardPending,
+  gastroLink = true,
 }: TransactionFormProps) {
   const [formData, setFormData] = useState<TransactionFormData>({
     id_type: '',
@@ -146,6 +150,7 @@ export default function TransactionForm({
     formData.id_subcategory
   )
   const habitualExpenses = useHabitualExpenses(idFamily, transactionType === 'Expense')
+  const gastro = useGastroLink(idFamily, idUser, null, gastroLink && transactionType === 'Expense')
   // Repetir el gasto (crea un gasto recurrente que llega como pendiente el día que toca)
   const [repeatEnabled, setRepeatEnabled] = useState(false)
   const [repeatEvery, setRepeatEvery] = useState(1)
@@ -199,7 +204,7 @@ export default function TransactionForm({
       ...(initialValues.categoryId ? { id_category: initialValues.categoryId, id_subcategory: initialValues.subcategoryId ?? null } : {}),
       ...(initialValues.budgetTypeId ? { id_budget_type: initialValues.budgetTypeId, id_budget_subtype: initialValues.budgetSubtypeId ?? null } : {}),
     }))
-    setAmountInputValue(String(initialValues.amount))
+    setAmountInputValue(initialValues.amount ? String(initialValues.amount) : '')
     setPlace(initialValues.place ?? null)
   }, [initialValues?.amount, initialValues?.date, initialValues?.comments, initialValues?.place?.latitude, initialValues?.place?.longitude, initialValues?.recurringId, initialValues?.categoryId, initialValues?.budgetTypeId]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -453,7 +458,7 @@ export default function TransactionForm({
         throw transactionError
       }
       trackTestTransaction(created.id_transaction)
-      await onCreated?.()
+      await onCreated?.(created.id_transaction)
       if (transactionType === 'Expense') checkBudgetAlerts(idFamily)
 
       // Reparto personalizado del ingreso entre partidas (si no se toca, se calcula con el presupuesto y no se guarda)
@@ -469,6 +474,15 @@ export default function TransactionForm({
           throw new Error(
             'El ingreso se ha creado, pero no se pudo guardar el reparto entre partidas (¿falta ejecutar la migración 20261026130000?). Edítalo para repartirlo.'
           )
+        }
+      }
+
+      if (gastro.enabled) {
+        try {
+          await gastro.persist({ id: created.id_transaction, date: formData.dt_date, amount: amountToSend, place })
+        } catch (gastroError) {
+          console.error('Error al relacionar el gasto con Gastro:', gastroError)
+          throw new Error('El gasto se ha creado, pero no se pudo relacionar con Gastro. No lo guardes otra vez: edítalo para relacionarlo.')
         }
       }
 
@@ -1179,6 +1193,8 @@ export default function TransactionForm({
             knownPlaces={usualPlaces.knownPlaces}
           />
         </div>
+
+        <GastroLinkField gastro={gastro} placeName={place?.name} disabled={loading} />
 
         {/* Comentarios */}
         <div className="space-y-2">

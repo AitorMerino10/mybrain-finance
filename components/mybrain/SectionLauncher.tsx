@@ -11,6 +11,7 @@ const SECTIONS: { key: SplashSection; label: string; href: string }[] = [
   { key: 'relojes', label: 'Watches', href: '/mybrain/relojes' },
   { key: 'inversiones', label: 'Inversiones', href: '/mybrain/inversiones' },
   { key: 'ropa', label: 'Moda', href: '/mybrain/ropa' },
+  { key: 'gastro', label: 'Gastro', href: '/mybrain/gastro' },
 ]
 
 interface SectionLauncherProps {
@@ -35,7 +36,7 @@ export default function SectionLauncher({ firstName, details }: SectionLauncherP
         paddingBottom: 'max(env(safe-area-inset-bottom), 1.5rem)',
       }}
     >
-      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col">
+      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col">
         <header className="flex items-center gap-3 pt-2 sm:pt-6">
           <BrainMark size={40} />
           <div className="min-w-0">
@@ -49,7 +50,7 @@ export default function SectionLauncher({ firstName, details }: SectionLauncherP
         </h1>
         <p className="mt-2 text-sm text-[#121418]/60 sm:text-base">¿A dónde vamos hoy?</p>
 
-        <nav className="mt-8 grid flex-1 grid-cols-1 gap-4 pb-2 sm:mt-10 sm:flex-none sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
+        <nav className="mt-8 grid flex-1 grid-cols-1 gap-4 pb-2 sm:mt-10 sm:flex-none sm:grid-cols-2 sm:gap-5 lg:grid-cols-5">
           {SECTIONS.map(({ key, label, href }) => {
             const s = SPLASHES[key]
             const detail = details[key]

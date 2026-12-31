@@ -11,6 +11,7 @@ export const APP_SECTIONS = [
   { key: 'relojes', label: 'Watches', href: '/mybrain/relojes' },
   { key: 'inversiones', label: 'Inversiones', href: '/mybrain/inversiones' },
   { key: 'ropa', label: 'Moda', href: '/mybrain/ropa' },
+  { key: 'gastro', label: 'Gastro', href: '/mybrain/gastro' },
 ] as const
 
 export type AppSectionKey = (typeof APP_SECTIONS)[number]['key']
@@ -52,6 +53,15 @@ export const THEMES: Record<AppSectionKey, Theme> = {
     menuActive: '#F5F1EB',
     menuHover: '#FAF7F3',
     border: '#E6DACB',
+  },
+  gastro: {
+    text: '#FBF6EA',
+    sub: '#DFCDB0',
+    menuBg: '#FFFFFF',
+    menuText: '#2B1B17',
+    menuActive: '#F3EAD6',
+    menuHover: '#FBF6EA',
+    border: '#E5DAC5',
   },
   relojes: {
     text: '#F4EFE3',
