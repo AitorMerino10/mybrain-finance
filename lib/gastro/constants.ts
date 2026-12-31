@@ -29,7 +29,7 @@ export const KINDS: Record<GastroKind, KindCopy> = {
     typeLabel: 'Tipo de plato',
     tried: 'Probadas',
     addEntry: 'La hemos hecho',
-    entries: (n) => (n === 1 ? '1 vez hecha' : `${n} veces hecha`),
+    entries: (n) => (n === 1 ? 'Hecha 1 vez' : `Hecha ${n} veces`),
     entryTitle: 'Día que la hicimos',
   },
   wine: {
@@ -41,7 +41,7 @@ export const KINDS: Record<GastroKind, KindCopy> = {
     typeLabel: 'Tipo de vino',
     tried: 'Probados',
     addEntry: 'Lo hemos bebido',
-    entries: (n) => (n === 1 ? '1 vez bebido' : `${n} veces bebido`),
+    entries: (n) => (n === 1 ? 'Bebido 1 vez' : `Bebido ${n} veces`),
     entryTitle: 'Día que lo bebimos',
   },
   restaurant: {
