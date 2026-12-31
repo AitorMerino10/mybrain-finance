@@ -122,7 +122,7 @@ export function ItemsTab({
           <Icon name="search" className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-[#6E5D52]" />
           <input type="search" className={`${inputClass} !pl-11`} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={kind === 'recipe' ? 'Busca por nombre o ingrediente' : 'Buscar'} aria-label={`Buscar en ${copy.plural.toLowerCase()}`} />
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-1 flex-wrap gap-2">
           <Filter label={copy.typeLabel} value={type} names={types} onChange={setType} />
           <Filter label="País" value={country} names={countries} onChange={setCountry} />
           <Filter label="Etiqueta" value={tag} names={tags} onChange={setTag} />
@@ -133,23 +133,23 @@ export function ItemsTab({
               <option value="name">Por nombre</option>
             </select>
           )}
+          {kind !== 'recipe' && (
+            <div role="group" aria-label="Cómo verlo" className="flex rounded-lg bg-[#EFE5D0] p-0.5 lg:ml-auto">
+              {(['list', 'map'] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={view === option}
+                  onClick={() => setView(option)}
+                  className={`flex h-10 items-center gap-2 rounded-md px-4 text-[15px] font-medium ${view === option ? 'bg-white shadow-sm' : 'text-[#6E5D52]'}`}
+                >
+                  <Icon name={option === 'list' ? 'list' : 'pin'} className="h-4 w-4" />
+                  {option === 'list' ? 'Lista' : 'Mapa'}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-        {kind !== 'recipe' && (
-          <div role="group" aria-label="Cómo verlo" className="flex self-start rounded-lg bg-[#EFE5D0] p-1 lg:ml-auto lg:self-center">
-            {(['list', 'map'] as const).map((option) => (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={view === option}
-                onClick={() => setView(option)}
-                className={`flex h-10 items-center gap-2 rounded-md px-4 text-[15px] font-medium ${view === option ? 'bg-white shadow-sm' : 'text-[#6E5D52]'}`}
-              >
-                <Icon name={option === 'list' ? 'list' : 'pin'} className="h-4 w-4" />
-                {option === 'list' ? 'Lista' : 'Mapa'}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
 
       {shown.length === 0 && (

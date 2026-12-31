@@ -50,7 +50,7 @@ export function MapCanvas({ markers, onSelect }: { markers: CanvasMarker[]; onSe
       const el = markerElement(marker)
       const size = marker.count != null ? parseInt(el.style.width) : 32
       const anchor: [number, number] = marker.count != null ? [size / 2, size / 2] : [16, 39]
-      current.L.marker([marker.lat, marker.lng], { title: marker.title, icon: current.L.divIcon({ html: el, className: '', iconSize: [size, size], iconAnchor: anchor }) })
+      current.L.marker([marker.lat, marker.lng], { title: marker.title, zIndexOffset: marker.active ? 100000 : (marker.count ?? 0) * 1000, icon: current.L.divIcon({ html: el, className: '', iconSize: [size, size], iconAnchor: anchor }) })
         .on('click', () => selectRef.current(marker.id))
         .addTo(current.layer)
     })
