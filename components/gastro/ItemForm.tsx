@@ -7,12 +7,12 @@ import { useSectionRefresh } from '@/components/mybrain/useSectionData'
 import { KINDS, TRIED, WANT, statusLabel } from '@/lib/gastro/constants'
 import { parseNumber } from '@/lib/gastro/calc'
 import { countryOfAddress } from '@/lib/gastro/map'
-import { addPhoto, createItem, deletePhoto, updateItem } from '@/lib/gastro/mutations'
+import { addPhoto, createItem, deleteItem, deletePhoto, updateItem } from '@/lib/gastro/mutations'
 import type { GastroConfig, GastroItem, GastroKind, GastroOption } from '@/lib/gastro/types'
 import type { PlaceValue } from '@/lib/places'
 import { NewOption, OptionSelect } from './OptionSelect'
 import { PhotoField } from './PhotoField'
-import { ErrorText, Field, Group, Pill, Sheet, areaClass, inputClass, linkButton, primaryButton } from './ui'
+import { DeleteButton, ErrorText, Field, Group, Pill, Sheet, areaClass, inputClass, linkButton, primaryButton } from './ui'
 
 /** Alta y edición de una ficha. */
 export function ItemForm({
@@ -23,6 +23,7 @@ export function ItemForm({
   familyId,
   onClose,
   onSaved,
+  onDeleted,
 }: {
   kind: GastroKind
   item: GastroItem | null
@@ -31,6 +32,7 @@ export function ItemForm({
   familyId: string
   onClose: () => void
   onSaved: (id: string) => void
+  onDeleted: () => void
 }) {
   const section = useSectionRefresh()
   const copy = KINDS[kind]
@@ -221,6 +223,17 @@ export function ItemForm({
             />
           )}
         </Group>
+        {item && (
+          <DeleteButton
+            label="Borrar ficha"
+            question="¿Borrar la ficha con todas sus entradas y fotos? Los gastos siguen en Finance."
+            onConfirm={async () => {
+              await deleteItem(item)
+              await section.refresh()
+              onDeleted()
+            }}
+          />
+        )}
       </div>
     </Sheet>
   )

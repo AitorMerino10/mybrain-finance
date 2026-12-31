@@ -134,13 +134,13 @@ function Section({ data, config, userId, familyId, names }: { data: GastroData; 
   return (
     <>
       <div className="bg-[#4A1218] text-[#FBF6EA]">
-        <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl px-4 pt-3 sm:px-6 sm:pt-5 lg:px-8">
           <div className="flex items-end justify-between gap-3">
             <div>
-              <h1 className="text-[42px] leading-none" style={DISPLAY}>
+              <h1 className="text-[32px] leading-none sm:text-[40px]" style={DISPLAY}>
                 Gastro
               </h1>
-              <p className="mt-2 text-[16px] text-[#DFCDB0]">{SPLASHES.gastro.slogan}</p>
+              <p className="mt-1.5 text-[15px] text-[#DFCDB0] sm:text-[16px]">{SPLASHES.gastro.slogan}</p>
             </div>
             <button
               type="button"
@@ -152,7 +152,7 @@ function Section({ data, config, userId, familyId, names }: { data: GastroData; 
               <Icon name="settings" />
             </button>
           </div>
-          <nav aria-label="Apartados de Gastro" className="mt-4 flex gap-5 overflow-x-auto sm:gap-8">
+          <nav aria-label="Apartados de Gastro" className="mt-2 flex gap-5 sm:mt-4 overflow-x-auto sm:gap-8">
             {tabs.map(({ key, label }) => (
               <button
                 key={key}
@@ -221,6 +221,10 @@ function Section({ data, config, userId, familyId, names }: { data: GastroData; 
           onSaved={(id) => {
             setForm(null)
             open(id)
+          }}
+          onDeleted={() => {
+            setForm(null)
+            open(null)
           }}
         />
       )}

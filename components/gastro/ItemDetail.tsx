@@ -1,12 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useSectionRefresh } from '@/components/mybrain/useSectionData'
 import { averageRating, bottlesLeft, bottlesLeftOf, entryCost, euros, safeUrl, shortDate, spending } from '@/lib/gastro/calc'
 import { KINDS, TRIED, WANT, statusLabel } from '@/lib/gastro/constants'
-import { deleteItem, setItemStatus } from '@/lib/gastro/mutations'
+import { setItemStatus } from '@/lib/gastro/mutations'
 import type { GastroEntry, GastroItem, GastroOption, GastroPhoto, GastroPurchase } from '@/lib/gastro/types'
-import { DISPLAY, DeleteButton, ErrorText, Icon, Lightbox, Rating, Sheet, linkButton, primaryButton, softButton } from './ui'
+import { DISPLAY, ErrorText, Icon, Lightbox, Rating, Sheet, linkButton, primaryButton, softButton } from './ui'
 
 export function ItemDetail({
   item,
@@ -37,7 +37,13 @@ export function ItemDetail({
   const spent = spending(item)
   const left = bottlesLeft(item)
   const url = safeUrl(item.url)
-  const facts = [item.type, item.country, item.price != null ? euros(item.price) : null, ...item.tags].filter(Boolean)
+  const rating = averageRating(item)
+  const facts: [string, ReactNode][] = []
+  if (item.type) facts.push([copy.typeLabel, item.type])
+  if (item.country) facts.push(['País', item.country])
+  if (item.price != null) facts.push(['Precio', euros(item.price)])
+  if (item.kind === 'restaurant' && spent) facts.push(['Gasto medio', euros(spent.average)])
+  if (rating != null) facts.push(['Nota media', <Rating key="nota" value={rating} />])
   const statuses = Array.from(new Set([WANT, TRIED, ...options.filter((option) => option.list === 'status').map((option) => option.name), item.status]))
   const mapUrl =
     item.latitude != null || item.address
@@ -76,49 +82,67 @@ export function ItemDetail({
         </div>
       }
     >
-      <div className="flex flex-col gap-7">
-        <div className="flex flex-col gap-3">
-          {(facts.length > 0 || averageRating(item) != null) && (
-            <p className="flex flex-wrap items-center gap-x-3 text-[16px] text-[#6E5D52]">
-              {facts.join(' · ')}
-              <Rating value={averageRating(item)} />
-            </p>
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Estado"
+            value={status ?? item.status}
+            onChange={(event) => void changeStatus(event.target.value)}
+            className="h-11 max-w-full rounded-lg border border-[#5C6630] bg-[#EEF0DC] px-3 text-[16px] font-semibold text-[#3E4520] outline-none focus:ring-2 focus:ring-[#5C6630]/30"
+          >
+            {statuses.map((name) => (
+              <option key={name} value={name}>
+                {statusLabel(name)}
+              </option>
+            ))}
+          </select>
+          <button type="button" className={softButton} onClick={onEdit}>
+            Editar
+          </button>
+          {url && (
+            <a href={url} target="_blank" rel="noopener noreferrer" className={softButton}>
+              <Icon name="external" className="h-4 w-4" />
+              {item.kind === 'recipe' ? 'Vídeo o web' : 'Web'}
+            </a>
           )}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <select
-              aria-label="Estado"
-              value={status ?? item.status}
-              onChange={(event) => void changeStatus(event.target.value)}
-              className="h-11 rounded-full border border-[#5C6630] bg-white px-4 text-[15px] font-semibold text-[#3E4520] outline-none focus:ring-2 focus:ring-[#5C6630]/30"
-            >
-              {statuses.map((name) => (
-                <option key={name} value={name}>
-                  {statusLabel(name)}
-                </option>
-              ))}
-            </select>
-            <button type="button" className={`${linkButton} px-1`} onClick={onEdit}>
-              Editar ficha
-            </button>
-            {mapUrl && (
-              <a href={mapUrl} target="_blank" rel="noopener noreferrer" className={`${linkButton} gap-1.5 px-1`}>
-                <Icon name="pin" className="h-4 w-4" />
-                Mapa
-              </a>
-            )}
-            {url && (
-              <a href={url} target="_blank" rel="noopener noreferrer" className={`${linkButton} gap-1.5 px-1`}>
-                <Icon name="external" className="h-4 w-4" />
-                {item.kind === 'recipe' ? 'Ver vídeo o web' : 'Web'}
-              </a>
-            )}
-          </div>
-          {statusError && <ErrorText>No se ha podido cambiar el estado. Prueba otra vez.</ErrorText>}
-          {item.address && <p className="text-[16px]">{item.address}</p>}
-          {item.note && <p className="max-w-[65ch] whitespace-pre-wrap text-[16px] leading-relaxed">{item.note}</p>}
         </div>
+        {statusError && <ErrorText>No se ha podido cambiar el estado. Prueba otra vez.</ErrorText>}
 
         <PhotoStrip photos={item.photos} onZoom={setZoom} large />
+
+        {(facts.length > 0 || item.address || item.note || item.tags.length > 0) && (
+          <div className="divide-y divide-[#E5DAC5] rounded-xl bg-white px-4 ring-1 ring-[#E5DAC5] sm:px-6">
+            {facts.length > 0 && (
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-4 py-4 sm:grid-cols-4">
+                {facts.map(([label, value]) => (
+                  <div key={label} className="min-w-0">
+                    <dt className="text-[14px] text-[#6E5D52]">{label}</dt>
+                    <dd className="mt-0.5 break-words text-[18px] font-semibold leading-snug">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            {item.address && (
+              <div className="flex items-center justify-between gap-4 py-3.5">
+                <p className="min-w-0 text-[16px] leading-snug">{item.address}</p>
+                <a href={mapUrl!} target="_blank" rel="noopener noreferrer" className={`${linkButton} shrink-0 gap-1.5`}>
+                  <Icon name="pin" className="h-4 w-4" />
+                  Mapa
+                </a>
+              </div>
+            )}
+            {item.note && <p className="max-w-[65ch] whitespace-pre-wrap py-3.5 text-[16px] leading-relaxed">{item.note}</p>}
+            {item.tags.length > 0 && (
+              <ul aria-label="Etiquetas" className="flex flex-wrap gap-2 py-3.5">
+                {item.tags.map((tag) => (
+                  <li key={tag} className="rounded-full bg-[#F3EAD6] px-3 py-1.5 text-[15px] leading-none">
+                    {tag}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
 
         {item.kind === 'recipe' && (
           <div className="grid overflow-hidden rounded-xl bg-white ring-1 ring-[#E5DAC5] md:grid-cols-[2fr_3fr]">
@@ -132,23 +156,22 @@ export function ItemDetail({
         )}
 
         {item.kind === 'wine' && cellar && (
-          <section className="flex flex-col gap-2 rounded-xl bg-[#F3EAD6] p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-[19px]" style={DISPLAY}>
-                {left === 0 ? 'No queda ninguna en casa' : left === 1 ? 'Queda 1 botella en casa' : `Quedan ${left} botellas en casa`}
+          <section className="divide-y divide-[#E5DAC5] rounded-xl bg-white px-4 ring-1 ring-[#E5DAC5] sm:px-6">
+            <div className="flex items-center justify-between gap-3 py-3">
+              <h3>
+                <span className="block text-[14px] text-[#6E5D52]">En casa</span>
+                <span className="block text-[18px] font-semibold">{left === 0 ? 'Ninguna botella' : left === 1 ? '1 botella' : `${left} botellas`}</span>
               </h3>
-              <button type="button" className={softButton} onClick={() => onPurchase(null)}>
-                Añadir botellas
+              <button type="button" className={softButton} onClick={() => onPurchase(null)} aria-label="Añadir botellas">
+                Añadir
               </button>
             </div>
             {[...item.purchases].reverse().map((purchase) => (
-              <button key={purchase.id} type="button" onClick={() => onPurchase(purchase)} className="flex min-h-[48px] items-center justify-between gap-3 border-t border-[#E1D4B8] py-1.5 text-left text-[15px]">
+              <button key={purchase.id} type="button" onClick={() => onPurchase(purchase)} className="flex min-h-[56px] w-full items-center justify-between gap-3 py-2 text-left text-[15px]">
                 <span>
-                  {shortDate(purchase.date)}: {purchase.bottles === 1 ? '1 botella' : `${purchase.bottles} botellas`}
-                  {purchase.price != null && ` a ${euros(purchase.price)}`}
+                  {purchase.bottles === 1 ? 'Comprada 1' : `Compradas ${purchase.bottles}`} el {shortDate(purchase.date)}
                   <span className="block text-[14px] text-[#6E5D52]">
-                    {`Quedan ${Math.max(0, bottlesLeftOf(item, purchase))}`}
-                    {purchase.links.length > 0 && ` · con gasto en Finance`}
+                    {[purchase.price != null && `${euros(purchase.price)} cada una`, purchase.links.length > 0 && 'con gasto en Finance'].filter(Boolean).join(', ')}
                   </span>
                 </span>
                 <Icon name="chevron" className="h-4 w-4 text-[#6E5D52]" />
@@ -157,38 +180,26 @@ export function ItemDetail({
           </section>
         )}
 
-        {/* Las veces: otra franja, para no confundirlas con los datos de la ficha */}
-        <section className="-mx-5 flex flex-col gap-4 bg-[#4A1218] px-5 py-6 sm:-mx-7 sm:px-7">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[#FBF6EA]">
-            <h3 className="text-[23px] leading-tight" style={DISPLAY}>
-              {item.entries.length === 0 ? 'Todavía sin probar' : copy.entries(item.entries.length)}
-            </h3>
-            {spent && (
-              <p className="text-[15px] tabular-nums text-[#DFCDB0]">
-                {euros(spent.total)}
-                {spent.count > 1 && ` en total, ${euros(spent.average)} de media`}
-              </p>
-            )}
-          </div>
-          {item.entries.length === 0 && <p className="text-[16px] text-[#DFCDB0]">Pulsa «{copy.addEntry}» para apuntar la primera vez.</p>}
-          {item.entries.length > 0 && (
+        {/* Las veces: sobre otro fondo, para no confundirlas con los datos de la ficha. Sin ninguna, no se enseña nada. */}
+        {item.entries.length > 0 && (
+          <section className="-mx-5 -mb-6 flex flex-col gap-4 border-t border-[#E1D4B8] bg-[#F1E7D1] px-5 pb-6 pt-5 sm:-mx-7 sm:px-7">
+            <div>
+              <h3 className="text-[21px] leading-tight text-[#5A1620]" style={DISPLAY}>
+                {copy.entries(item.entries.length)}
+              </h3>
+              {spent && spent.count > 1 && (
+                <p className="mt-1 text-[15px] tabular-nums text-[#6E5D52]">
+                  {euros(spent.total)} en total, {euros(spent.average)} de media
+                </p>
+              )}
+            </div>
             <ul className="flex flex-col gap-3">
               {item.entries.map((entry) => (
                 <EntryRow key={entry.id} item={item} entry={entry} names={names} onOpen={() => onEntry(entry)} onZoom={setZoom} />
               ))}
             </ul>
-          )}
-        </section>
-
-        <DeleteButton
-          label="Borrar ficha"
-          question="¿Borrar la ficha con todas sus entradas y fotos? Los gastos siguen en Finance."
-          onConfirm={async () => {
-            await deleteItem(item)
-            await section.refresh()
-            onClose()
-          }}
-        />
+          </section>
+        )}
       </div>
       <Lightbox url={zoom} onClose={() => setZoom(null)} />
     </Sheet>
@@ -197,7 +208,10 @@ export function ItemDetail({
 
 /** Texto pegado, línea a línea. En los pasos, el número del principio se destaca. */
 function RecipeText({ title, text, onEdit, steps = false }: { title: string; text: string | null; onEdit: () => void; steps?: boolean }) {
-  const lines = (text ?? '').split('\n').map((line) => line.trim()).filter(Boolean)
+  const lines = (text ?? '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
   return (
     <section>
       <h3 className="mb-3 text-[21px]" style={DISPLAY}>
@@ -211,7 +225,12 @@ function RecipeText({ title, text, onEdit, steps = false }: { title: string; tex
       <div className={`flex flex-col break-words text-[17px] ${steps ? 'gap-4 leading-[1.6]' : 'divide-y divide-[#EFE5D0] leading-snug'}`}>
         {lines.map((line, index) => {
           const numbered = steps ? line.match(/^(\d{1,2})[.)]\s+(.+)$/) : null
-          if (!numbered) return <p key={index} className={steps ? '' : 'py-2.5'}>{line}</p>
+          if (!numbered)
+            return (
+              <p key={index} className={steps ? '' : 'py-2.5'}>
+                {line}
+              </p>
+            )
           return (
             <p key={index} className="flex gap-3">
               <span className="mt-px flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#5A1620] text-[15px] font-semibold text-[#FBF6EA]">{numbered[1]}</span>
@@ -245,18 +264,15 @@ function EntryRow({ item, entry, names, onOpen, onZoom }: { item: GastroItem; en
   const several = Object.keys(names).length > 1
   const approximate = cost != null && !entry.links.some((link) => link.isFull) && entry.cost != null
   return (
-    <li className="flex flex-col gap-2.5 rounded-xl bg-[#FBF6EA] p-4 sm:p-5">
+    <li className="flex flex-col gap-3 rounded-xl bg-white p-4 ring-1 ring-[#E1D4B8] sm:p-5">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[16px] font-semibold">
-          {shortDate(entry.date)}
-          {cost != null && (
-            <span className="font-normal tabular-nums">
-              {' · '}
-              {euros(cost)}
-              {approximate && ' aprox.'}
+        <p>
+          <span className="block text-[17px] font-semibold">{shortDate(entry.date)}</span>
+          {(cost != null || entry.purchaseId) && (
+            <span className="block text-[15px] tabular-nums text-[#6E5D52]">
+              {[cost != null && `${euros(cost)}${approximate ? ' aprox.' : ''}`, entry.purchaseId && 'botella de casa'].filter(Boolean).join(', ')}
             </span>
           )}
-          {entry.purchaseId && <span className="font-normal text-[#6E5D52]"> · de las de casa</span>}
         </p>
         <button type="button" className={`${linkButton} -my-2`} onClick={onOpen} aria-label={`Editar la entrada del ${shortDate(entry.date)}`}>
           Editar
